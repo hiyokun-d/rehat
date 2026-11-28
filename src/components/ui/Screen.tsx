@@ -1,5 +1,14 @@
 "use client";
-// Page shell: animated backdrop, brand mark (morphing blob + glitch wordmark), content column.
+import {
+  Check,
+  CircleAlert,
+  Info,
+  LoaderCircle,
+  type LucideIcon,
+  Maximize2,
+  WifiOff,
+} from "lucide-react";
+// Page shell: animated backdrop, the header that becomes a Dynamic Island, content column.
 import {
   AnimatePresence,
   motion,
@@ -7,9 +16,18 @@ import {
   useReducedMotion,
   useScroll,
 } from "motion/react";
-import { useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Glitch } from "@/components/fx/Glitch";
-import { cine, morph, SHADOW_REST } from "@/components/fx/springs";
+import { cine, SHADOW_REST } from "@/components/fx/springs";
 import { cn } from "@/lib/cn";
 
 function Backdrop() {
@@ -99,10 +117,327 @@ export function BrandMark({ size = 40 }: { size?: number }) {
   );
 }
 
+// ---- Dynamic Island events -------------------------------------------------------------
+// Any component inside a <Screen> calls useIsland()({ tone, title, sub }). The header turns
+// into the black island for the event (even at the top of the page), then morphs back.
+export type IslandTone = "info" | "busy" | "success" | "warning" | "danger";
+export interface IslandEvent {
+  tone?: IslandTone;
+  icon?: LucideIcon;
+  title: string;
+  sub?: string;
+  /** How long it stays. 0 = until replaced. Default 2200. */
+  ms?: number;
+}
+type Shown = IslandEvent & { key: number };
+
+const IslandCtx = createContext<(e: IslandEvent | null) => void>(() => {});
+export const useIsland = () => useContext(IslandCtx);
+
+// ---- System status shown by the dot ----------------------------------------------------
+// The island always reflects the worst of: internet, our server + database (/api/health), and
+// anything a page reports (e.g. the live help channel). All fine: just the logo with a thin
+// green ring. Something wrong: the dot widens to say what, amber (slow) or red (down).
+export type StatusLevel = "ok" | "warn" | "down";
+export interface StatusItem {
+  level: StatusLevel;
+  label: string;
+}
+const StatusCtx = createContext<(key: string, item: StatusItem | null) => void>(
+  () => {},
+);
+/** Report a status line to the dot, e.g. useReportStatus()("live", {level:"warn", ...}). */
+export const useReportStatus = () => useContext(StatusCtx);
+
+// ---- Live activities (like iOS Live Activities) ---------------------------------------
+// Ongoing things the nurse should keep an eye on, e.g. a watched patient exercising right now.
+// Compact island: one small ring per activity (fill = angle as a share of the therapist's limit,
+// colour = condition). Click the island: it morphs into a card with every activity in detail.
+export type ActivityTone = "ok" | "warning" | "danger" | "info" | "muted";
+export interface LiveActivity {
+  title: string;
+  /** Short state, e.g. "Latihan · 8 rep". */
+  detail?: string;
+  tone: ActivityTone;
+  /** Big number on the right, e.g. "42°". */
+  value?: string;
+  /** 0..1 of the therapist's limit, null when unknown. */
+  progress?: number | null;
+  /** Caption under the bar, e.g. "batas terapis 100°". */
+  caption?: string;
+  actions?: {
+    label: string;
+    icon?: LucideIcon;
+    onClick: () => void;
+    danger?: boolean;
+  }[];
+}
+const ActivityCtx = createContext<(id: string, a: LiveActivity | null) => void>(
+  () => {},
+);
+/** Publish (or clear with null) a live activity under a stable id. */
+export const useLiveActivity = () => useContext(ActivityCtx);
+const ACT_COLOR: Record<ActivityTone, string> = {
+  ok: "#34d399",
+  warning: "#fbbf24",
+  danger: "#f87171",
+  info: "#5eead4",
+  muted: "rgba(255,255,255,0.35)",
+};
+const ACT_RANK: Record<ActivityTone, number> = {
+  muted: 0,
+  info: 1,
+  ok: 2,
+  warning: 3,
+  danger: 4,
+};
+
+function ActRing({ a, size = 30 }: { a: LiveActivity; size?: number }) {
+  const r = size / 2 - 3;
+  const c = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(1, a.progress ?? 0));
+  return (
+    <span
+      className="relative flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="rgba(255,255,255,0.14)"
+          strokeWidth="3"
+        />
+        <motion.circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={ACT_COLOR[a.tone]}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          initial={false}
+          animate={{ strokeDashoffset: c * (1 - p) }}
+          transition={{ type: "spring", stiffness: 180, damping: 26 }}
+        />
+      </svg>
+      <span className="absolute text-[11px] font-bold text-white uppercase">
+        {a.title.slice(0, 1)}
+      </span>
+      {a.tone === "danger" && (
+        <motion.span
+          aria-hidden
+          className="absolute inset-0 rounded-full border-2 border-red-400"
+          animate={{ scale: [1, 1.35], opacity: [0.9, 0] }}
+          transition={{ duration: 1, repeat: Number.POSITIVE_INFINITY }}
+        />
+      )}
+    </span>
+  );
+}
+
+const RANK: Record<StatusLevel, number> = { ok: 0, warn: 1, down: 2 };
+const STATUS_RING: Record<StatusLevel, string> = {
+  ok: "rgba(52,211,153,0.9)",
+  warn: "rgba(251,191,36,0.95)",
+  down: "rgba(248,113,113,1)",
+};
+
+function useHealth(report: (k: string, i: StatusItem | null) => void) {
+  useEffect(() => {
+    let alive = true;
+    const check = async () => {
+      if (!navigator.onLine) return;
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 6000);
+      try {
+        const r = await fetch("/api/health", {
+          cache: "no-store",
+          signal: ctl.signal,
+        });
+        const b = (await r.json().catch(() => ({}))) as { db?: string };
+        if (!alive) return;
+        report(
+          "server",
+          b.db === "ok"
+            ? { level: "ok", label: "Server normal" }
+            : b.db === "slow"
+              ? { level: "warn", label: "Server lambat" }
+              : { level: "down", label: "Database tidak terjangkau" },
+        );
+      } catch {
+        if (alive)
+          report("server", { level: "down", label: "Server tidak terjangkau" });
+      } finally {
+        clearTimeout(t);
+      }
+    };
+    check();
+    const id = setInterval(check, 30_000);
+    const onVis = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("online", check);
+    return () => {
+      alive = false;
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("online", check);
+    };
+  }, [report]);
+}
+
+const ICON: Record<IslandTone, LucideIcon> = {
+  info: Info,
+  busy: LoaderCircle,
+  success: Check,
+  warning: WifiOff,
+  danger: CircleAlert,
+};
+const ICON_BG: Record<IslandTone, string> = {
+  info: "bg-white/15",
+  busy: "bg-teal-500/30 text-teal-200",
+  success: "bg-emerald-500 text-white",
+  warning: "bg-amber-400 text-black",
+  danger: "bg-red-500 text-white",
+};
+
+function useIslandState() {
+  const [ev, setEv] = useState<Shown | null>(null);
+  const [online, setOnline] = useState(true);
+  const n = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const show = useCallback((e: IslandEvent | null) => {
+    clearTimeout(timer.current);
+    if (!e) return setEv(null);
+    n.current += 1;
+    setEv({ ...e, key: n.current });
+    const ms = e.ms ?? 2200;
+    if (ms > 0) timer.current = setTimeout(() => setEv(null), ms);
+  }, []);
+  useEffect(() => {
+    setOnline(navigator.onLine);
+    const on = () => {
+      setOnline(true);
+    };
+    const off = () => {
+      setOnline(false);
+    };
+    // Live width while resizing; the phone/laptop layouts switch at 1024 px.
+    let last = window.innerWidth;
+    let raf = 0;
+    const rs = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const w = window.innerWidth;
+        if (Math.abs(w - last) < 2) return;
+        last = w;
+        show({
+          tone: "info",
+          icon: Maximize2,
+          title: `${w} px`,
+          sub: w >= 1024 ? "Tampilan laptop" : "Tampilan HP",
+          ms: 900,
+        });
+      });
+    };
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    window.addEventListener("resize", rs);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+      window.removeEventListener("resize", rs);
+      cancelAnimationFrame(raf);
+    };
+  }, [show]);
+  return { ev, online, show };
+}
+
+// ---- Resize = iPhone app close / open ----------------------------------------------------
+// While the window is being resized the page shrinks into a rounded, lifted "app card" (like an
+// iPhone app closing into the switcher); when resizing stops it springs open again at the new
+// size. Crossing the phone/laptop switch (1024 px) gives a deeper close, because the whole layout
+// changes underneath. Skipped while a dialog is open (a transform on this wrapper would move the
+// dialog, which is position: fixed inside it) and on reduced motion / lite mode (MotionConfig).
+// No filter here on purpose: even blur(0px) would trap fixed-position children after it settles.
+type ResizePhase = "idle" | "resizing" | "crossing";
+
+const RESIZE_LOOK: Record<ResizePhase, Record<string, number | string>> = {
+  idle: {
+    scale: 1,
+    borderRadius: 0,
+    opacity: 1,
+    boxShadow: "0 0 0 rgba(0,0,0,0)",
+  },
+  resizing: {
+    scale: 0.965,
+    borderRadius: 28,
+    opacity: 0.92,
+    boxShadow: "0 40px 90px -30px rgba(10,20,18,0.45)",
+  },
+  crossing: {
+    scale: 0.88,
+    borderRadius: 36,
+    opacity: 0.5,
+    boxShadow: "0 50px 110px -30px rgba(10,20,18,0.55)",
+  },
+};
+const RESIZE_CLOSE = { type: "spring", stiffness: 320, damping: 32 } as const;
+const RESIZE_OPEN = {
+  type: "spring",
+  stiffness: 220,
+  damping: 24,
+  mass: 1,
+} as const;
+
+function useResizeMorph(): ResizePhase {
+  const [phase, setPhase] = useState<ResizePhase>("idle");
+  useEffect(() => {
+    let wide = window.innerWidth >= 1024;
+    let lastW = window.innerWidth;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const onResize = () => {
+      const w = window.innerWidth;
+      if (Math.abs(w - lastW) < 2) return; // ignore mobile URL-bar height jitter
+      lastW = w;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      const nowWide = w >= 1024;
+      const crossed = nowWide !== wide;
+      wide = nowWide;
+      setPhase((p) => (crossed || p === "crossing" ? "crossing" : "resizing"));
+      clearTimeout(t);
+      // Open again shortly after the last resize event.
+      t = setTimeout(() => setPhase("idle"), crossed ? 380 : 220);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      clearTimeout(t);
+    };
+  }, []);
+  return phase;
+}
+
+// One spring for size, radius and colour together, so the shape morphs as one object.
+const shapeSpring = {
+  type: "spring",
+  stiffness: 300,
+  damping: 32,
+  mass: 1,
+} as const;
+const fadeFast = { duration: 0.22, ease: cine } as const;
+
 /**
- * Page shell. The header is a full bar at the top; once you scroll it morphs into just the
- * brand mark floating in the corner (a watermark), and opens again on hover, tap or focus,
- * or when you scroll back up.
+ * Page shell. At the top: a full header bar. Scroll down: it morphs into a Dynamic Island,
+ * a black circle holding only the logo, top right. Events stretch the island to fit their text
+ * and shrink it back. Hover / tap / keyboard focus / scrolling back up bring the full header.
+ *
+ * Why it is smooth: width, height and border-radius are animated as real CSS values (not a
+ * scale transform), so corners stay perfectly round at every frame and text never stretches.
+ * Old content fades + blurs out while new content fades in, clipped by the shape.
  */
 export function Screen({
   title,
@@ -123,115 +458,609 @@ export function Screen({
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [peek, setPeek] = useState(false);
+  const { ev, online, show } = useIslandState();
+  const [statuses, setStatuses] = useState<Record<string, StatusItem>>({});
+  const report = useCallback((key: string, item: StatusItem | null) => {
+    setStatuses((cur) => {
+      const prev = cur[key];
+      if (
+        item &&
+        prev &&
+        prev.level === item.level &&
+        prev.label === item.label
+      )
+        return cur;
+      if (!item && !prev) return cur;
+      const next = { ...cur };
+      if (item) next[key] = item;
+      else delete next[key];
+      return next;
+    });
+  }, []);
+  useHealth(report);
+  const [acts, setActs] = useState<Record<string, LiveActivity>>({});
+  const publish = useCallback((id: string, a: LiveActivity | null) => {
+    setActs((cur) => {
+      if (!a) {
+        if (!(id in cur)) return cur;
+        const next = { ...cur };
+        delete next[id];
+        return next;
+      }
+      const prev = cur[id];
+      if (
+        prev &&
+        prev.title === a.title &&
+        prev.detail === a.detail &&
+        prev.tone === a.tone &&
+        prev.value === a.value &&
+        prev.progress === a.progress &&
+        prev.caption === a.caption
+      ) {
+        // Keep callbacks fresh without a re-render.
+        prev.actions = a.actions;
+        return cur;
+      }
+      return { ...cur, [id]: a };
+    });
+  }, []);
+  const actList = Object.entries(acts).sort(
+    (x, y) => ACT_RANK[y[1].tone] - ACT_RANK[x[1].tone],
+  );
+  const hasActs = actList.length > 0;
+  const actDanger = actList.some(([, a]) => a.tone === "danger");
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!hasActs) setExpanded(false);
+  }, [hasActs]);
+  const all: StatusItem[] = [
+    ...(online ? [] : [{ level: "down" as const, label: "Offline" }]),
+    ...Object.values(statuses),
+  ];
+  const worstStatus = all.reduce<StatusItem>(
+    (a, b) => (RANK[b.level] > RANK[a.level] ? b : a),
+    { level: "ok", label: "Semua normal" },
+  );
+  const problem = worstStatus.level !== "ok";
+  // Announce changes of the worst status once (not every poll).
+  const lastWorst = useRef<string>("ok:");
+  useEffect(() => {
+    const k = `${worstStatus.level}:${worstStatus.label}`;
+    if (k === lastWorst.current) return;
+    const was = lastWorst.current;
+    lastWorst.current = k;
+    if (worstStatus.level === "ok" && !was.startsWith("ok"))
+      show({ tone: "success", title: "Semua normal lagi", ms: 1800 });
+    else if (worstStatus.level !== "ok")
+      show({
+        tone: worstStatus.level === "down" ? "danger" : "warning",
+        title: worstStatus.label,
+        ms: 2600,
+      });
+  }, [worstStatus.level, worstStatus.label, show]);
   useMotionValueEvent(scrollY, "change", (y) => {
     const prev = scrollY.getPrevious() ?? 0;
-    // Collapse after 80 px going down; expand again near the top.
     if (y > 80 && y > prev) setScrolled(true);
     else if (y < 40) setScrolled(false);
   });
-  const compact = scrolled && !peek;
-  return (
-    <div
+  const island = expanded || !!ev || (scrolled && !(peek && !hasActs));
+  const tone = ev?.tone ?? "info";
+  const Icon = ev?.icon ?? ICON[tone];
+  const ctx = useMemo(() => show, [show]);
+  const statusBox = useRef<HTMLDivElement>(null);
+  const cardBox = useRef<HTMLDivElement>(null);
+  const [statusW, setStatusW] = useState(0);
+  const [cardH, setCardH] = useState(0);
+  const actKey = actList
+    .map(([id, a]) => `${id}${a.tone}${a.detail}${a.value}`)
+    .join("|");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when the content changes
+  useLayoutEffect(() => {
+    if (statusBox.current) setStatusW(statusBox.current.offsetWidth);
+    if (cardBox.current) setCardH(cardBox.current.offsetHeight);
+  }, [worstStatus.label, problem, actKey, all.length]);
+  // Expanded card: close on Esc or a press outside the island.
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!expanded) return;
+    const down = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setExpanded(false);
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [expanded]);
+  const resize = useResizeMorph();
+
+  // Measure the full bar width (the slot) and the event content width.
+  const slot = useRef<HTMLDivElement>(null);
+  const evBox = useRef<HTMLDivElement>(null);
+  const [fullW, setFullW] = useState(0);
+  const [evW, setEvW] = useState(0);
+  useEffect(() => {
+    const el = slot.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setFullW(el.clientWidth));
+    ro.observe(el);
+    setFullW(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when the event changes
+  useLayoutEffect(() => {
+    if (evBox.current) setEvW(evBox.current.offsetWidth);
+  }, [ev?.key]);
+
+  const cardW = Math.min(400, fullW || 400);
+  const mode: "full" | "card" | "event" | "compact" = !island
+    ? "full"
+    : expanded
+      ? "card"
+      : ev
+        ? "event"
+        : "compact";
+  const compactWide = problem || hasActs;
+  const h =
+    mode === "full"
+      ? 68
+      : mode === "card"
+        ? cardH || 200
+        : mode === "event"
+          ? ev?.sub
+            ? 54
+            : 48
+          : 46;
+  const w =
+    mode === "full"
+      ? fullW || "100%"
+      : mode === "card"
+        ? cardW
+        : mode === "event"
+          ? evW
+          : compactWide
+            ? statusW
+            : 46;
+  const bg =
+    mode === "full"
+      ? "rgba(255,255,255,0.88)"
+      : (mode === "event" && ev?.tone === "danger") ||
+          (mode === "compact" && actDanger)
+        ? "rgb(122,18,12)"
+        : "rgb(11,15,14)";
+  const radius = mode === "full" ? 20 : mode === "card" ? 30 : h / 2;
+
+  const compactContent = (
+    <span
       className={cn(
-        "relative mx-auto w-full flex-1 px-4 py-5 sm:px-6",
-        narrow ? "max-w-md text-lg" : wide ? "max-w-[1600px]" : "max-w-6xl",
+        "flex items-center gap-2",
+        compactWide && "w-full py-1.5 pr-3 pl-1.5",
       )}
     >
-      <Backdrop />
-      {/* keeps the page from jumping when the header leaves the flow */}
-      <div className="mb-6 h-[68px]" aria-hidden />
-      <motion.header
-        layout
-        transition={morph}
-        onHoverStart={() => setPeek(true)}
-        onHoverEnd={() => setPeek(false)}
-        onFocusCapture={() => setPeek(true)}
-        onBlurCapture={() => setPeek(false)}
-        onClick={() => compact && setPeek(true)}
-        style={{ borderRadius: compact ? 999 : 18 }}
-        animate={{
-          boxShadow: compact
-            ? "0 0 0 4px rgba(15,118,110,0.10), 0 24px 50px -14px rgba(15,118,110,0.55)"
-            : SHADOW_REST,
-        }}
+      <span className="relative flex rounded-full">
+        <motion.span
+          aria-hidden
+          className="absolute -inset-[3px] rounded-full border-2"
+          style={{ borderColor: STATUS_RING[worstStatus.level] }}
+          animate={
+            worstStatus.level === "ok"
+              ? { opacity: 0.6, scale: 1 }
+              : { opacity: [1, 0.3, 1], scale: [1, 1.12, 1] }
+          }
+          transition={
+            worstStatus.level === "ok"
+              ? { duration: 0.3 }
+              : { duration: 1.2, repeat: Number.POSITIVE_INFINITY }
+          }
+        />
+        <BrandMark size={32} />
+      </span>
+      {problem && (
+        <span
+          className={cn(
+            "text-xs font-semibold whitespace-nowrap",
+            worstStatus.level === "down" ? "text-red-300" : "text-amber-300",
+          )}
+        >
+          {worstStatus.label}
+        </span>
+      )}
+      {actList.length === 1 && !problem && (
+        <span className="flex flex-col text-white whitespace-nowrap">
+          <span className="text-xs leading-tight font-semibold">
+            {actList[0][1].title}
+            {actList[0][1].value && (
+              <span className="ml-1.5 tabular-nums">{actList[0][1].value}</span>
+            )}
+          </span>
+          {actList[0][1].detail && (
+            <span className="text-[10px] leading-tight text-white/60">
+              {actList[0][1].detail}
+            </span>
+          )}
+        </span>
+      )}
+      {actList.map(([id, a]) => (
+        <ActRing key={id} a={a} />
+      ))}
+    </span>
+  );
+
+  const card = (interactive: boolean) => (
+    <div
+      className="flex flex-col gap-3 p-4 text-white"
+      style={{ width: cardW }}
+    >
+      <div className="flex items-center gap-2">
+        <BrandMark size={26} />
+        <span className="flex-1 text-sm font-semibold">
+          Live · {actList.length} pasien dipantau
+        </span>
+        {interactive && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setExpanded(false);
+            }}
+            className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold hover:bg-white/20"
+          >
+            Tutup
+          </button>
+        )}
+      </div>
+      {actList.map(([id, a]) => (
+        <div key={id} className="rounded-2xl bg-white/[0.06] p-3">
+          <div className="flex items-center gap-3">
+            <ActRing a={a} size={38} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">{a.title}</p>
+              {a.detail && (
+                <p
+                  className="truncate text-xs"
+                  style={{ color: ACT_COLOR[a.tone] }}
+                >
+                  {a.detail}
+                </p>
+              )}
+            </div>
+            {a.value && (
+              <span className="text-2xl font-bold tabular-nums">{a.value}</span>
+            )}
+          </div>
+          {a.progress != null && (
+            <div className="mt-2.5">
+              <div className="relative h-1.5 overflow-hidden rounded-full bg-white/10">
+                <motion.div
+                  className="absolute inset-y-0 left-0 rounded-full"
+                  style={{ background: ACT_COLOR[a.tone] }}
+                  initial={false}
+                  animate={{ width: `${Math.min(100, a.progress * 100)}%` }}
+                  transition={{ type: "spring", stiffness: 180, damping: 26 }}
+                />
+              </div>
+              {a.caption && (
+                <p className="mt-1 text-[10px] text-white/50">{a.caption}</p>
+              )}
+            </div>
+          )}
+          {a.actions && a.actions.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {a.actions.map((x) => (
+                <button
+                  key={x.label}
+                  type="button"
+                  tabIndex={interactive ? 0 : -1}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    x.onClick();
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
+                    x.danger
+                      ? "bg-red-500/80 hover:bg-red-500"
+                      : "bg-white/10 hover:bg-white/20",
+                  )}
+                >
+                  {x.icon && <x.icon size={13} aria-hidden />}
+                  {x.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-white/10 pt-2">
+        {(all.length
+          ? all
+          : [{ level: "ok" as const, label: "Semua normal" }]
+        ).map((i) => (
+          <span
+            key={i.label}
+            className="inline-flex items-center gap-1.5 text-[11px] text-white/70"
+          >
+            <span
+              className="size-1.5 rounded-full"
+              style={{ background: STATUS_RING[i.level] }}
+              aria-hidden
+            />
+            {i.label}
+          </span>
+        ))}
+      </div>
+      <p className="text-[10px] leading-snug text-white/40">
+        Warna dan cincin = sudut dibanding batas dari terapis. Bukan penilaian
+        medis.
+      </p>
+    </div>
+  );
+
+  const eventContent = ev && (
+    <>
+      <span
         className={cn(
-          "fixed top-3 z-40 flex items-center gap-3 border border-border/60 bg-surface/80 backdrop-blur-xl",
-          compact
-            ? "left-3 p-1.5"
-            : cn(
-                "inset-x-3 mx-auto justify-between px-4 py-3",
-                narrow
-                  ? "max-w-[calc(28rem-0.5rem)]"
-                  : wide
-                    ? "max-w-[calc(1600px-2.5rem)]"
-                    : "max-w-[calc(72rem-2.5rem)]",
-              ),
+          "flex size-8 shrink-0 items-center justify-center rounded-full",
+          ICON_BG[tone],
         )}
       >
-        <motion.div
-          layout="position"
-          className="flex min-w-0 items-center gap-3"
-        >
-          <motion.span
-            layout
-            whileHover={{ rotate: -8, scale: 1.08 }}
-            whileTap={{ scale: 0.9 }}
-            className="flex"
-          >
-            <BrandMark size={compact ? 36 : 40} />
-          </motion.span>
-          <AnimatePresence initial={false}>
-            {!compact && (
-              <motion.div
-                key="t"
-                className="min-w-0"
-                // Title streaks into the logo: stretch + heavy blur while it moves.
-                initial={{
-                  opacity: 0,
-                  x: -30,
-                  scaleX: 1.25,
-                  filter: "blur(12px)",
-                }}
-                animate={{ opacity: 1, x: 0, scaleX: 1, filter: "blur(0px)" }}
-                exit={{
-                  opacity: 0,
-                  x: -30,
-                  scaleX: 1.25,
-                  filter: "blur(12px)",
-                }}
-                transition={{ duration: 0.4, ease: cine }}
-                style={{ originX: 0 }}
-              >
-                <h1 className="text-2xl leading-tight font-bold tracking-tight">
-                  <Glitch hover trigger={title}>
-                    {title}
-                  </Glitch>
-                </h1>
-                {subtitle && (
-                  <p className="hidden truncate text-sm text-muted sm:block">
-                    {subtitle}
-                  </p>
-                )}
-              </motion.div>
+        <Icon
+          size={18}
+          className={tone === "busy" ? "animate-spin" : undefined}
+          aria-hidden
+        />
+      </span>
+      <span className="flex flex-col whitespace-nowrap">
+        <span className="text-sm leading-tight font-semibold">{ev.title}</span>
+        {ev.sub && (
+          <span className="text-xs leading-tight text-white/70">{ev.sub}</span>
+        )}
+      </span>
+    </>
+  );
+
+  return (
+    <StatusCtx.Provider value={report}>
+      <ActivityCtx.Provider value={publish}>
+        <IslandCtx.Provider value={ctx}>
+          <div
+            className={cn(
+              "relative mx-auto w-full flex-1 px-4 py-5 sm:px-6",
+              narrow
+                ? "max-w-md text-lg"
+                : wide
+                  ? "max-w-[1600px]"
+                  : "max-w-6xl",
             )}
-          </AnimatePresence>
-        </motion.div>
-        <AnimatePresence initial={false}>
-          {!compact && right && (
-            <motion.div
-              key="r"
-              layout="position"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="flex flex-wrap items-center gap-2"
+          >
+            <Backdrop />
+            <div className="mb-6 h-[68px]" aria-hidden />
+            <div
+              className={cn(
+                "pointer-events-none fixed inset-x-0 top-3 z-40 mx-auto px-3",
+                narrow
+                  ? "max-w-md"
+                  : wide
+                    ? "max-w-[1600px] sm:px-6"
+                    : "max-w-6xl sm:px-6",
+              )}
             >
-              {right}
+              <div ref={slot} className="flex w-full justify-end">
+                {/* invisible measuring copies (event, status) so the shape knows its target width */}
+                <div
+                  ref={statusBox}
+                  aria-hidden
+                  className="invisible absolute flex items-center"
+                >
+                  {compactContent}
+                </div>
+                <div ref={cardBox} aria-hidden className="invisible absolute">
+                  {hasActs && card(false)}
+                </div>
+                <div
+                  ref={evBox}
+                  aria-hidden
+                  className="invisible absolute flex items-center gap-2.5 py-2 pr-5 pl-2"
+                >
+                  {eventContent}
+                </div>
+                <motion.header
+                  ref={headerRef}
+                  onHoverStart={() => setPeek(true)}
+                  onHoverEnd={() => setPeek(false)}
+                  onFocusCapture={() => setPeek(true)}
+                  onBlurCapture={() => setPeek(false)}
+                  onClick={() => {
+                    if (mode !== "compact") return;
+                    if (hasActs) setExpanded(true);
+                    else setPeek(true);
+                  }}
+                  initial={false}
+                  animate={{
+                    width: w,
+                    height: h,
+                    borderRadius: radius,
+                    backgroundColor: bg,
+                    boxShadow: island
+                      ? bg === "rgb(122,18,12)"
+                        ? "0 0 0 4px rgba(239,68,68,0.25), 0 22px 50px -12px rgba(180,35,24,0.7)"
+                        : "0 18px 40px -12px rgba(0,0,0,0.5)"
+                      : SHADOW_REST,
+                  }}
+                  transition={shapeSpring}
+                  className={cn(
+                    "pointer-events-auto relative overflow-hidden border",
+                    mode === "compact" && hasActs && "cursor-pointer",
+                    island
+                      ? "border-white/5"
+                      : "border-border/60 backdrop-blur-xl",
+                  )}
+                >
+                  {/* Full bar: fixed width, pinned right, so the shape shrinks into the top-right corner. */}
+                  <motion.div
+                    initial={false}
+                    animate={{
+                      opacity: island ? 0 : 1,
+                      filter: island ? "blur(10px)" : "blur(0px)",
+                      scale: island ? 0.94 : 1,
+                    }}
+                    transition={fadeFast}
+                    style={{ width: fullW || "100%", right: 0 }}
+                    className={cn(
+                      "absolute inset-y-0 flex items-center justify-between gap-3 px-4",
+                      island && "pointer-events-none",
+                    )}
+                    aria-hidden={island}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <BrandMark size={40} />
+                      <div className="min-w-0">
+                        <h1 className="text-2xl leading-tight font-bold tracking-tight">
+                          <Glitch hover trigger={title}>
+                            {title}
+                          </Glitch>
+                        </h1>
+                        {subtitle && (
+                          <p className="hidden truncate text-sm text-muted sm:block">
+                            {subtitle}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      {hasActs && (
+                        <button
+                          type="button"
+                          onClick={() => setExpanded(true)}
+                          aria-label={`Live: ${actList.length} pasien dipantau`}
+                          className={cn(
+                            "flex items-center gap-1 rounded-full px-1.5 py-1 transition-transform hover:scale-105",
+                            actDanger ? "bg-[rgb(122,18,12)]" : "bg-[#0b0f0e]",
+                          )}
+                        >
+                          {actList.map(([id, x]) => (
+                            <ActRing key={id} a={x} size={26} />
+                          ))}
+                        </button>
+                      )}
+                      <StatusChip all={all} worst={worstStatus} />
+                      {right}
+                    </div>
+                  </motion.div>
+
+                  {/* Island: logo only, or the current event. */}
+                  <AnimatePresence initial={false}>
+                    {island && (
+                      <motion.div
+                        key={
+                          mode === "card"
+                            ? "card"
+                            : mode === "event"
+                              ? `e-${ev?.key}`
+                              : "compact"
+                        }
+                        initial={{
+                          opacity: 0,
+                          filter: "blur(8px)",
+                          scale: 0.8,
+                        }}
+                        animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
+                        exit={{ opacity: 0, filter: "blur(8px)", scale: 0.8 }}
+                        transition={{ ...fadeFast, delay: 0.06 }}
+                        style={{ transformOrigin: "100% 0%" }}
+                        className={cn(
+                          "absolute top-0 right-0 flex items-center text-white",
+                          mode === "card" ? "items-start" : "bottom-0",
+                          mode === "event" && "left-0 gap-2.5 py-2 pr-5 pl-2",
+                          mode === "compact" && "left-0 justify-center",
+                        )}
+                        role="status"
+                        aria-live={tone === "danger" ? "assertive" : "polite"}
+                      >
+                        {mode === "card"
+                          ? card(true)
+                          : mode === "event"
+                            ? eventContent
+                            : compactContent}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.header>
+              </div>
+            </div>
+            <motion.div
+              className="space-y-5"
+              initial={false}
+              animate={RESIZE_LOOK[resize]}
+              transition={resize === "idle" ? RESIZE_OPEN : RESIZE_CLOSE}
+              style={{ transformOrigin: "50% 0%" }}
+            >
+              {children}
             </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.header>
-      <div className="space-y-5">{children}</div>
-    </div>
+          </div>
+        </IslandCtx.Provider>
+      </ActivityCtx.Provider>
+    </StatusCtx.Provider>
+  );
+}
+
+/** In the full header: one chip with the overall state; hover/focus lists every line. */
+function StatusChip({ all, worst }: { all: StatusItem[]; worst: StatusItem }) {
+  const [open, setOpen] = useState(false);
+  const items = all.length
+    ? all
+    : [{ level: "ok" as const, label: "Menunggu cek server" }];
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: hover only previews; the button toggles
+    <span
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        onBlur={() => setOpen(false)}
+        className={cn(
+          "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold",
+          worst.level === "ok"
+            ? "bg-success-soft text-success"
+            : worst.level === "warn"
+              ? "bg-warning-soft text-warning"
+              : "bg-danger-soft text-danger",
+        )}
+        aria-expanded={open}
+      >
+        <span
+          className="size-2.5 rounded-full"
+          style={{ background: STATUS_RING[worst.level] }}
+          aria-hidden
+        />
+        <span className="hidden md:inline">{worst.label}</span>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            initial={{ opacity: 0, y: -6, scale: 0.95, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -6, scale: 0.95, filter: "blur(6px)" }}
+            transition={{ duration: 0.2 }}
+            className="absolute top-full right-0 z-10 mt-2 w-60 space-y-1.5 rounded-2xl border border-border/60 bg-surface p-3 shadow-xl"
+          >
+            {items.map((i) => (
+              <li key={i.label} className="flex items-center gap-2 text-sm">
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ background: STATUS_RING[i.level] }}
+                  aria-hidden
+                />
+                {i.label}
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </span>
   );
 }

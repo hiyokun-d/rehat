@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { signInTherapist, signOutTherapist } from "@/app/screen/_lib/auth";
 import { HowItWorks } from "@/components/care/HowItWorks";
 import { StrokeWarning } from "@/components/care/StrokeWarning";
+import { AppWindow } from "@/components/fx/AppWindow";
 import { Loader } from "@/components/fx/Loader";
 import { Sk } from "@/components/fx/Morph";
 import { Toaster, useToast } from "@/components/fx/Toaster";
@@ -32,7 +33,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { Tabs } from "@/components/ui/Tabs";
-import { deviceLabel, getDeviceIdentity, newId } from "@/lib/device";
+import { deviceLabel, newId } from "@/lib/deviceLabel";
 import type { LivePeer } from "@/lib/live/protocol";
 import { api, type DashError } from "./_lib/api";
 import { clearOverviewCache, useOverview } from "./_lib/useOverview";
@@ -40,8 +41,11 @@ import { useIsDesktop } from "./_lib/useScreen";
 import { DesktopHome } from "./DesktopHome";
 import { EmergencyOverlay, NotifyPermission } from "./EmergencyOverlay";
 import { AddPatient, Greeting, SearchBox } from "./HomeParts";
+import { PatientView } from "./LazyPatientView";
 import { MobileHome } from "./MobileHome";
-import { PatientView, type Tab } from "./PatientView";
+import type { Tab } from "./PatientView";
+import { watch } from "./watch/store";
+import { WatchLayer } from "./watch/WatchLayer";
 
 const field =
   "h-12 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-lg focus:border-primary focus:outline-none";
@@ -274,6 +278,8 @@ function DashboardInner() {
   const toast = useToast();
   const [auth, setAuth] = useState<Auth>({ kind: "loading" });
   const [selected, setSelected] = useState<string | null>(null);
+  // Where the detail window grows from: the list row, or a watch tile.
+  const [originSel, setOriginSel] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("live");
   const [q, setQ] = useState("");
   const [deviceId, setDeviceId] = useState<string | null>(null);
@@ -293,9 +299,18 @@ function DashboardInner() {
   useEffect(() => {
     checkAuth();
     // Per TAB id: two dashboard tabs of one browser must not share one presence key.
-    getDeviceIdentity()
-      .then((d) => setDeviceId(`${d.id}:${newId().slice(0, 8)}`))
-      .catch(() => setDeviceId(newId()));
+    // Per browser id (localStorage, no IndexedDB needed here) + per tab suffix.
+    let base = "";
+    try {
+      base = localStorage.getItem("rehat.dash.id") ?? "";
+      if (!base) {
+        base = newId();
+        localStorage.setItem("rehat.dash.id", base);
+      }
+    } catch {
+      base = newId();
+    }
+    setDeviceId(`${base}:${newId().slice(0, 8)}`);
     const h = new URLSearchParams(location.search).get("p");
     if (h) setSelected(h);
   }, [checkAuth]);
@@ -319,12 +334,22 @@ function DashboardInner() {
     p.displayName.toLowerCase().includes(q.trim().toLowerCase()),
   );
   const open = useCallback((id: string, t: Tab = "live") => {
+    setOriginSel(null);
     setSelected(id);
     setTab(t);
-    // Phone: the detail replaces the list, start at the top. Desktop scrolls to the detail itself.
-    if (!window.matchMedia("(min-width: 1024px)").matches)
-      window.scrollTo({ top: 0 });
   }, []);
+  const openFromWatch = useCallback((id: string) => {
+    setOriginSel(
+      document.querySelector(`[data-origin="w-${id}"]`)
+        ? `[data-origin="w-${id}"]`
+        : null,
+    );
+    setSelected(id);
+    setTab("live");
+  }, []);
+  useEffect(() => {
+    if (ov.rows) watch.sync(ov.rows);
+  }, [ov.rows]);
 
   const right =
     auth.kind === "in" ? (
@@ -451,6 +476,7 @@ function DashboardInner() {
               />
             )}
           </AnimatePresence>
+          <WatchLayer me={me} onOpen={openFromWatch} />
           {ov.error && !ov.rows && (
             <Alert tone="warning" title="Data belum bisa dimuat">
               {ov.error}
@@ -465,34 +491,47 @@ function DashboardInner() {
           )}
           {isDesktop === false &&
             !(ov.rows && rows.length === 0 && !q && !selected) &&
-            (selected && me ? (
-              <PatientView
-                key={`${selected}:${tab}`}
-                patientId={selected}
-                me={me}
-                initialTab={tab}
-                onBack={() => {
-                  setSelected(null);
-                  ov.refresh();
-                }}
-                onAlertsChanged={ov.refresh}
-              />
-            ) : (
-              ov.rows && (
-                <>
-                  {tools}
-                  <MobileHome
-                    rows={shown}
-                    onOpen={open}
-                    onChanged={ov.refresh}
-                    fetchedAt={ov.fetchedAt}
-                    fromCache={ov.fromCache}
-                  />
+            ov.rows && (
+              <>
+                {tools}
+                <MobileHome
+                  rows={shown}
+                  onOpen={open}
+                  onChanged={ov.refresh}
+                  fetchedAt={ov.fetchedAt}
+                  fromCache={ov.fromCache}
+                />
 
-                  <StrokeWarning compact />
-                </>
-              )
-            ))}
+                <StrokeWarning compact />
+                <AnimatePresence>
+                  {selected && me && (
+                    <AppWindow
+                      key={selected}
+                      origin={originSel ?? `[data-origin="p-${selected}"]`}
+                      onClose={() => {
+                        setSelected(null);
+                        ov.refresh();
+                      }}
+                      label="Detail pasien"
+                    >
+                      <div className="px-4 pb-6">
+                        <PatientView
+                          key={`${selected}:${tab}`}
+                          patientId={selected}
+                          me={me}
+                          initialTab={tab}
+                          onBack={() => {
+                            setSelected(null);
+                            ov.refresh();
+                          }}
+                          onAlertsChanged={ov.refresh}
+                        />
+                      </div>
+                    </AppWindow>
+                  )}
+                </AnimatePresence>
+              </>
+            )}
 
           {isDesktop === true && ov.rows && rows.length > 0 && (
             <>
@@ -506,6 +545,7 @@ function DashboardInner() {
                 onChanged={ov.refresh}
                 me={me}
                 fetchedAt={ov.fetchedAt}
+                origin={originSel}
               />
             </>
           )}

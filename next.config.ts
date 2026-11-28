@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   poweredByHeader: false,
+  // Import only the motion / icon pieces each page uses (smaller bundles on weak phones).
+  experimental: {
+    optimizePackageImports: ["motion", "lucide-react"],
+  },
   async headers() {
     return [
       {

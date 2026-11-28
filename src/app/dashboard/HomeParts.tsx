@@ -8,8 +8,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CountUp, LiveDot } from "@/components/care/Motion";
 import { Glitch } from "@/components/fx/Glitch";
 import { cine, morph, soft } from "@/components/fx/springs";
-import { useToast } from "@/components/fx/Toaster";
 import { Button, useAction } from "@/components/ui/Button";
+import { useIsland, useReportStatus } from "@/components/ui/Screen";
 import { cn } from "@/lib/cn";
 import { api, type DashError, fmtDate } from "./_lib/api";
 
@@ -122,6 +122,17 @@ export function Greeting({
     );
   }, []);
   const on = live === "open";
+  // The help channel is a line in the status dot (top right), not a separate banner.
+  const report = useReportStatus();
+  useEffect(() => {
+    report(
+      "live",
+      on
+        ? { level: "ok", label: "Siaga bantuan aktif" }
+        : { level: "warn", label: "Siaga bantuan menyambung" },
+    );
+    return () => report("live", null);
+  }, [on, report]);
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -172,7 +183,7 @@ export function AddPatient({
   const [name, setName] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const act = useAction();
-  const toast = useToast();
+  const island = useIsland();
   const [sent, setSent] = useState("");
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -210,18 +221,26 @@ export function AddPatient({
               const nm = name.trim();
               setSent(nm);
               try {
+                island({
+                  tone: "busy",
+                  title: "Menambah pasien",
+                  sub: nm,
+                  ms: 0,
+                });
                 const p = await act.run(() => api.newPatient(nm));
                 setName("");
-                toast({
+                island({
                   tone: "success",
+                  icon: UserPlus,
                   title: `${nm} ditambahkan`,
-                  body: "Lanjut atur program dan batas dari terapis.",
+                  sub: "Lanjut: program dan batas",
                 });
                 setTimeout(() => {
                   if (!defaultOpen) setOpen(false);
                   onCreated(p.id);
                 }, 700);
               } catch (x) {
+                island({ tone: "danger", title: "Gagal menambah", ms: 2000 });
                 setErr((x as DashError).message);
               }
             }}
@@ -422,7 +441,7 @@ export function HelpAck({
   onDone: () => void;
 }) {
   const act = useAction();
-  const toast = useToast();
+  const island = useIsland();
   return (
     <Button
       className="w-full"
@@ -435,9 +454,11 @@ export function HelpAck({
         act
           .run(() => api.ackHelp(id))
           .then(() => {
-            toast({
+            island({
               tone: "success",
-              title: `Bantuan untuk ${name} ditandai ditangani`,
+              icon: HandHelping,
+              title: "Bantuan ditangani",
+              sub: name,
             });
             setTimeout(onDone, 700);
           })

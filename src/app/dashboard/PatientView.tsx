@@ -9,7 +9,7 @@ import {
   QrCode,
   ShieldAlert,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RelayPill } from "@/components/ConnectionPills";
 import { Sk } from "@/components/fx/Morph";
 // One patient on the dashboard. Owns the patient's live channel (patient:<id>) so every tab can
@@ -17,12 +17,10 @@ import { Sk } from "@/components/fx/Morph";
 import { SwitchView } from "@/components/fx/SwitchView";
 import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
-import { useLiveChannel } from "@/hooks/useLiveChannel";
-import type { LiveMsg, LivePeer } from "@/lib/live/protocol";
-import type { BreachEvent } from "@/lib/rehab/envelope";
-import type { PhoneState } from "@/lib/rehab/messages";
+import { usePatientRoom } from "@/hooks/usePatientRoom";
+import type { LivePeer } from "@/lib/live/protocol";
 import { api, type DashError, type PatientDetail } from "./_lib/api";
-import { LivePanel, type PhoneLive } from "./LivePanel";
+import { LivePanel } from "./LivePanel";
 import { MessagePanel } from "./MessagePanel";
 import {
   AlertsPanel,
@@ -67,9 +65,6 @@ export function PatientView({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [detail, setDetail] = useState<PatientDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [phones, setPhones] = useState<Record<string, PhoneLive>>({});
-  const phonesRef = useRef(phones);
-  phonesRef.current = phones;
 
   const reload = useCallback(() => {
     api
@@ -79,53 +74,12 @@ export function PatientView({
   }, [patientId]);
   useEffect(() => {
     setDetail(null);
-    setPhones({});
     reload();
   }, [reload]);
 
-  const onMessage = useCallback((m: LiveMsg) => {
-    const cur = phonesRef.current[m.from] ?? {
-      deviceId: m.from,
-      state: null,
-      receivedAt: 0,
-      breaches: [],
-      history: [],
-      firstSeen: Date.now(),
-    };
-    if (m.type === "state") {
-      setPhones((p) => ({
-        ...p,
-        [m.from]: {
-          ...cur,
-          state: m.payload as PhoneState,
-          receivedAt: Date.now(),
-          // ~2 state messages/s from each phone: keep the last 60 s for the sparkline.
-          history: [
-            ...cur.history,
-            {
-              at: Date.now(),
-              angle: (m.payload as PhoneState).angleDeg,
-              vel: (m.payload as PhoneState).velDegS,
-              phase: (m.payload as PhoneState).phase,
-            },
-          ].filter((h) => Date.now() - h.at < 60_000),
-        },
-      }));
-    } else if (m.type === "breach") {
-      setPhones((p) => ({
-        ...p,
-        [m.from]: {
-          ...cur,
-          breaches: [
-            { ...(m.payload as BreachEvent), at: Date.now() },
-            ...cur.breaches,
-          ].slice(0, 20),
-        },
-      }));
-    }
-  }, []);
-
-  const live = useLiveChannel({ patientId, enabled: true, me, onMessage });
+  // Shared with watch tiles and the island's live activity (one channel per patient).
+  const live = usePatientRoom(patientId, me);
+  const phones = live.phones;
 
   return (
     <div className="space-y-4">

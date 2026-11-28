@@ -17,14 +17,15 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Fan } from "@/components/fx/Fan";
-import { useToast } from "@/components/fx/Toaster";
 import { Button, useAction } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { useIsland } from "@/components/ui/Screen";
 import { api, fmtAgo, type OverviewRow } from "./_lib/api";
 import { StatTile } from "./HomeParts";
 import { MessagePanel } from "./MessagePanel";
 import { Days7, FlagList, Num, TrendArrow } from "./OverviewParts";
 import type { Tab } from "./PatientView";
+import { WatchButton } from "./watch/WatchLayer";
 
 export function Summary({ rows }: { rows: OverviewRow[] }) {
   const help = rows.filter((r) => r.openHelp.length).length;
@@ -127,6 +128,7 @@ function PatientList({
         {rows.map((r, i) => (
           <motion.li
             key={r.id}
+            data-origin={`p-${r.id}`}
             layout
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -152,7 +154,7 @@ function PatientCard({
 }) {
   const [msg, setMsg] = useState(false);
   const ack = useAction();
-  const toast = useToast();
+  const island = useIsland();
   const help = r.openHelp[0];
   const urgent = help || r.pendingAlerts > 0;
   return (
@@ -174,8 +176,11 @@ function PatientCard({
         <ChevronRight size={24} className="mt-1 text-muted" aria-hidden />
       </button>
 
-      <div className="mt-2">
-        <FlagList flags={r.flags} max={3} />
+      <div className="mt-2 flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <FlagList flags={r.flags} max={3} />
+        </div>
+        <WatchButton id={r.id} name={r.displayName} />
       </div>
 
       {help && (
@@ -200,9 +205,10 @@ function PatientCard({
               ack
                 .run(() => api.ackHelp(help.id))
                 .then(() => {
-                  toast({
+                  island({
                     tone: "success",
-                    title: `Bantuan untuk ${r.displayName} ditandai ditangani`,
+                    title: "Bantuan ditangani",
+                    sub: r.displayName,
                   });
                   setTimeout(onChanged, 800);
                 })

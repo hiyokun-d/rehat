@@ -1,12 +1,12 @@
 "use client";
 import { Send } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 // Nurse -> patient phones. One tap for common messages, or type a short one (max 200 chars).
 // Goes through the server (audited) and appears + is read aloud on every phone of this patient.
 // Not a medical channel: no dosing, no diagnosis; the presets are logistics and encouragement.
-import { useToast } from "@/components/fx/Toaster";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { useIsland } from "@/components/ui/Screen";
 import { api, type DashError } from "./_lib/api";
 
 export const PRESETS = [
@@ -25,7 +25,7 @@ export function MessagePanel({
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const toast = useToast();
+  const island = useIsland();
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
   const send = async (t: string) => {
@@ -34,11 +34,12 @@ export function MessagePanel({
     setBusy(true);
     setNote(null);
     try {
+      island({ tone: "busy", title: "Mengirim pesan", ms: 0 });
       const r = await api.message(patientId, msg);
-      toast(
+      island(
         r.delivered
-          ? { tone: "success", title: "Pesan terkirim", body: msg }
-          : { tone: "warning", title: "Pesan tercatat, belum terkirim live" },
+          ? { tone: "success", title: "Pesan terkirim", sub: msg.slice(0, 40) }
+          : { tone: "warning", title: "Tercatat, belum terkirim live" },
       );
       setNote({
         ok: true,
@@ -48,6 +49,7 @@ export function MessagePanel({
       });
       setText("");
     } catch (x) {
+      island({ tone: "danger", title: "Pesan gagal", ms: 2000 });
       setNote({ ok: false, text: (x as DashError).message });
     } finally {
       setBusy(false);

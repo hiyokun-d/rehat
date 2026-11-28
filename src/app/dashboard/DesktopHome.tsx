@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
+import { AppWindow } from "@/components/fx/AppWindow";
 import { Fan } from "@/components/fx/Fan";
 import { Shatter } from "@/components/fx/Shatter";
 import { Card } from "@/components/ui/Card";
@@ -22,9 +23,11 @@ import { cn } from "@/lib/cn";
 import type { LivePeer } from "@/lib/live/protocol";
 import { fmtAgo, fmtDate, type OverviewRow } from "./_lib/api";
 import { HelpAck, StatTile } from "./HomeParts";
+import { PatientView } from "./LazyPatientView";
 import { Summary } from "./MobileHome";
 import { Days7, FlagList, Num, TrendArrow, TrendSpark } from "./OverviewParts";
-import { PatientView, type Tab } from "./PatientView";
+import type { Tab } from "./PatientView";
+import { WatchButton } from "./watch/WatchLayer";
 
 type SortKey =
   | "priority"
@@ -54,7 +57,10 @@ export function DesktopHome({
   onChanged,
   me,
   fetchedAt,
+  origin,
 }: {
+  /** Element the detail window grows from; default the table row. */
+  origin?: string | null;
   rows: OverviewRow[];
   selected: string | null;
   tab: Tab;
@@ -206,6 +212,7 @@ export function DesktopHome({
             {sorted.map((r) => (
               <motion.tr
                 key={r.id}
+                data-origin={`p-${r.id}`}
                 layout="position"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -219,7 +226,14 @@ export function DesktopHome({
                 )}
               >
                 <td className="px-2 py-2 font-semibold text-base">
-                  {r.displayName}
+                  <div className="flex flex-col items-start gap-1.5">
+                    {r.displayName}
+                    <WatchButton
+                      id={r.id}
+                      name={r.displayName}
+                      className="h-7 px-2.5 text-xs"
+                    />
+                  </div>
                 </td>
                 <td className="max-w-[280px] px-2 py-2">
                   <FlagList flags={r.flags} max={2} />
@@ -297,82 +311,82 @@ export function DesktopHome({
         </p>
       </Card>
 
-      {sel && me && (
-        <motion.div
-          key={sel.id}
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="grid scroll-mt-4 grid-cols-[360px_1fr] gap-4"
-          ref={(el) => {
-            el?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }}
-        >
-          <div className="sticky top-28 max-h-[calc(100vh-8rem)] space-y-4 self-start overflow-y-auto pb-2">
-            <Card title={`Ringkasan ${sel.displayName}`}>
-              <FlagList flags={sel.flags} />
-              <AnimatePresence>
-                {sel.openHelp.map((h) => (
-                  <Shatter key={h.id} className="mt-3">
-                    <HelpAck
-                      id={h.id}
-                      name={sel.displayName}
-                      at={h.at}
-                      onDone={onChanged}
-                    />
-                  </Shatter>
+      <AnimatePresence>
+        {sel && me && (
+          <AppWindow
+            key={sel.id}
+            origin={origin ?? `[data-origin="p-${sel.id}"]`}
+            onClose={onClose}
+            label={`Detail ${sel.displayName}`}
+          >
+            <div className="grid grid-cols-[360px_1fr] gap-5 px-5 pb-6">
+              <div className="sticky top-2 max-h-[calc(100vh-5rem)] space-y-4 self-start overflow-y-auto pb-2">
+                <Card title={`Ringkasan ${sel.displayName}`}>
+                  <FlagList flags={sel.flags} />
+                  <AnimatePresence>
+                    {sel.openHelp.map((h) => (
+                      <Shatter key={h.id} className="mt-3">
+                        <HelpAck
+                          id={h.id}
+                          name={sel.displayName}
+                          at={h.at}
+                          onDone={onChanged}
+                        />
+                      </Shatter>
+                    ))}
+                  </AnimatePresence>
+                  <div className="mt-3">
+                    <div className="text-xs font-medium uppercase text-muted">
+                      Sesi per hari (7 hari)
+                    </div>
+                    <Days7 days={sel.days7} big />
+                  </div>
+                </Card>
+                {sel.trends.map((t) => (
+                  <Card key={t.exercise} title={t.exercise}>
+                    <TrendSpark trend={t} width={320} height={90} />
+                    <div className="mt-2 grid grid-cols-2 gap-3">
+                      <Num
+                        label="Puncak terakhir"
+                        value={`${t.latestMaxDeg ?? "–"}°`}
+                      />
+                      <Num
+                        label="Median 28 hari"
+                        value={`${t.medianMaxDeg ?? "–"}°`}
+                      />
+                      <Num
+                        label="Tren"
+                        value={
+                          t.slopeDegPerWeek === null
+                            ? "–"
+                            : `${t.slopeDegPerWeek > 0 ? "+" : ""}${t.slopeDegPerWeek}°`
+                        }
+                        sub="per minggu (Theil–Sen)"
+                      />
+                      <Num
+                        label="Kehalusan"
+                        value={t.smoothnessSparc ?? "–"}
+                        sub={`SPARC median · ${t.sessions} sesi`}
+                      />
+                    </div>
+                    <p className="mt-2 text-xs text-muted">
+                      Garis putus = tren Theil–Sen. Titik = puncak tiap sesi.
+                    </p>
+                  </Card>
                 ))}
-              </AnimatePresence>
-              <div className="mt-3">
-                <div className="text-xs font-medium uppercase text-muted">
-                  Sesi per hari (7 hari)
-                </div>
-                <Days7 days={sel.days7} big />
               </div>
-            </Card>
-            {sel.trends.map((t) => (
-              <Card key={t.exercise} title={t.exercise}>
-                <TrendSpark trend={t} width={320} height={90} />
-                <div className="mt-2 grid grid-cols-2 gap-3">
-                  <Num
-                    label="Puncak terakhir"
-                    value={`${t.latestMaxDeg ?? "–"}°`}
-                  />
-                  <Num
-                    label="Median 28 hari"
-                    value={`${t.medianMaxDeg ?? "–"}°`}
-                  />
-                  <Num
-                    label="Tren"
-                    value={
-                      t.slopeDegPerWeek === null
-                        ? "–"
-                        : `${t.slopeDegPerWeek > 0 ? "+" : ""}${t.slopeDegPerWeek}°`
-                    }
-                    sub="per minggu (Theil–Sen)"
-                  />
-                  <Num
-                    label="Kehalusan"
-                    value={t.smoothnessSparc ?? "–"}
-                    sub={`SPARC median · ${t.sessions} sesi`}
-                  />
-                </div>
-                <p className="mt-2 text-xs text-muted">
-                  Garis putus = tren Theil–Sen. Titik = puncak tiap sesi.
-                </p>
-              </Card>
-            ))}
-          </div>
-          <PatientView
-            key={`${sel.id}:${tab}`}
-            patientId={sel.id}
-            me={me}
-            initialTab={tab}
-            onBack={onClose}
-            onAlertsChanged={onChanged}
-          />
-        </motion.div>
-      )}
+              <PatientView
+                key={`${sel.id}:${tab}`}
+                patientId={sel.id}
+                me={me}
+                initialTab={tab}
+                onBack={onClose}
+                onAlertsChanged={onChanged}
+              />
+            </div>
+          </AppWindow>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
