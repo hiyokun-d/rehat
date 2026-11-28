@@ -1,12 +1,26 @@
 "use client";
+// The button IS the status. It morphs instead of swapping:
+//   idle -> loading : the label slides out, "Memproses" + a ring slides in, the shape narrows
+//                     into a pill (layout animation), so the width change is visible, not a jump
+//   loading -> done : turns green, a check draws itself, particles burst, then back to idle
+//   loading -> error: turns red and shakes once, the label says "Gagal" and returns
+// Use `loading` for a simple busy state, or `status` + useAction() for the full cycle.
 import type { LucideIcon } from "lucide-react";
-import { LoaderCircle } from "lucide-react";
-import { type HTMLMotionProps, motion } from "motion/react";
+import {
+  AnimatePresence,
+  type HTMLMotionProps,
+  motion,
+  useReducedMotion,
+} from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Burst } from "@/components/fx/Burst";
+import { cine, glow, morph } from "@/components/fx/springs";
 import { cn } from "@/lib/cn";
 
 const variants = {
   primary: "bg-primary text-primary-fg hover:bg-primary-hover",
-  secondary: "bg-surface text-text border border-border hover:bg-surface-2",
+  secondary:
+    "bg-surface text-text border-2 border-border hover:border-primary/40 hover:bg-surface-2",
   danger: "bg-danger text-danger-fg hover:bg-danger-hover",
   ghost: "text-text hover:bg-surface-2",
 };
@@ -18,13 +32,98 @@ const sizes = {
   xl: "min-h-16 w-full px-6 text-xl gap-3",
 };
 
+export type ActionStatus = "idle" | "loading" | "success" | "error";
+
 export interface ButtonProps
   extends Omit<HTMLMotionProps<"button">, "children"> {
   variant?: keyof typeof variants;
   size?: keyof typeof sizes;
   icon?: LucideIcon;
   loading?: boolean;
+  status?: ActionStatus;
+  loadingLabel?: string;
+  successLabel?: string;
+  errorLabel?: string;
   children?: React.ReactNode;
+}
+
+/** Runs an async action and drives a Button's status through the whole cycle. */
+export function useAction() {
+  const [status, setStatus] = useState<ActionStatus>("idle");
+  const t = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(t.current), []);
+  const run = useCallback(async <R,>(fn: () => Promise<R>) => {
+    clearTimeout(t.current);
+    setStatus("loading");
+    try {
+      const r = await fn();
+      setStatus("success");
+      t.current = setTimeout(() => setStatus("idle"), 1400);
+      return r;
+    } catch (e) {
+      setStatus("error");
+      t.current = setTimeout(() => setStatus("idle"), 1800);
+      throw e;
+    }
+  }, []);
+  return { status, run, busy: status === "loading" };
+}
+
+function Ring({ size }: { size: number }) {
+  return (
+    <motion.svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      animate={{ rotate: 360 }}
+      transition={{
+        duration: 0.9,
+        repeat: Number.POSITIVE_INFINITY,
+        ease: "linear",
+      }}
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.25"
+        strokeWidth="3"
+      />
+      <motion.circle
+        cx="12"
+        cy="12"
+        r="9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        animate={{ pathLength: [0.15, 0.6, 0.15] }}
+        transition={{ duration: 1.2, repeat: Number.POSITIVE_INFINITY }}
+      />
+    </motion.svg>
+  );
+}
+
+function Check({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <title>Berhasil</title>
+      <motion.path
+        d="M5 12.5 L10 17.5 L19 7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
+      />
+    </svg>
+  );
 }
 
 export function Button({
@@ -32,34 +131,95 @@ export function Button({
   size = "md",
   icon: Icon,
   loading,
+  status: statusProp,
+  loadingLabel = "Memproses",
+  successLabel = "Berhasil",
+  errorLabel = "Gagal",
   disabled,
   className,
   children,
   type = "button",
   ...rest
 }: ButtonProps) {
+  const reduce = useReducedMotion();
+  const status: ActionStatus = statusProp ?? (loading ? "loading" : "idle");
   const iconSize = size === "xl" ? 28 : size === "sm" ? 16 : 20;
+  const busy = status === "loading";
+  const label =
+    status === "loading"
+      ? loadingLabel
+      : status === "success"
+        ? successLabel
+        : status === "error"
+          ? errorLabel
+          : null;
   return (
     <motion.button
       type={type}
-      whileTap={disabled || loading ? undefined : { scale: 0.97 }}
-      disabled={disabled || loading}
+      layout
+      transition={{
+        ...morph,
+        boxShadow:
+          status === "loading"
+            ? { duration: 1.4, repeat: Number.POSITIVE_INFINITY }
+            : { duration: 0.5, ease: cine },
+      }}
+      whileHover={disabled || busy ? undefined : { y: -1 }}
+      whileTap={disabled || busy ? undefined : { scale: 0.95 }}
+      animate={{
+        x: status === "error" && !reduce ? [0, -10, 8, -6, 3, 0] : 0,
+        // Glow follows the state: breathing teal while busy, green on done, red on error.
+        boxShadow:
+          status === "loading"
+            ? [
+                glow("15,118,110"),
+                "0 0 0 12px rgba(15,118,110,0.04), 0 26px 50px -16px rgba(15,118,110,0.7)",
+                glow("15,118,110"),
+              ]
+            : status === "success"
+              ? glow("6,118,71")
+              : status === "error"
+                ? glow("180,35,24")
+                : "0 0 0 0 rgba(0,0,0,0)",
+      }}
+      disabled={disabled || busy}
+      aria-busy={busy}
+      style={{ borderRadius: busy ? 999 : 12 }}
       className={cn(
-        "inline-flex items-center justify-center rounded-(--radius-control) font-semibold transition-colors",
+        "relative inline-flex items-center justify-center overflow-visible font-semibold transition-colors duration-300",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-        "disabled:opacity-50 disabled:cursor-not-allowed",
+        "disabled:cursor-not-allowed",
+        disabled && !busy && "opacity-45 saturate-50",
         variants[variant],
+        status === "success" && "!bg-success !text-white !border-success",
+        status === "error" && "!bg-danger !text-white !border-danger",
         sizes[size],
         className,
       )}
       {...rest}
     >
-      {loading ? (
-        <LoaderCircle size={iconSize} className="animate-spin" aria-hidden />
-      ) : (
-        Icon && <Icon size={iconSize} aria-hidden />
-      )}
-      {children}
+      <Burst fire={status === "success" ? "ok" : null} />
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={status}
+          layout="position"
+          className="inline-flex items-center gap-[inherit]"
+          // Vertical stretch + blur while the label travels = motion blur.
+          initial={{ opacity: 0, y: 16, scaleY: 1.35, filter: "blur(8px)" }}
+          animate={{ opacity: 1, y: 0, scaleY: 1, filter: "blur(0px)" }}
+          exit={{ opacity: 0, y: -16, scaleY: 1.35, filter: "blur(8px)" }}
+          transition={{ duration: 0.32, ease: cine }}
+        >
+          {status === "loading" ? (
+            <Ring size={iconSize} />
+          ) : status === "success" ? (
+            <Check size={iconSize} />
+          ) : (
+            Icon && <Icon size={iconSize} aria-hidden />
+          )}
+          {label ?? children}
+        </motion.span>
+      </AnimatePresence>
     </motion.button>
   );
 }

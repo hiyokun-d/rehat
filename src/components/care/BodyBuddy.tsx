@@ -1,0 +1,355 @@
+"use client";
+// "Si Rehat": a small side-view character that mirrors the patient's connected phones.
+// - Each body segment with a phone on it moves with that phone's measured tilt and is coloured
+//   by the phone's condition (src/lib/live/condition.ts). Segments without a phone stay grey.
+// - The face shows the worst condition across all phones (calm, focused, worried, alarmed,
+//   sleepy), so the nurse reads the state in one glance from across the room.
+// It is an ILLUSTRATION: the tilt of one phone is drawn as the tilt of that segment from hanging
+// straight down, in one plane. It does not show the real 3D pose and is not a measurement.
+import { motion, useReducedMotion } from "motion/react";
+import type { Cond, CondTone } from "@/lib/live/condition";
+import type { Segment, Side } from "@/lib/live/placement";
+
+export interface BuddySegment {
+  segment: Segment;
+  side: Side;
+  angleDeg: number | null;
+  tone: CondTone;
+}
+
+const TONE: Record<CondTone, string> = {
+  danger: "var(--color-danger)",
+  warning: "var(--color-warning)",
+  ok: "var(--color-success)",
+  info: "var(--color-series-1)",
+  muted: "var(--color-muted)",
+};
+const IDLE = "var(--color-border)";
+
+type Mood = "calm" | "focus" | "worried" | "alarmed" | "sleepy" | "paused";
+
+function moodOf(c: Cond | null): Mood {
+  switch (c?.code) {
+    case "lost-while-running":
+    case "sensor-lost":
+    case "breach":
+      return "alarmed";
+    case "near-limit":
+      return "worried";
+    case "calibrating":
+      return "focus";
+    case "paused":
+      return "paused";
+    case "running":
+      return "calm";
+    default:
+      return "sleepy";
+  }
+}
+
+const BUBBLE: Record<Mood, string> = {
+  calm: "Gerakan aman",
+  focus: "Diam sebentar, kalibrasi...",
+  worried: "Hati-hati, dekat batas",
+  alarmed: "Perlu dicek sekarang",
+  sleepy: "Belum latihan",
+  paused: "Istirahat dulu",
+};
+
+const rad = (d: number) => (d * Math.PI) / 180;
+/** End of a segment that starts at (x,y), hangs at `deg` from straight down; dir 1 = forward. */
+const end = (x: number, y: number, len: number, deg: number, dir: 1 | -1) => ({
+  x: x + len * Math.sin(rad(deg)) * dir,
+  y: y + len * Math.cos(rad(deg)),
+});
+
+const spring = { type: "spring", stiffness: 140, damping: 20 } as const;
+
+function Limb({
+  a,
+  b,
+  color,
+  width,
+  phone,
+}: {
+  a: { x: number; y: number };
+  b: { x: number; y: number };
+  color: string;
+  width: number;
+  phone: boolean;
+}) {
+  return (
+    <>
+      <motion.line
+        initial={false}
+        animate={{ x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: color }}
+        transition={spring}
+        strokeWidth={width}
+        strokeLinecap="round"
+      />
+      {phone && (
+        <motion.rect
+          initial={false}
+          animate={{ x: (a.x + b.x) / 2 - 4, y: (a.y + b.y) / 2 - 6 }}
+          transition={spring}
+          width="8"
+          height="12"
+          rx="2"
+          fill="var(--color-text)"
+          stroke="var(--color-surface)"
+          strokeWidth="1.5"
+        />
+      )}
+    </>
+  );
+}
+
+export function BodyBuddy({
+  segments,
+  worst,
+  size = 220,
+}: {
+  segments: BuddySegment[];
+  worst: Cond | null;
+  size?: number;
+}) {
+  const reduce = useReducedMotion();
+  const mood = moodOf(worst);
+  const find = (seg: Segment, side: Side) =>
+    segments.find((s) => s.segment === seg && s.side === side);
+  const ang = (seg: Segment, side: Side, fallback = 0) =>
+    find(seg, side)?.angleDeg ?? fallback;
+  const col = (seg: Segment, side: Side) => {
+    const s = find(seg, side);
+    return s ? TONE[s.tone] : IDLE;
+  };
+  const has = (seg: Segment, side: Side) => !!find(seg, side);
+
+  // Trunk and head lean forward with their phones.
+  const trunkDeg = ang("trunk", "C");
+  const hip = { x: 100, y: 150 };
+  const neck = end(hip.x, hip.y, -78, -trunkDeg, 1); // up from the hip
+  const shoulder = end(hip.x, hip.y, -66, -trunkDeg, 1);
+  const headDeg = ang("head", "C");
+  const headC = end(neck.x, neck.y, -22, -headDeg, 1);
+
+  const side = (s: Side, dx: number) => {
+    const ua = ang("upper-arm", s);
+    // A forearm without its own phone continues the upper arm (rigid elbow).
+    const fa = ang("forearm", s, ua);
+    const ha = ang("hand", s, fa);
+    const sh = { x: shoulder.x + dx, y: shoulder.y };
+    const el = end(sh.x, sh.y, 44, ua, 1);
+    const wr = end(el.x, el.y, 38, fa, 1);
+    const hd = end(wr.x, wr.y, 12, ha, 1);
+    const th = ang("thigh", s);
+    const sk = ang("shank", s, th);
+    const ft = ang("foot", s, 0);
+    const hp = { x: hip.x + dx, y: hip.y };
+    const kn = end(hp.x, hp.y, 46, th, 1);
+    const an = end(kn.x, kn.y, 44, sk, -1); // knee bends backward
+    const to = {
+      x: an.x + 16 * Math.cos(rad(ft)),
+      y: an.y - 16 * Math.sin(rad(ft)),
+    };
+    return (
+      <g opacity={s === "L" ? 0.45 : 1}>
+        <Limb
+          a={hp}
+          b={kn}
+          color={col("thigh", s)}
+          width={13}
+          phone={has("thigh", s)}
+        />
+        <Limb
+          a={kn}
+          b={an}
+          color={col("shank", s)}
+          width={11}
+          phone={has("shank", s)}
+        />
+        <Limb
+          a={an}
+          b={to}
+          color={col("foot", s)}
+          width={8}
+          phone={has("foot", s)}
+        />
+        <Limb
+          a={sh}
+          b={el}
+          color={col("upper-arm", s)}
+          width={11}
+          phone={has("upper-arm", s)}
+        />
+        <Limb
+          a={el}
+          b={wr}
+          color={col("forearm", s)}
+          width={9}
+          phone={has("forearm", s)}
+        />
+        <Limb
+          a={wr}
+          b={hd}
+          color={col("hand", s)}
+          width={9}
+          phone={has("hand", s)}
+        />
+      </g>
+    );
+  };
+
+  const eyes =
+    mood === "sleepy" ? (
+      <>
+        <path
+          d="M-9,-3 q4,3 8,0"
+          stroke="var(--color-text)"
+          strokeWidth="2"
+          fill="none"
+        />
+        <path
+          d="M3,-3 q4,3 8,0"
+          stroke="var(--color-text)"
+          strokeWidth="2"
+          fill="none"
+        />
+      </>
+    ) : (
+      <>
+        <circle
+          cx="-5"
+          cy="-3"
+          r={mood === "alarmed" ? 3.2 : 2.2}
+          fill="var(--color-text)"
+        />
+        <circle
+          cx="7"
+          cy="-3"
+          r={mood === "alarmed" ? 3.2 : 2.2}
+          fill="var(--color-text)"
+        />
+      </>
+    );
+  const mouth = {
+    calm: "M-4,7 q5,5 10,0",
+    focus: "M-3,8 h8",
+    worried: "M-4,9 q5,-3 10,0",
+    alarmed: "M-2,6 a3,4 0 1,0 6,0 a3,4 0 1,0 -6,0",
+    sleepy: "M-2,8 h5",
+    paused: "M-3,8 h8",
+  }[mood];
+
+  return (
+    <figure className="flex flex-col items-center">
+      <motion.div
+        key={mood}
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        className={`mb-1 rounded-full px-3 py-1 text-sm font-semibold ${
+          mood === "alarmed"
+            ? "bg-danger-soft text-danger"
+            : mood === "worried" || mood === "paused"
+              ? "bg-warning-soft text-warning"
+              : mood === "calm"
+                ? "bg-success-soft text-success"
+                : "bg-surface-2 text-muted"
+        }`}
+      >
+        {BUBBLE[mood]}
+      </motion.div>
+      <motion.svg
+        viewBox="0 0 200 260"
+        width={size}
+        height={(size * 260) / 200}
+        role="img"
+        aria-label={`Ilustrasi pasien: ${BUBBLE[mood]}`}
+        animate={
+          reduce || mood !== "alarmed" ? { x: 0 } : { x: [0, -3, 3, -2, 0] }
+        }
+        transition={{ duration: 0.4, repeat: mood === "alarmed" ? 2 : 0 }}
+      >
+        <ellipse
+          cx="100"
+          cy="248"
+          rx="60"
+          ry="6"
+          fill="var(--color-surface-2)"
+        />
+        {side("L", -6)}
+        <motion.line
+          initial={false}
+          animate={{
+            x1: hip.x,
+            y1: hip.y,
+            x2: neck.x,
+            y2: neck.y,
+            stroke:
+              col("trunk", "C") === IDLE
+                ? "var(--color-primary-soft)"
+                : col("trunk", "C"),
+          }}
+          transition={spring}
+          strokeWidth="30"
+          strokeLinecap="round"
+        />
+        {has("trunk", "C") && (
+          <rect
+            x={(hip.x + neck.x) / 2 - 4}
+            y={(hip.y + neck.y) / 2 - 6}
+            width="8"
+            height="12"
+            rx="2"
+            fill="var(--color-text)"
+          />
+        )}
+        <motion.g
+          initial={false}
+          animate={{ x: headC.x, y: headC.y }}
+          transition={spring}
+        >
+          <circle
+            r="22"
+            fill="var(--color-surface)"
+            stroke={has("head", "C") ? col("head", "C") : "var(--color-border)"}
+            strokeWidth="4"
+          />
+          <g transform="translate(4,0)">
+            {eyes}
+            <path
+              d={mouth}
+              stroke="var(--color-text)"
+              strokeWidth="2"
+              fill={mood === "alarmed" ? "var(--color-text)" : "none"}
+              strokeLinecap="round"
+            />
+          </g>
+          {mood === "sleepy" && !reduce && (
+            <motion.text
+              x="14"
+              y="-18"
+              fontSize="12"
+              fill="var(--color-muted)"
+              animate={{ opacity: [0, 1, 0], y: [-14, -26] }}
+              transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY }}
+            >
+              z
+            </motion.text>
+          )}
+          {mood === "paused" && (
+            <g transform="translate(18,-24)">
+              <rect width="4" height="11" fill="var(--color-warning)" />
+              <rect x="7" width="4" height="11" fill="var(--color-warning)" />
+            </g>
+          )}
+        </motion.g>
+        {side("R", 6)}
+      </motion.svg>
+      <figcaption className="mt-1 max-w-[16rem] text-center text-xs text-muted">
+        Ilustrasi dari kemiringan tiap HP, satu bidang. Bukan posisi 3D
+        sebenarnya. Sisi kiri digambar samar di belakang.
+      </figcaption>
+    </figure>
+  );
+}

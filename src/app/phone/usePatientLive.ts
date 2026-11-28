@@ -8,7 +8,9 @@
 // /api/sync, which is audited and idempotent), NOT recordings (raw data stays on the phone).
 // What comes in: "pause" (from the nurse; can only make things safer), "refresh-bundle"
 // (re-pull the therapist's versioned limits from the server) and "nurse-msg" (a short text the
-// nurse sent through POST /api/patients/:id/message; only the server can send it, from="server").
+// nurse sent through POST /api/patients/:id/message; only the server can send it, from="server")
+// and "ping" (nurse pressed "Bunyikan HP": chime + vibration + voice so the patient or caregiver
+// looks at the phone). A ping can only get attention; it never starts, stops or changes exercise.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveChannel } from "@/hooks/useLiveChannel";
 import type { DeviceIdentity } from "@/lib/device";
@@ -21,6 +23,9 @@ export interface NurseMessage {
   at: string;
 }
 
+export type PingKind = "chime" | "call" | "find";
+const PING_KINDS = new Set<PingKind>(["chime", "call", "find"]);
+
 const FORWARD = new Set(["hello", "state", "breach"]);
 
 export function usePatientLive({
@@ -29,17 +34,19 @@ export function usePatientLive({
   placement,
   onPause,
   onRefreshBundle,
+  onPing,
 }: {
   userId: string | null;
   device: DeviceIdentity | null;
   placement: Placement | null;
   onPause: () => void;
   onRefreshBundle: () => void;
+  onPing?: (kind: PingKind) => void;
 }) {
   const [isPatient, setIsPatient] = useState<boolean | null>(null);
   const [message, setMessage] = useState<NurseMessage | null>(null);
-  const handlers = useRef({ onPause, onRefreshBundle });
-  handlers.current = { onPause, onRefreshBundle };
+  const handlers = useRef({ onPause, onRefreshBundle, onPing });
+  handlers.current = { onPause, onRefreshBundle, onPing };
 
   // The role decides whose room this is. Only a PATIENT login owns patient:<its own id>.
   useEffect(() => {
@@ -78,6 +85,10 @@ export function usePatientLive({
       if (m.type === "pause" && (!to || to === device?.id))
         handlers.current.onPause();
       if (m.type === "refresh-bundle") handlers.current.onRefreshBundle();
+      if (m.type === "ping" && (!to || to === device?.id)) {
+        const k = (m.payload as { kind?: PingKind }).kind;
+        handlers.current.onPing?.(k && PING_KINDS.has(k) ? k : "chime");
+      }
       // Nurse messages come through the server (audited, ownership-checked). Honest limit:
       // broadcast `from` is self-declared, so another member of THIS patient's room (their own
       // phones, linked caregiver) could fake one. Outsiders cannot (RLS). The text is display

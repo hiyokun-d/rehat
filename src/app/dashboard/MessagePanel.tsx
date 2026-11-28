@@ -1,9 +1,10 @@
 "use client";
+import { Send } from "lucide-react";
+import { useState } from "react";
 // Nurse -> patient phones. One tap for common messages, or type a short one (max 200 chars).
 // Goes through the server (audited) and appears + is read aloud on every phone of this patient.
 // Not a medical channel: no dosing, no diagnosis; the presets are logistics and encouragement.
-import { Send } from "lucide-react";
-import { useState } from "react";
+import { useToast } from "@/components/fx/Toaster";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { api, type DashError } from "./_lib/api";
@@ -24,6 +25,7 @@ export function MessagePanel({
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
   const send = async (t: string) => {
@@ -33,6 +35,11 @@ export function MessagePanel({
     setNote(null);
     try {
       const r = await api.message(patientId, msg);
+      toast(
+        r.delivered
+          ? { tone: "success", title: "Pesan terkirim", body: msg }
+          : { tone: "warning", title: "Pesan tercatat, belum terkirim live" },
+      );
       setNote({
         ok: true,
         text: r.delivered

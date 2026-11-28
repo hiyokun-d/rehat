@@ -1,6 +1,4 @@
 "use client";
-// One patient on the dashboard. Owns the patient's live channel (patient:<id>) so every tab can
-// use it: Live shows the phones, Program tells phones to re-pull limits after a save.
 import {
   ArrowLeft,
   BellRing,
@@ -13,6 +11,10 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RelayPill } from "@/components/ConnectionPills";
+import { Sk } from "@/components/fx/Morph";
+// One patient on the dashboard. Owns the patient's live channel (patient:<id>) so every tab can
+// use it: Live shows the phones, Program tells phones to re-pull limits after a save.
+import { SwitchView } from "@/components/fx/SwitchView";
 import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
 import { useLiveChannel } from "@/hooks/useLiveChannel";
@@ -38,6 +40,16 @@ export type Tab =
   | "alerts"
   | "notes"
   | "link";
+
+const TAB_ORDER = [
+  "live",
+  "message",
+  "program",
+  "history",
+  "alerts",
+  "notes",
+  "link",
+] as const;
 
 export function PatientView({
   patientId,
@@ -77,6 +89,8 @@ export function PatientView({
       state: null,
       receivedAt: 0,
       breaches: [],
+      history: [],
+      firstSeen: Date.now(),
     };
     if (m.type === "state") {
       setPhones((p) => ({
@@ -85,6 +99,16 @@ export function PatientView({
           ...cur,
           state: m.payload as PhoneState,
           receivedAt: Date.now(),
+          // ~2 state messages/s from each phone: keep the last 60 s for the sparkline.
+          history: [
+            ...cur.history,
+            {
+              at: Date.now(),
+              angle: (m.payload as PhoneState).angleDeg,
+              vel: (m.payload as PhoneState).velDegS,
+              phase: (m.payload as PhoneState).phase,
+            },
+          ].filter((h) => Date.now() - h.at < 60_000),
         },
       }));
     } else if (m.type === "breach") {
@@ -110,7 +134,7 @@ export function PatientView({
           Pasien
         </Button>
         <h2 className="flex-1 text-2xl font-semibold">
-          {detail?.patient.displayName ?? "..."}
+          {detail ? detail.patient.displayName : <Sk className="h-8 w-40" />}
         </h2>
         <RelayPill
           state={
@@ -140,28 +164,40 @@ export function PatientView({
         onChange={setTab}
       />
 
-      {tab === "live" && (
-        <LivePanel
-          live={live.state}
-          peers={live.peers}
-          phones={phones}
-          onPause={(to) => live.send("pause", to ? { to } : {})}
-        />
-      )}
-      {tab === "program" && detail && (
-        <ProgramPanel
-          detail={detail}
-          reload={reload}
-          onEnvelopeSaved={() => live.send("refresh-bundle", {})}
-        />
-      )}
-      {tab === "history" && <HistoryPanel patientId={patientId} />}
-      {tab === "alerts" && (
-        <AlertsPanel patientId={patientId} onChange={onAlertsChanged} />
-      )}
-      {tab === "notes" && <NotesPanel patientId={patientId} />}
-      {tab === "link" && <LinkPhonePanel patientId={patientId} />}
-      {tab === "message" && <MessagePanel patientId={patientId} />}
+      <SwitchView value={tab} order={TAB_ORDER}>
+        {tab === "live" && (
+          <LivePanel
+            live={live.state}
+            peers={live.peers}
+            phones={phones}
+            onPause={(to) => live.send("pause", to ? { to } : {})}
+            onPing={(kind, to) =>
+              live.send("ping", to ? { kind, to } : { kind })
+            }
+            patientName={detail?.patient.displayName ?? "Pasien"}
+          />
+        )}
+        {tab === "program" && detail && (
+          <ProgramPanel
+            detail={detail}
+            reload={reload}
+            onEnvelopeSaved={() => live.send("refresh-bundle", {})}
+          />
+        )}
+        {tab === "history" && <HistoryPanel patientId={patientId} />}
+        {tab === "alerts" && (
+          <AlertsPanel patientId={patientId} onChange={onAlertsChanged} />
+        )}
+        {tab === "notes" && <NotesPanel patientId={patientId} />}
+        {tab === "link" && <LinkPhonePanel patientId={patientId} />}
+        {tab === "message" && <MessagePanel patientId={patientId} />}
+        {tab === "program" && !detail && (
+          <div className="space-y-3">
+            <Sk className="h-24" />
+            <Sk className="h-64" />
+          </div>
+        )}
+      </SwitchView>
     </div>
   );
 }

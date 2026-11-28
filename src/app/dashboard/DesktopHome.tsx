@@ -5,14 +5,23 @@
 //
 // Columns are grouped so adherence (did they exercise) never sits under a "progress" heading:
 // AKTIVITAS (counts) | KEAMANAN (breaches vs therapist limits) | GERAK (descriptive movement).
-import { HandHelping } from "lucide-react";
-import { motion } from "motion/react";
+import {
+  CalendarCheck,
+  HeartHandshake,
+  RefreshCw,
+  ShieldAlert,
+  Timer,
+  Users,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Fan } from "@/components/fx/Fan";
+import { Shatter } from "@/components/fx/Shatter";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import type { LivePeer } from "@/lib/live/protocol";
-import { api, fmtAgo, fmtDate, type OverviewRow } from "./_lib/api";
+import { fmtAgo, fmtDate, type OverviewRow } from "./_lib/api";
+import { HelpAck, StatTile } from "./HomeParts";
 import { Summary } from "./MobileHome";
 import { Days7, FlagList, Num, TrendArrow, TrendSpark } from "./OverviewParts";
 import { PatientView, type Tab } from "./PatientView";
@@ -82,7 +91,7 @@ export function DesktopHome({
     <th
       scope="col"
       className={cn(
-        "px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted",
+        "px-3 py-2.5 text-left text-sm font-semibold text-muted",
         className,
       )}
       aria-sort={k && sort === k ? "descending" : undefined}
@@ -104,52 +113,72 @@ export function DesktopHome({
   return (
     <div className="space-y-4">
       <Summary rows={rows} />
-      <Card>
-        <div className="grid grid-cols-6 gap-4">
-          <Num label="Pasien" value={rows.length} />
-          <Num
-            label="Sesi 7 hari"
-            value={tot.s7}
-            sub={`minggu lalu ${tot.sp}`}
-          />
-          <Num label="Menit aktif 7 hari" value={tot.min} />
-          <Num label="Dicatat pendamping" value={tot.cg} sub="sesi 7 hari" />
-          <Num
-            label="Lewat batas 7 hari"
-            value={tot.b7}
-            sub={`minggu lalu ${tot.bp}`}
-            tone={tot.b7 > tot.bp ? "warning" : undefined}
-          />
-          <Num
-            label="Data"
-            value={
-              fetchedAt ? fmtAgo(new Date(fetchedAt).toISOString()) : "..."
-            }
-            sub="refresh tiap 30 dtk"
-          />
-        </div>
-      </Card>
+      <Fan className="grid grid-cols-3 gap-3 xl:grid-cols-6" axis="x">
+        <StatTile
+          key="p"
+          icon={Users}
+          value={rows.length}
+          label="Pasien"
+          sub="milik Anda"
+        />
+        <StatTile
+          key="s"
+          icon={CalendarCheck}
+          value={tot.s7}
+          label="Sesi 7 hari"
+          sub={`minggu lalu ${tot.sp}`}
+        />
+        <StatTile
+          key="m"
+          icon={Timer}
+          value={tot.min}
+          label="Menit aktif"
+          sub="7 hari, semua pasien"
+        />
+        <StatTile
+          key="c"
+          icon={HeartHandshake}
+          value={tot.cg}
+          label="Dicatat pendamping"
+          sub="sesi 7 hari"
+        />
+        <StatTile
+          key="b"
+          icon={ShieldAlert}
+          value={tot.b7}
+          label="Lewat batas"
+          sub={`7 hari · minggu lalu ${tot.bp}`}
+          tone={tot.b7 > tot.bp ? "warning" : undefined}
+        />
+        <StatTile
+          key="d"
+          icon={RefreshCw}
+          value={fetchedAt ? fmtAgo(new Date(fetchedAt).toISOString()) : "..."}
+          label="Data diperbarui"
+          sub="otomatis tiap 30 detik"
+        />
+      </Fan>
 
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full min-w-[1100px] border-collapse text-sm">
+      <Card className="overflow-x-auto p-0" title={undefined}>
+        <table className="w-full min-w-[1100px] border-collapse text-base">
           <thead className="border-b border-border">
             <tr>
               <th colSpan={3} />
               <th
                 colSpan={4}
-                className="border-l border-border px-2 pt-2 text-left text-xs font-bold text-muted"
+                className="border-l border-border px-3 pt-3 text-left text-xs font-bold tracking-wider text-primary"
               >
                 AKTIVITAS (bukan indikator pemulihan)
               </th>
               <th
                 colSpan={2}
-                className="border-l border-border px-2 pt-2 text-left text-xs font-bold text-muted"
+                className="border-l border-border px-3 pt-3 text-left text-xs font-bold tracking-wider text-primary"
               >
                 KEAMANAN (batas terapis)
               </th>
               <th
                 colSpan={1}
-                className="border-l border-border px-2 pt-2 text-left text-xs font-bold text-muted"
+                className="border-l border-border px-3 pt-3 text-left text-xs font-bold tracking-wider text-primary"
               >
                 GERAK (deskriptif, 28 hari)
               </th>
@@ -181,8 +210,9 @@ export function DesktopHome({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 onClick={() => onOpen(r.id)}
+                whileHover={{ backgroundColor: "var(--color-surface-2)" }}
                 className={cn(
-                  "cursor-pointer border-b border-border align-top hover:bg-surface-2",
+                  "cursor-pointer border-b border-border/70 align-top [&>td]:py-3",
                   selected === r.id && "bg-primary-soft",
                   (r.openHelp.length > 0 || r.pendingAlerts > 0) &&
                     "border-l-4 border-l-danger",
@@ -278,23 +308,21 @@ export function DesktopHome({
             el?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
         >
-          <div className="space-y-4">
+          <div className="sticky top-28 max-h-[calc(100vh-8rem)] space-y-4 self-start overflow-y-auto pb-2">
             <Card title={`Ringkasan ${sel.displayName}`}>
               <FlagList flags={sel.flags} />
-              {sel.openHelp.map((h) => (
-                <Button
-                  key={h.id}
-                  className="mt-3 w-full"
-                  variant="danger"
-                  icon={HandHelping}
-                  onClick={async () => {
-                    await api.ackHelp(h.id);
-                    onChanged();
-                  }}
-                >
-                  Tutup permintaan bantuan {fmtDate(h.at)}
-                </Button>
-              ))}
+              <AnimatePresence>
+                {sel.openHelp.map((h) => (
+                  <Shatter key={h.id} className="mt-3">
+                    <HelpAck
+                      id={h.id}
+                      name={sel.displayName}
+                      at={h.at}
+                      onDone={onChanged}
+                    />
+                  </Shatter>
+                ))}
+              </AnimatePresence>
               <div className="mt-3">
                 <div className="text-xs font-medium uppercase text-muted">
                   Sesi per hari (7 hari)

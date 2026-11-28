@@ -4,12 +4,12 @@
 @theme {
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 
-  --color-bg: #f4f6f5;
+  --color-bg: #eef3f2;
   --color-surface: #ffffff;
   --color-surface-2: #eef2f1;
   --color-border: #d9e0de;
   --color-text: #14201d;
-  --color-muted: #55635f;
+  --color-muted: #45524e;
 
   --color-primary: #0f766e;
   --color-primary-hover: #115e59;
@@ -33,9 +33,10 @@
   --color-series-2: #eb6834;
   --color-series-3: #1baf7a;
 
-  --radius-card: 1rem;
+  --radius-card: 1.25rem;
   --radius-control: 0.75rem;
-  --shadow-card: 0 1px 2px rgb(20 32 29 / 0.06), 0 1px 3px rgb(20 32 29 / 0.08);
+  --shadow-card:
+    0 1px 2px rgb(20 32 29 / 0.05), 0 8px 24px -12px rgb(20 32 29 / 0.18);
 }
 
 :root {
@@ -45,4 +46,18 @@
 body {
   background: var(--color-bg);
   color: var(--color-text);
+}
+
+/* Lite mode (weak devices, src/lib/perf.ts): no blur, no glass, no background orbs. */
+/* !important: must beat the inline filter styles that motion writes. */
+[data-lite] *,
+[data-lite] *::before,
+[data-lite] *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: overrides inline motion styles */
+  filter: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides inline motion styles */
+  backdrop-filter: none !important;
+}
+[data-lite] .fx-orbs {
+  display: none;
 }

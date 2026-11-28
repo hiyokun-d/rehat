@@ -50,8 +50,10 @@ import { useRelay } from "@/hooks/useRelay";
 import { useSessions } from "@/hooks/useSessions";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { applyBundle, claimedVersion } from "@/lib/api/bundleCache";
+import { playChime } from "@/lib/chime";
 import { getDb } from "@/lib/db";
 import { type DeviceIdentity, getDeviceIdentity } from "@/lib/device";
+import { vibrateCue } from "@/lib/haptics";
 import type { Placement } from "@/lib/live/placement";
 import { isPlacement, placementLabel } from "@/lib/live/placement";
 import { CUES } from "@/lib/rehab/cues";
@@ -149,6 +151,12 @@ export function PhoneApp() {
     placement,
     onPause: () => sessionRef.current?.pause(),
     onRefreshBundle: () => void backend.refreshBundle(true),
+    onPing: (kind) => {
+      playChime(kind === "find" ? 4 : 2);
+      vibrateCue();
+      if (kind === "call") speak("Perawat memanggil. Silakan lihat HP.");
+      if (kind === "find") speak("HP ini di sini.");
+    },
   });
   const liveSend = patientLive.send;
   const sayNurse = useCallback((t: string) => speak(t), []);

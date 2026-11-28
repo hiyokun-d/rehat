@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import { MotionRoot } from "@/components/MotionRoot";
+import { UnsupportedBody, UnsupportedHead } from "@/components/Unsupported";
 import "./globals.css";
 
 // Downloaded at build time and served from our own server: no request to Google at runtime.
@@ -30,10 +31,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${poppins.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <UnsupportedHead />
+      </head>
       <body
         className="min-h-full flex flex-col font-sans"
         suppressHydrationWarning
       >
+        <UnsupportedBody />
         <MotionRoot>{children}</MotionRoot>
       </body>
     </html>

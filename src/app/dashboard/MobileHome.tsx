@@ -5,19 +5,23 @@
 // close a help request, send a message, show the QR to connect phones, open details.
 // Plain Indonesian, big targets, no tables.
 import {
+  Activity,
+  CalendarX,
   ChevronRight,
   HandHelping,
   MessageCircle,
   QrCode,
   RefreshCw,
+  ShieldAlert,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { CountUp } from "@/components/care/Motion";
-import { Button } from "@/components/ui/Button";
+import { Fan } from "@/components/fx/Fan";
+import { useToast } from "@/components/fx/Toaster";
+import { Button, useAction } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { cn } from "@/lib/cn";
 import { api, fmtAgo, type OverviewRow } from "./_lib/api";
+import { StatTile } from "./HomeParts";
 import { MessagePanel } from "./MessagePanel";
 import { Days7, FlagList, Num, TrendArrow } from "./OverviewParts";
 import type { Tab } from "./PatientView";
@@ -30,48 +34,41 @@ export function Summary({ rows }: { rows: OverviewRow[] }) {
   ).length;
   const today = rows.filter((r) => r.days7[0] > 0).length;
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <Box n={help} label="Minta bantuan" tone={help ? "danger" : undefined} />
-      <Box
-        n={alerts}
+    <Fan className="grid grid-cols-2 gap-3 lg:grid-cols-4" axis="x">
+      <StatTile
+        key="help"
+        icon={HandHelping}
+        value={help}
+        label="Minta bantuan"
+        sub={help ? "Buka pasiennya sekarang" : "Tidak ada yang menunggu"}
+        tone={help ? "danger" : undefined}
+        pulse={help > 0}
+      />
+      <StatTile
+        key="alerts"
+        icon={ShieldAlert}
+        value={alerts}
         label="Peringatan batas"
+        sub="belum dicek, batas dari terapis"
         tone={alerts ? "danger" : undefined}
       />
-      <Box
-        n={quiet}
+      <StatTile
+        key="quiet"
+        icon={CalendarX}
+        value={quiet}
         label="3+ hari tanpa latihan"
+        sub="hubungi untuk menanyakan kabar"
         tone={quiet ? "warning" : undefined}
       />
-      <Box n={`${today}/${rows.length}`} label="Latihan hari ini" />
-    </div>
-  );
-}
-
-function Box({
-  n,
-  label,
-  tone,
-}: {
-  n: number | string;
-  label: string;
-  tone?: "danger" | "warning";
-}) {
-  return (
-    <div
-      className={cn(
-        "rounded-(--radius-card) p-3",
-        tone === "danger"
-          ? "bg-danger-soft text-danger"
-          : tone === "warning"
-            ? "bg-warning-soft text-warning"
-            : "bg-surface shadow-(--shadow-card)",
-      )}
-    >
-      <div className="text-3xl font-semibold tabular-nums">
-        {typeof n === "number" ? <CountUp value={n} /> : n}
-      </div>
-      <div className="text-sm font-medium">{label}</div>
-    </div>
+      <StatTile
+        key="today"
+        icon={Activity}
+        value={`${today}/${rows.length}`}
+        label="Latihan hari ini"
+        sub="pasien yang sudah latihan"
+        tone={rows.length && today === rows.length ? "success" : undefined}
+      />
+    </Fan>
   );
 }
 
@@ -154,11 +151,15 @@ function PatientCard({
   onChanged: () => void;
 }) {
   const [msg, setMsg] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const ack = useAction();
+  const toast = useToast();
   const help = r.openHelp[0];
   const urgent = help || r.pendingAlerts > 0;
   return (
-    <Card className={cn(urgent && "ring-2 ring-danger")} title={undefined}>
+    <Card
+      tone={urgent ? "danger" : undefined}
+      className="transition-shadow hover:shadow-lg"
+    >
       <button
         type="button"
         onClick={() => onOpen(r.id)}
@@ -192,16 +193,21 @@ function PatientCard({
             className="w-full"
             variant="danger"
             icon={HandHelping}
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await api.ackHelp(help.id);
-                onChanged();
-              } finally {
-                setBusy(false);
-              }
-            }}
+            status={ack.status}
+            loadingLabel="Menutup"
+            successLabel="Ditangani"
+            onClick={() =>
+              ack
+                .run(() => api.ackHelp(help.id))
+                .then(() => {
+                  toast({
+                    tone: "success",
+                    title: `Bantuan untuk ${r.displayName} ditandai ditangani`,
+                  });
+                  setTimeout(onChanged, 800);
+                })
+                .catch(() => {})
+            }
           >
             Sudah saya tangani
           </Button>
