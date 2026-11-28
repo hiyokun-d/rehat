@@ -373,6 +373,12 @@ export function LivePanel({
               {pinged === "call:all" ? "Terkirim" : "Panggil pasien"}
             </Button>
           </div>
+          {!phonePeers.length && (
+            <p className="mt-2 text-sm font-semibold text-warning">
+              Tombol aktif setelah HP pasien terbuka di halaman latihan dan
+              tersambung.
+            </p>
+          )}
           <p className="mt-2 text-xs text-muted">
             Bunyikan = nada + getar. Panggil = nada + suara "Perawat memanggil".
             Hanya untuk menarik perhatian, tidak memulai atau mengubah latihan.

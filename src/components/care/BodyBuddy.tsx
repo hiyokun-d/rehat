@@ -80,6 +80,15 @@ function Limb({
 }) {
   return (
     <>
+      {/* Thin outline in the card colour so a limb in front of the body still reads as a limb. */}
+      <motion.line
+        initial={false}
+        animate={{ x1: a.x, y1: a.y, x2: b.x, y2: b.y }}
+        transition={spring}
+        stroke="var(--color-surface)"
+        strokeWidth={width + 4}
+        strokeLinecap="round"
+      />
       <motion.line
         initial={false}
         animate={{ x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: color }}
@@ -127,27 +136,33 @@ export function BodyBuddy({
 
   // Trunk and head lean forward with their phones.
   const trunkDeg = ang("trunk", "C");
-  const hip = { x: 100, y: 150 };
-  const neck = end(hip.x, hip.y, -78, -trunkDeg, 1); // up from the hip
-  const shoulder = end(hip.x, hip.y, -66, -trunkDeg, 1);
+  // Proportions (side view, 260 tall): head ~1/7 of the figure, arm tip at mid-thigh.
+  const hip = { x: 100, y: 148 };
+  const neck = end(hip.x, hip.y, -64, -trunkDeg, 1); // up from the hip
+  const shoulder = end(hip.x, hip.y, -56, -trunkDeg, 1);
   const headDeg = ang("head", "C");
   const headC = end(neck.x, neck.y, -22, -headDeg, 1);
 
   const side = (s: Side, dx: number) => {
-    const ua = ang("upper-arm", s);
-    // A forearm without its own phone continues the upper arm (rigid elbow).
-    const fa = ang("forearm", s, ua);
+    // Rest pose for segments without any reading: arms hang slightly forward with a soft elbow,
+    // so they do not disappear into the body. Purely a drawing default, not a measured angle.
+    const rest =
+      s === "L" ? { ua: 14, fa: 28, th: -3 } : { ua: 6, fa: 18, th: 3 };
+    const ua = ang("upper-arm", s, rest.ua);
+    // A forearm without its own phone continues the upper arm (rigid elbow) when the upper arm
+    // is measured; otherwise it keeps the relaxed rest bend.
+    const fa = ang("forearm", s, has("upper-arm", s) ? ua : rest.fa);
     const ha = ang("hand", s, fa);
     const sh = { x: shoulder.x + dx, y: shoulder.y };
-    const el = end(sh.x, sh.y, 44, ua, 1);
-    const wr = end(el.x, el.y, 38, fa, 1);
-    const hd = end(wr.x, wr.y, 12, ha, 1);
-    const th = ang("thigh", s);
-    const sk = ang("shank", s, th);
+    const el = end(sh.x, sh.y, 40, ua, 1);
+    const wr = end(el.x, el.y, 36, fa, 1);
+    const hd = end(wr.x, wr.y, 10, ha, 1);
+    const th = ang("thigh", s, rest.th);
+    const sk = ang("shank", s, has("thigh", s) ? th : 0);
     const ft = ang("foot", s, 0);
     const hp = { x: hip.x + dx, y: hip.y };
-    const kn = end(hp.x, hp.y, 46, th, 1);
-    const an = end(kn.x, kn.y, 44, sk, -1); // knee bends backward
+    const kn = end(hp.x, hp.y, 50, th, 1);
+    const an = end(kn.x, kn.y, 46, sk, -1); // knee bends backward
     const to = {
       x: an.x + 16 * Math.cos(rad(ft)),
       y: an.y - 16 * Math.sin(rad(ft)),
@@ -291,7 +306,7 @@ export function BodyBuddy({
                 : col("trunk", "C"),
           }}
           transition={spring}
-          strokeWidth="30"
+          strokeWidth="26"
           strokeLinecap="round"
         />
         {has("trunk", "C") && (
@@ -310,7 +325,7 @@ export function BodyBuddy({
           transition={spring}
         >
           <circle
-            r="22"
+            r="20"
             fill="var(--color-surface)"
             stroke={has("head", "C") ? col("head", "C") : "var(--color-border)"}
             strokeWidth="4"

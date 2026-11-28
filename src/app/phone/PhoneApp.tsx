@@ -50,7 +50,7 @@ import { useRelay } from "@/hooks/useRelay";
 import { useSessions } from "@/hooks/useSessions";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { applyBundle, claimedVersion } from "@/lib/api/bundleCache";
-import { playChime } from "@/lib/chime";
+import { playChime, unlockAudioOnFirstTap } from "@/lib/chime";
 import { getDb } from "@/lib/db";
 import { type DeviceIdentity, getDeviceIdentity } from "@/lib/device";
 import { vibrateCue } from "@/lib/haptics";
@@ -80,6 +80,7 @@ import {
 import { AccountCard } from "./AccountCard";
 import { HelpButton, NurseMessageCard } from "./NurseContact";
 import { CodeSignIn, LinkSignIn, PlacementPicker } from "./PhoneSetup";
+import { PING_EVENT } from "./PingFlash";
 import { useBackend } from "./useBackend";
 import { usePatientLive } from "./usePatientLive";
 
@@ -91,6 +92,7 @@ const PLACEMENT_KEY = "placement";
 const SYNC_CHUNK = 10;
 
 export function PhoneApp() {
+  useEffect(() => unlockAudioOnFirstTap(), []);
   const [code, setCode] = useState("");
   const [fromQr, setFromQr] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -152,6 +154,7 @@ export function PhoneApp() {
     onPause: () => sessionRef.current?.pause(),
     onRefreshBundle: () => void backend.refreshBundle(true),
     onPing: (kind) => {
+      window.dispatchEvent(new CustomEvent(PING_EVENT, { detail: kind }));
       playChime(kind === "find" ? 4 : 2);
       vibrateCue();
       if (kind === "call") speak("Perawat memanggil. Silakan lihat HP.");

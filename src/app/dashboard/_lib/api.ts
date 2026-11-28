@@ -64,7 +64,11 @@ export interface EnvelopeRow {
 }
 
 export interface PatientDetail {
-  patient: { id: string; displayName: string; createdAt: string };
+  patient: {
+    id: string;
+    displayName: string;
+    createdAt: string;
+  } & CareStatusInfo;
   program: {
     id: string;
     title: string;
@@ -105,7 +109,27 @@ export interface ReviewRow {
   createdAt: string;
 }
 
+export type CareStatus =
+  | "ACTIVE"
+  | "SELF_MANAGED"
+  | "TRANSFERRED"
+  | "STOPPED"
+  | "DECEASED";
+export interface CareStatusInfo {
+  careStatus: CareStatus;
+  careStatusAt: string | null;
+  careStatusNote: string | null;
+}
+export type ArchivedRow = { id: string; displayName: string } & CareStatusInfo;
+
 export const api = {
+  setCareStatus: (patientId: string, status: CareStatus, note?: string) =>
+    post<ArchivedRow>(
+      `/api/patients/${patientId}/status`,
+      { status, note },
+      "PUT",
+    ),
+  archived: () => call<ArchivedRow[]>("/api/patients/archived"),
   overview: () => call<OverviewRow[]>("/api/overview"),
   ackHelp: (id: string) => post<{ ok: true }>(`/api/help/${id}/ack`, {}),
   message: (patientId: string, text: string) =>

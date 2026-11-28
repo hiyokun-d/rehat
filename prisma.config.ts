@@ -1,6 +1,9 @@
-// `bun x` does not forward environment variables into Prisma's config evaluation, so load .env
-// here. dotenv never overrides a variable already set in the environment.
-import "dotenv/config";
+// `bun x` does not forward environment variables into Prisma's config evaluation, so load the
+// env files here. Secrets live in .env.local (gitignored); .env is an optional fallback. The
+// first file that sets a variable wins, and dotenv never overrides one already in the environment.
+import { config } from "dotenv";
+
+config({ path: [".env.local", ".env"], quiet: true });
 import { defineConfig } from "prisma/config";
 
 // The CLI (migrate, db push) needs the direct connection (port 5432); the app uses the pooled

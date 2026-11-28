@@ -23,6 +23,19 @@ enum Role {
   CAREGIVER
 }
 
+/// Where a patient is in the care programme. Only ACTIVE patients are on the nurse's work list;
+/// the others are archived (kept, never deleted: sessions and safety events stay on record).
+enum PatientCareStatus {
+  ACTIVE
+  /// Finished with the programme; may keep exercising alone without nurse monitoring.
+  SELF_MANAGED
+  /// Referred / moved to another facility.
+  TRANSFERRED
+  /// Stopped: withdrew or could not be reached.
+  STOPPED
+  DECEASED
+}
+
 enum CareLinkStatus {
   PENDING
   ACTIVE
@@ -82,6 +95,11 @@ model Profile {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
+  /// Patients only. Changed by their therapist/nurse; every change is written to AuditLog.
+  careStatus     PatientCareStatus @default(ACTIVE)
+  careStatusAt   DateTime?
+  /// Short free text from staff (e.g. "dirujuk ke RS X"). No diagnosis.
+  careStatusNote String?
 
   programsAsPatient   Program[]          @relation("PatientPrograms")
   programsAsTherapist Program[]          @relation("TherapistPrograms")
@@ -101,6 +119,7 @@ model Profile {
 
   @@index([role])
   @@index([therapistId])
+  @@index([therapistId, careStatus])
 }
 
 /// Caregiver access to one patient: invite code, then caregiver sign-up, then consent.

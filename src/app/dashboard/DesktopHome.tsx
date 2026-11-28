@@ -217,9 +217,9 @@ export function DesktopHome({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 onClick={() => onOpen(r.id)}
-                whileHover={{ backgroundColor: "var(--color-surface-2)" }}
                 className={cn(
-                  "cursor-pointer border-b border-border/70 align-top [&>td]:py-3",
+                  // Instant hover, no transition: a fading row highlight while scanning the table is distracting.
+                  "cursor-pointer border-b border-border/70 align-top transition-none hover:bg-surface-2 [&>td]:py-3",
                   selected === r.id && "bg-primary-soft",
                   (r.openHelp.length > 0 || r.pendingAlerts > 0) &&
                     "border-l-4 border-l-danger",

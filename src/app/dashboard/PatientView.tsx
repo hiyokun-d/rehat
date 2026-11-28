@@ -20,6 +20,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { usePatientRoom } from "@/hooks/usePatientRoom";
 import type { LivePeer } from "@/lib/live/protocol";
 import { api, type DashError, type PatientDetail } from "./_lib/api";
+import { DischargePanel } from "./CareStatus";
 import { LivePanel } from "./LivePanel";
 import { MessagePanel } from "./MessagePanel";
 import {
@@ -103,6 +104,14 @@ export function PatientView({
         />
       </div>
       {err && <p className="text-base text-danger">{err}</p>}
+      {detail && (
+        <DischargePanel
+          patientId={patientId}
+          name={detail.patient.displayName}
+          info={detail.patient}
+          onDone={onBack}
+        />
+      )}
 
       <Tabs<Tab>
         items={[

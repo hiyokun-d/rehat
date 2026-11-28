@@ -38,6 +38,7 @@ import type { LivePeer } from "@/lib/live/protocol";
 import { api, type DashError } from "./_lib/api";
 import { clearOverviewCache, useOverview } from "./_lib/useOverview";
 import { useIsDesktop } from "./_lib/useScreen";
+import { ArchiveSection, PATIENTS_CHANGED } from "./CareStatus";
 import { DesktopHome } from "./DesktopHome";
 import { EmergencyOverlay, NotifyPermission } from "./EmergencyOverlay";
 import { AddPatient, Greeting, SearchBox } from "./HomeParts";
@@ -350,6 +351,12 @@ function DashboardInner() {
   useEffect(() => {
     if (ov.rows) watch.sync(ov.rows);
   }, [ov.rows]);
+  // Archive / restore anywhere: refresh the work list.
+  const refresh = ov.refresh;
+  useEffect(() => {
+    window.addEventListener(PATIENTS_CHANGED, refresh);
+    return () => window.removeEventListener(PATIENTS_CHANGED, refresh);
+  }, [refresh]);
 
   const right =
     auth.kind === "in" ? (
@@ -552,6 +559,7 @@ function DashboardInner() {
         </div>
       )}
 
+      {auth.kind === "in" && <ArchiveSection me={me} />}
       <footer className="flex items-center justify-between pt-6 text-sm text-muted">
         <span>
           Bukan alat diagnosis. Batas latihan ditetapkan terapis per pasien.

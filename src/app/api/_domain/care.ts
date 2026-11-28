@@ -14,7 +14,7 @@ import {
 } from "node:crypto";
 import { z } from "zod";
 import type { Profile } from "@/generated/prisma/client";
-import { Role } from "@/generated/prisma/enums";
+import { PatientCareStatus, Role } from "@/generated/prisma/enums";
 import { HttpError } from "@/lib/auth/http";
 import {
   DAY_MS,
@@ -34,11 +34,23 @@ export const ownedPatient = (therapist: Profile) => ({
   therapistId: therapist.id,
   deletedAt: null,
 });
+/** On the work list: owned and not archived. Archived patients stay reachable by id. */
+const activePatient = (therapist: Profile) => ({
+  ...ownedPatient(therapist),
+  careStatus: PatientCareStatus.ACTIVE,
+});
 
 async function requireOwned(db: Db, therapist: Profile, patientId: string) {
   const p = await db.profile.findFirst({
     where: { id: patientId, ...ownedPatient(therapist) },
-    select: { id: true, displayName: true, createdAt: true },
+    select: {
+      id: true,
+      displayName: true,
+      createdAt: true,
+      careStatus: true,
+      careStatusAt: true,
+      careStatusNote: true,
+    },
   });
   if (!p) throw new HttpError(404, NOT_FOUND);
   return p;
@@ -48,7 +60,7 @@ async function requireOwned(db: Db, therapist: Profile, patientId: string) {
 
 export async function listMyPatients(db: Db, therapist: Profile) {
   const patients = await db.profile.findMany({
-    where: ownedPatient(therapist),
+    where: activePatient(therapist),
     orderBy: { createdAt: "desc" },
     select: { id: true, displayName: true, createdAt: true },
   });
@@ -516,7 +528,7 @@ export async function patientsOverview(
   now = Date.now(),
 ) {
   const patients = await db.profile.findMany({
-    where: ownedPatient(therapist),
+    where: activePatient(therapist),
     select: { id: true, displayName: true },
   });
   const ids = patients.map((p) => p.id);
@@ -787,4 +799,79 @@ export async function signupStaff(
     });
   });
   return { id };
+}
+
+// --- care status (archive instead of delete) --------------------------------
+
+export const careStatusSchema = z.object({
+  status: z.enum(PatientCareStatus),
+  note: z.string().trim().max(300).optional(),
+});
+
+/**
+ * Move a patient off (or back onto) the work list. Nothing is deleted: sessions, safety events
+ * and notes stay on record. The change is written to AuditLog with field names only (no note
+ * text, it may hold personal details).
+ */
+export async function setCareStatus(
+  db: Db,
+  therapist: Profile,
+  patientId: string,
+  input: z.infer<typeof careStatusSchema>,
+) {
+  const p = await db.profile.findFirst({
+    where: { id: patientId, ...ownedPatient(therapist) },
+    select: { id: true, careStatus: true },
+  });
+  if (!p) throw new HttpError(404, NOT_FOUND);
+  const [updated] = await db.$transaction([
+    db.profile.update({
+      where: { id: patientId },
+      data: {
+        careStatus: input.status,
+        careStatusAt: new Date(),
+        careStatusNote: input.note || null,
+      },
+      select: {
+        id: true,
+        displayName: true,
+        careStatus: true,
+        careStatusAt: true,
+        careStatusNote: true,
+      },
+    }),
+    db.auditLog.create({
+      data: {
+        actorId: therapist.id,
+        patientId,
+        action: "patient.careStatus",
+        entityType: "Profile",
+        entityId: patientId,
+        metadata: {
+          from: p.careStatus,
+          to: input.status,
+          hasNote: !!input.note,
+        },
+      },
+    }),
+  ]);
+  return updated;
+}
+
+/** Archived patients of the caller, newest change first. */
+export function listArchivedPatients(db: Db, therapist: Profile) {
+  return db.profile.findMany({
+    where: {
+      ...ownedPatient(therapist),
+      careStatus: { not: PatientCareStatus.ACTIVE },
+    },
+    orderBy: { careStatusAt: "desc" },
+    select: {
+      id: true,
+      displayName: true,
+      careStatus: true,
+      careStatusAt: true,
+      careStatusNote: true,
+    },
+  });
 }
