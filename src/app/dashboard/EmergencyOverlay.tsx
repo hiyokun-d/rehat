@@ -95,7 +95,13 @@ export function EmergencyOverlay({
       <motion.div
         className="relative w-full max-w-md overflow-hidden rounded-3xl bg-danger p-6 text-danger-fg shadow-[0_40px_80px_-20px_rgb(0_0_0/0.6)]"
         initial={{ scale: 0.4, y: 60, rotate: -4, filter: "blur(12px)" }}
-        animate={{ scale: 1, y: 0, rotate: 0, filter: "blur(0px)" }}
+        animate={{
+          scale: 1,
+          y: 0,
+          rotate: 0,
+          filter: "blur(0px)",
+          transitionEnd: { filter: "none" },
+        }}
         exit={{ scale: 0.8, y: 40, opacity: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 18 }}
       >

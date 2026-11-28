@@ -90,7 +90,10 @@ export function AppWindow({
         content,
         { opacity: [0, 1], filter: ["blur(10px)", "blur(0px)"] },
         { duration: 0.35, delay: 0.14, ease: [0.16, 1, 0.3, 1] },
-      );
+      ).then(() => {
+        // No filter left on the content at rest (it slows scrolling of long panels).
+        (content as HTMLElement).style.filter = "none";
+      });
   }, []);
 
   // Close: content out first, then the window shrinks back into its origin.

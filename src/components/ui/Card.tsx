@@ -1,9 +1,11 @@
 "use client";
-// Card: rises out of a blur once, keeps its size changes animated (layout), and has a strong
-// title so the eye finds sections fast. `tone` adds a coloured edge + glow for status cards.
+// Card: fades up once when it first appears, then stays still. No layout animation (it scaled the
+// text while content changed) and no hover lift (a whole table card moving under the mouse is
+// distracting). Filter/shadow are not animated, so nothing is left behind on the element that
+// could trap fixed-position children. `tone` adds a coloured edge for status cards.
 import type { LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
-import { cine, SHADOW_LIFT, SHADOW_REST, soft } from "@/components/fx/springs";
+import { cine } from "@/components/fx/springs";
 import { cn } from "@/lib/cn";
 
 const toneCls = {
@@ -33,29 +35,11 @@ export function Card({
 }: CardProps) {
   return (
     <motion.section
-      layout="size"
-      initial={{
-        opacity: 0,
-        y: 26,
-        scale: 0.97,
-        filter: "blur(10px)",
-        boxShadow: SHADOW_LIFT,
-      }}
-      animate={{
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        filter: "blur(0px)",
-        boxShadow: SHADOW_REST,
-      }}
-      whileHover={{ y: -2, boxShadow: SHADOW_LIFT }}
-      transition={{
-        ...soft,
-        filter: { duration: 0.5, ease: cine },
-        boxShadow: { duration: 0.6, ease: cine },
-      }}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: cine }}
       className={cn(
-        "rounded-(--radius-card) border border-border/60 bg-surface p-5",
+        "rounded-(--radius-card) border border-border/60 bg-surface p-5 shadow-(--shadow-card)",
         tone && toneCls[tone],
         className,
       )}

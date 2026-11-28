@@ -5,7 +5,6 @@ import {
   Info,
   LoaderCircle,
   type LucideIcon,
-  Maximize2,
   WifiOff,
 } from "lucide-react";
 // Page shell: animated backdrop, the header that becomes a Dynamic Island, content column.
@@ -184,6 +183,15 @@ const ACT_COLOR: Record<ActivityTone, string> = {
   info: "#5eead4",
   muted: "rgba(255,255,255,0.35)",
 };
+// Compact island shows one stable word per tone (the full detail is in the expanded card), so
+// its width only changes when the state really changes.
+const CONDITION_WORD: Record<ActivityTone, string> = {
+  ok: "Dalam batas",
+  warning: "Perhatikan",
+  danger: "Cek sekarang",
+  info: "Menyiapkan",
+  muted: "Belum latihan",
+};
 const ACT_RANK: Record<ActivityTone, number> = {
   muted: 0,
   info: 1,
@@ -325,34 +333,13 @@ function useIslandState() {
     const off = () => {
       setOnline(false);
     };
-    // Live width while resizing; the phone/laptop layouts switch at 1024 px.
-    let last = window.innerWidth;
-    let raf = 0;
-    const rs = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const w = window.innerWidth;
-        if (Math.abs(w - last) < 2) return;
-        last = w;
-        show({
-          tone: "info",
-          icon: Maximize2,
-          title: `${w} px`,
-          sub: w >= 1024 ? "Tampilan laptop" : "Tampilan HP",
-          ms: 900,
-        });
-      });
-    };
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
-    window.addEventListener("resize", rs);
     return () => {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
-      window.removeEventListener("resize", rs);
-      cancelAnimationFrame(raf);
     };
-  }, [show]);
+  }, []);
   return { ev, online, show };
 }
 
@@ -365,25 +352,16 @@ function useIslandState() {
 // No filter here on purpose: even blur(0px) would trap fixed-position children after it settles.
 type ResizePhase = "idle" | "resizing" | "crossing";
 
+// Clip, not scale: a transform on the page wrapper made every layout-animated element (buttons,
+// tab pills, watch tiles) measure itself wrongly and jump around while resizing. clip-path does
+// not change layout or measurements, it only crops the view into a rounded "app card".
 const RESIZE_LOOK: Record<ResizePhase, Record<string, number | string>> = {
-  idle: {
-    scale: 1,
-    borderRadius: 0,
-    opacity: 1,
-    boxShadow: "0 0 0 rgba(0,0,0,0)",
-  },
+  idle: { clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 },
   resizing: {
-    scale: 0.965,
-    borderRadius: 28,
-    opacity: 0.92,
-    boxShadow: "0 40px 90px -30px rgba(10,20,18,0.45)",
+    clipPath: "inset(10px 14px 10px 14px round 28px)",
+    opacity: 0.94,
   },
-  crossing: {
-    scale: 0.88,
-    borderRadius: 36,
-    opacity: 0.5,
-    boxShadow: "0 50px 110px -30px rgba(10,20,18,0.55)",
-  },
+  crossing: { clipPath: "inset(28px 40px 28px 40px round 36px)", opacity: 0.6 },
 };
 const RESIZE_CLOSE = { type: "spring", stiffness: 320, damping: 32 } as const;
 const RESIZE_OPEN = {
@@ -445,8 +423,11 @@ export function Screen({
   right,
   narrow,
   wide,
+  standalone,
   children,
 }: {
+  /** The page keeps working without server/laptop (phone): connection problems shown calmly. */
+  standalone?: boolean;
   /** Full-width for dense desktop tables (nurse dashboard on a laptop). */
   wide?: boolean;
   title: string;
@@ -513,30 +494,57 @@ export function Screen({
   useEffect(() => {
     if (!hasActs) setExpanded(false);
   }, [hasActs]);
-  const all: StatusItem[] = [
-    ...(online ? [] : [{ level: "down" as const, label: "Offline" }]),
-    ...Object.values(statuses),
-  ];
+  const all: StatusItem[] = (
+    [
+      ...(online ? [] : [{ level: "down" as const, label: "Offline" }]),
+      ...Object.values(statuses),
+    ] as StatusItem[]
+  ).map(
+    (i): StatusItem =>
+      // Pages that work on their own (the patient's phone): losing the server or the laptop never
+      // stops the exercise, limits are checked on the phone. Say so, in amber, not alarming red.
+      standalone && i.level === "down"
+        ? {
+            level: "warn" as const,
+            label:
+              i.label === "Offline"
+                ? "Offline · latihan tetap jalan"
+                : "Server jauh · data dikirim nanti",
+          }
+        : i,
+  );
   const worstStatus = all.reduce<StatusItem>(
     (a, b) => (RANK[b.level] > RANK[a.level] ? b : a),
     { level: "ok", label: "Semua normal" },
   );
   const problem = worstStatus.level !== "ok";
   // Announce changes of the worst status once (not every poll).
+  // A status must hold for a moment before it is announced: connecting on page load, or a
+  // one-poll blip, should not flash the island. "Normal lagi" only after an announced problem.
   const lastWorst = useRef<string>("ok:");
+  const announcedProblem = useRef(false);
   useEffect(() => {
     const k = `${worstStatus.level}:${worstStatus.label}`;
     if (k === lastWorst.current) return;
-    const was = lastWorst.current;
-    lastWorst.current = k;
-    if (worstStatus.level === "ok" && !was.startsWith("ok"))
-      show({ tone: "success", title: "Semua normal lagi", ms: 1800 });
-    else if (worstStatus.level !== "ok")
-      show({
-        tone: worstStatus.level === "down" ? "danger" : "warning",
-        title: worstStatus.label,
-        ms: 2600,
-      });
+    const t = setTimeout(
+      () => {
+        lastWorst.current = k;
+        if (worstStatus.level === "ok") {
+          if (announcedProblem.current)
+            show({ tone: "success", title: "Semua normal lagi", ms: 1800 });
+          announcedProblem.current = false;
+        } else {
+          announcedProblem.current = true;
+          show({
+            tone: worstStatus.level === "down" ? "danger" : "warning",
+            title: worstStatus.label,
+            ms: 2600,
+          });
+        }
+      },
+      worstStatus.level === "down" ? 1200 : 4000,
+    );
+    return () => clearTimeout(t);
   }, [worstStatus.level, worstStatus.label, show]);
   useMotionValueEvent(scrollY, "change", (y) => {
     const prev = scrollY.getPrevious() ?? 0;
@@ -552,7 +560,10 @@ export function Screen({
   const [statusW, setStatusW] = useState(0);
   const [cardH, setCardH] = useState(0);
   const actKey = actList
-    .map(([id, a]) => `${id}${a.tone}${a.detail}${a.value}`)
+    .map(
+      ([id, a]) =>
+        `${id}${a.tone}${a.actions?.length ?? 0}${a.progress == null}`,
+    )
     .join("|");
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when the content changes
   useLayoutEffect(() => {
@@ -671,15 +682,14 @@ export function Screen({
         <span className="flex flex-col text-white whitespace-nowrap">
           <span className="text-xs leading-tight font-semibold">
             {actList[0][1].title}
-            {actList[0][1].value && (
-              <span className="ml-1.5 tabular-nums">{actList[0][1].value}</span>
-            )}
-          </span>
-          {actList[0][1].detail && (
-            <span className="text-[10px] leading-tight text-white/60">
-              {actList[0][1].detail}
+            {/* Fixed width so a changing angle never resizes the island. */}
+            <span className="ml-1.5 inline-block w-[4ch] text-right tabular-nums">
+              {actList[0][1].value ?? "–"}
             </span>
-          )}
+          </span>
+          <span className="text-[10px] leading-tight text-white/60">
+            {CONDITION_WORD[actList[0][1].tone]}
+          </span>
         </span>
       )}
       {actList.map(([id, a]) => (
@@ -838,7 +848,7 @@ export function Screen({
             <div className="mb-6 h-[68px]" aria-hidden />
             <div
               className={cn(
-                "pointer-events-none fixed inset-x-0 top-3 z-40 mx-auto px-3",
+                "pointer-events-none fixed inset-x-0 top-3 z-1 mx-auto px-3",
                 narrow
                   ? "max-w-md"
                   : wide
@@ -992,9 +1002,13 @@ export function Screen({
             <motion.div
               className="space-y-5"
               initial={false}
-              animate={RESIZE_LOOK[resize]}
+              animate={{
+                ...RESIZE_LOOK[resize],
+                // Leave no clip-path on the page at rest.
+                transitionEnd:
+                  resize === "idle" ? { clipPath: "none" } : undefined,
+              }}
               transition={resize === "idle" ? RESIZE_OPEN : RESIZE_CLOSE}
-              style={{ transformOrigin: "50% 0%" }}
             >
               {children}
             </motion.div>

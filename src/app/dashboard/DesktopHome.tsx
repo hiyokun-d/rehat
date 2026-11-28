@@ -25,8 +25,9 @@ import { fmtAgo, fmtDate, type OverviewRow } from "./_lib/api";
 import { HelpAck, StatTile } from "./HomeParts";
 import { PatientView } from "./LazyPatientView";
 import { Summary } from "./MobileHome";
-import { Days7, FlagList, Num, TrendArrow, TrendSpark } from "./OverviewParts";
+import { Days7, FlagList, TrendArrow } from "./OverviewParts";
 import type { Tab } from "./PatientView";
+import { TrendCard } from "./TrendCard";
 import { WatchButton } from "./watch/WatchLayer";
 
 type SortKey =
@@ -213,7 +214,6 @@ export function DesktopHome({
               <motion.tr
                 key={r.id}
                 data-origin={`p-${r.id}`}
-                layout="position"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 onClick={() => onOpen(r.id)}
@@ -343,36 +343,11 @@ export function DesktopHome({
                   </div>
                 </Card>
                 {sel.trends.map((t) => (
-                  <Card key={t.exercise} title={t.exercise}>
-                    <TrendSpark trend={t} width={320} height={90} />
-                    <div className="mt-2 grid grid-cols-2 gap-3">
-                      <Num
-                        label="Puncak terakhir"
-                        value={`${t.latestMaxDeg ?? "–"}°`}
-                      />
-                      <Num
-                        label="Median 28 hari"
-                        value={`${t.medianMaxDeg ?? "–"}°`}
-                      />
-                      <Num
-                        label="Tren"
-                        value={
-                          t.slopeDegPerWeek === null
-                            ? "–"
-                            : `${t.slopeDegPerWeek > 0 ? "+" : ""}${t.slopeDegPerWeek}°`
-                        }
-                        sub="per minggu (Theil–Sen)"
-                      />
-                      <Num
-                        label="Kehalusan"
-                        value={t.smoothnessSparc ?? "–"}
-                        sub={`SPARC median · ${t.sessions} sesi`}
-                      />
-                    </div>
-                    <p className="mt-2 text-xs text-muted">
-                      Garis putus = tren Theil–Sen. Titik = puncak tiap sesi.
-                    </p>
-                  </Card>
+                  <TrendCard
+                    key={t.exercise}
+                    t={t}
+                    onHistory={() => onOpen(sel.id, "history")}
+                  />
                 ))}
               </div>
               <PatientView

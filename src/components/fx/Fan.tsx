@@ -20,14 +20,13 @@ export function Fan({
       {items.map((c, i) => (
         <motion.div
           key={c.key ?? i}
-          layout
+          // No `layout` here: it made every tile fly whenever anything above moved.
           initial={{
             opacity: 0,
-            scale: 0.92,
-            [axis]: -i * (axis === "y" ? 24 : 60),
-            filter: "blur(6px)",
+            scale: 0.96,
+            [axis]: -i * (axis === "y" ? 12 : 24),
           }}
-          animate={{ opacity: 1, scale: 1, x: 0, y: 0, filter: "blur(0px)" }}
+          animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
           transition={{ ...soft, delay: i * 0.05 }}
         >
           {c}

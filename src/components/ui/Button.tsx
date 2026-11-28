@@ -156,7 +156,9 @@ export function Button({
   return (
     <motion.button
       type={type}
-      layout
+      // Size only: the pill narrows while busy. Position is never animated, so a button does not
+      // slide around when content above it changes.
+      layout="size"
       transition={{
         ...morph,
         boxShadow:
@@ -204,11 +206,16 @@ export function Button({
           key={status}
           layout="position"
           className="inline-flex items-center gap-[inherit]"
-          // Vertical stretch + blur while the label travels = motion blur.
-          initial={{ opacity: 0, y: 16, scaleY: 1.35, filter: "blur(8px)" }}
-          animate={{ opacity: 1, y: 0, scaleY: 1, filter: "blur(0px)" }}
-          exit={{ opacity: 0, y: -16, scaleY: 1.35, filter: "blur(8px)" }}
-          transition={{ duration: 0.32, ease: cine }}
+          // Short slide + light blur while the label changes.
+          initial={{ opacity: 0, y: 10, filter: "blur(3px)" }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            filter: "blur(0px)",
+            transitionEnd: { filter: "none" },
+          }}
+          exit={{ opacity: 0, y: -10, filter: "blur(3px)" }}
+          transition={{ duration: 0.22, ease: cine }}
         >
           {status === "loading" ? (
             <Ring size={iconSize} />

@@ -358,6 +358,7 @@ export function PhoneApp() {
         title="Riwayat latihan"
         subtitle="Tersimpan di HP ini. Bisa dilihat tanpa internet."
         narrow
+        standalone
         right={
           <Button variant="secondary" onClick={() => setView("main")}>
             Kembali
@@ -460,6 +461,7 @@ export function PhoneApp() {
         title="Rehat"
         subtitle="Latihan dengan HP sebagai sensor"
         narrow
+        standalone
         right={paired && <RelayPill state={relay.state} />}
       >
         {problem === "insecure" && (
@@ -659,6 +661,7 @@ export function PhoneApp() {
               : undefined
       }
       narrow
+      standalone
       right={
         <>
           <SensorPill status={s.sensor} />

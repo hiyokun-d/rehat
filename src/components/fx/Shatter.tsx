@@ -53,7 +53,12 @@ export function Shatter({
       <motion.div
         className={className}
         initial={{ opacity: 0, scale: 0.96, filter: "blur(4px)" }}
-        animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+        animate={{
+          opacity: 1,
+          scale: 1,
+          filter: "blur(0px)",
+          transitionEnd: { filter: "none" },
+        }}
       >
         {children}
       </motion.div>

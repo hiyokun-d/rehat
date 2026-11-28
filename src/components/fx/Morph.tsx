@@ -21,7 +21,12 @@ export function Morph({
         key={loading ? "sk" : "content"}
         className={className}
         initial={{ opacity: 0, filter: "blur(8px)", scale: 0.985 }}
-        animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
+        animate={{
+          opacity: 1,
+          filter: "blur(0px)",
+          scale: 1,
+          transitionEnd: { filter: "none" },
+        }}
         exit={{ opacity: 0, filter: "blur(8px)", scale: 1.01 }}
         transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
         aria-busy={loading}

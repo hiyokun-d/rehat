@@ -190,7 +190,6 @@ export function DischargePanel({
                     <motion.button
                       key={k}
                       type="button"
-                      layout
                       onClick={() => setPick(k)}
                       whileTap={{ scale: 0.97 }}
                       aria-pressed={on}

@@ -43,7 +43,6 @@ export function StatTile({
 }) {
   return (
     <motion.div
-      layout
       className={cn(
         "relative h-full overflow-hidden rounded-(--radius-card) p-4 transition-colors duration-500",
         tileTone[tone ?? "none"],
@@ -61,7 +60,11 @@ export function StatTile({
         <motion.div
           key={String(value)}
           initial={{ scale: 1.25, filter: "blur(4px)" }}
-          animate={{ scale: 1, filter: "blur(0px)" }}
+          animate={{
+            scale: 1,
+            filter: "blur(0px)",
+            transitionEnd: { filter: "none" },
+          }}
           transition={soft}
           className={cn(
             "origin-left leading-none font-bold tracking-tight tabular-nums",
@@ -145,7 +148,12 @@ export function Greeting({
         </motion.p>
         <motion.h2
           initial={{ opacity: 0, y: 10, filter: "blur(6px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            filter: "blur(0px)",
+            transitionEnd: { filter: "none" },
+          }}
           transition={{ ...soft, delay: 0.05 }}
           className="text-3xl font-bold tracking-tight sm:text-4xl"
         >
@@ -153,7 +161,6 @@ export function Greeting({
         </motion.h2>
       </div>
       <motion.span
-        layout
         className={cn(
           "inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
           on ? "bg-success-soft text-success" : "bg-warning-soft text-warning",
@@ -211,7 +218,13 @@ export function AddPatient({
           <motion.form
             key="form"
             initial={{ opacity: 0, scale: 0.85, y: -8, filter: "blur(14px)" }}
-            animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+            animate={{
+              opacity: 1,
+              scale: 1,
+              y: 0,
+              filter: "blur(0px)",
+              transitionEnd: { filter: "none" },
+            }}
             exit={{ opacity: 0, scale: 0.85, filter: "blur(14px)" }}
             transition={{ duration: 0.45, ease: cine }}
             className="space-y-2"
@@ -328,7 +341,12 @@ export function AddPatient({
             type="button"
             onClick={() => setOpen(true)}
             initial={{ opacity: 0, scaleX: 1.3, filter: "blur(10px)" }}
-            animate={{ opacity: 1, scaleX: 1, filter: "blur(0px)" }}
+            animate={{
+              opacity: 1,
+              scaleX: 1,
+              filter: "blur(0px)",
+              transitionEnd: { filter: "none" },
+            }}
             exit={{ opacity: 0, scaleX: 1.3, filter: "blur(10px)" }}
             transition={{ duration: 0.35, ease: cine }}
             whileTap={{ scale: 0.95 }}

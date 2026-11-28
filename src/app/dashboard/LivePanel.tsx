@@ -39,6 +39,7 @@ import {
   type SegmentReading,
 } from "@/lib/live/fusion";
 import { placementLabel, SEGMENTS, SIDE_LABEL } from "@/lib/live/placement";
+import { drawAngle, exercisePlacement } from "@/lib/live/preview";
 import type { LivePeer } from "@/lib/live/protocol";
 import type { BreachEvent } from "@/lib/rehab/envelope";
 import type { PhoneState } from "@/lib/rehab/messages";
@@ -255,18 +256,21 @@ export function LivePanel({
   const anyRunning = rows.some((r) => r.st?.phase === "running");
   const top = worst(rows.map((r) => r.cond.primary));
 
-  const buddy: BuddySegment[] = rows.flatMap(({ p, st, stale, cond }) =>
-    p.placement
+  const buddy: BuddySegment[] = rows.flatMap(({ p, st, stale, cond }) => {
+    // No body part picked on the phone: draw it where the exercise puts it.
+    const pl = p.placement ?? exercisePlacement(st?.config.exercise);
+    return pl
       ? [
           {
-            segment: p.placement.segment,
-            side: p.placement.side,
-            angleDeg: st && !stale ? st.angleDeg : null,
+            segment: pl.segment,
+            side: pl.side,
+            // Measured angle while exercising; rough gravity preview before that (drawing only).
+            angleDeg: st && !stale ? drawAngle(st).deg : null,
             tone: cond.primary.tone,
           },
         ]
-      : [],
-  );
+      : [];
+  });
 
   const totals = {
     reps: rows.reduce((a, r) => a + (r.st?.reps ?? 0), 0),

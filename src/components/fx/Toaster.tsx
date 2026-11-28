@@ -63,7 +63,13 @@ function ToastCard({ t, onClose }: { t: Toast; onClose: () => void }) {
     <motion.li
       layout
       initial={{ opacity: 0, y: -30, scale: 0.85, filter: "blur(8px)" }}
-      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+      animate={{
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        filter: "blur(0px)",
+        transitionEnd: { filter: "none" },
+      }}
       exit={{ opacity: 0, x: 120, scale: 0.9, filter: "blur(6px)" }}
       transition={spring}
       drag="x"

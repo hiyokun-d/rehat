@@ -44,6 +44,7 @@ import {
   STALE_MS,
   worst,
 } from "@/lib/live/condition";
+import { drawAngle, exercisePlacement } from "@/lib/live/preview";
 import type { LivePeer } from "@/lib/live/protocol";
 import { MAX_WATCH, useWatch, type Watched, watch } from "./store";
 
@@ -97,18 +98,27 @@ function useWatchedPatient(id: string, me: LivePeer | null) {
   const main = rows.find((r) => r.cond.primary === top) ?? rows[0];
   const limit = main?.st?.config.envelope?.maxAngleDeg ?? null;
   const angle = main?.st && !main.stale ? main.st.angleDeg : null;
-  const buddy: BuddySegment[] = rows.flatMap(({ p, st, stale, cond }) =>
-    p.placement
+  // Speed is checked against the therapist's limit too (phoneCondition), so show it next to angle.
+  const vel =
+    main?.st && !main.stale && main.st.phase === "running"
+      ? main.st.velDegS
+      : null;
+  const velLimit = main?.st?.config.envelope?.maxVelDegPerS ?? null;
+  const buddy: BuddySegment[] = rows.flatMap(({ p, st, stale, cond }) => {
+    // No body part picked on the phone: draw it where the exercise puts it.
+    const pl = p.placement ?? exercisePlacement(st?.config.exercise);
+    return pl
       ? [
           {
-            segment: p.placement.segment,
-            side: p.placement.side,
-            angleDeg: st && !stale ? st.angleDeg : null,
+            segment: pl.segment,
+            side: pl.side,
+            // Measured angle while exercising; rough gravity preview before that (drawing only).
+            angleDeg: st && !stale ? drawAngle(st).deg : null,
             tone: cond.primary.tone,
           },
         ]
-      : [],
-  );
+      : [];
+  });
   const breaches = Object.values(room.phones).reduce(
     (a, p) => a + p.breaches.length,
     0,
@@ -129,6 +139,8 @@ function useWatchedPatient(id: string, me: LivePeer | null) {
     main,
     limit,
     angle,
+    vel,
+    velLimit,
     buddy,
     breaches,
     status,
@@ -175,28 +187,69 @@ function Spark({ h, limit }: { h: WP["history"]; limit: number | null }) {
   );
 }
 
+/** Speed of the movement against the therapist's speed limit. Only while exercising. */
+function SpeedBar({
+  vel,
+  limit,
+}: {
+  vel: number | null;
+  limit: number | null;
+}) {
+  const pct = vel != null && limit ? Math.min(100, (vel / limit) * 100) : 0;
+  const tone =
+    vel == null || !limit
+      ? "muted"
+      : vel > limit
+        ? "danger"
+        : vel >= 0.85 * limit
+          ? "warning"
+          : "ok";
+  return (
+    <div>
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="text-muted">Kecepatan</span>
+        <span className="tabular-nums">
+          <b className={TONE_TEXT[tone as CondTone]}>
+            {vel != null ? Math.round(vel) : "–"}
+          </b>
+          <span className="text-muted"> / {limit ?? "–"} °/s</span>
+        </span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
+        <motion.div
+          className="h-full rounded-full"
+          style={{ background: TONE_DOT[tone as CondTone] }}
+          initial={false}
+          animate={{ width: `${pct}%` }}
+          transition={{ type: "spring", stiffness: 220, damping: 28 }}
+        />
+      </div>
+    </div>
+  );
+}
+
 function Tile({
   w,
   me,
   onOpen,
   count,
   onDragTo,
-  dropTarget,
-  setDropTarget,
   setExit,
 }: {
   w: Watched;
   me: LivePeer | null;
   onOpen: (id: string) => void;
   count: number;
-  onDragTo: (id: string, target: string | null) => void;
-  dropTarget: string | null;
-  setDropTarget: (id: string | null) => void;
+  onDragTo: (id: string, target: string) => void;
   setExit: (k: "min" | "close") => void;
 }) {
   const d = useWatchedPatient(w.id, me);
   const controls = useDragControls();
   const [dragging, setDragging] = useState(false);
+  const lastSwap = useRef<{ id: string | null; at: number }>({
+    id: null,
+    at: 0,
+  });
   const pct =
     d.angle != null && d.limit ? Math.round((d.angle / d.limit) * 100) : null;
   const danger = d.status.tone === "danger";
@@ -215,8 +268,32 @@ function Tile({
     <motion.div
       data-watch-tile={w.id}
       data-origin={`w-${w.id}`}
-      initial={{ opacity: 0, scale: 0.7, y: 40, filter: "blur(14px)" }}
-      animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+      // Layout + drag on the SAME element: when tiles swap mid-drag, Motion keeps the dragged
+      // tile under the pointer and slides the others; on release it settles into its new slot.
+      layout
+      variants={{
+        in: { opacity: 0, scale: 0.9, y: 24 },
+        on: { opacity: 1, scale: 1, y: 0 },
+        // Exit depends on why the tile leaves (AnimatePresence `custom`): minimize drops into the
+        // dock, close shrinks and fades out grey.
+        out: (k: "min" | "close") =>
+          k === "min"
+            ? {
+                opacity: 0,
+                scale: 0.3,
+                y: "45vh",
+                transition: { duration: 0.4, ease: cine },
+              }
+            : {
+                opacity: 0,
+                scale: 0.8,
+                filter: "grayscale(1)",
+                transition: { duration: 0.28, ease: cine },
+              },
+      }}
+      initial="in"
+      animate="on"
+      exit="out"
       drag
       dragSnapToOrigin
       dragListener={false}
@@ -228,23 +305,27 @@ function Tile({
         boxShadow: SHADOW_LIFT,
       }}
       onDragStart={() => setDragging(true)}
-      onDrag={(_, i) =>
-        setDropTarget(
-          targetAt(i.point.x - window.scrollX, i.point.y - window.scrollY),
-        )
-      }
-      onDragEnd={(_, i) => {
-        setDragging(false);
-        onDragTo(
-          w.id,
-          targetAt(i.point.x - window.scrollX, i.point.y - window.scrollY),
+      onDrag={(_, i) => {
+        // Swap while dragging, at most once per 400 ms and never straight back to the tile we
+        // just swapped with (it is still sliding under the pointer).
+        const t = targetAt(
+          i.point.x - window.scrollX,
+          i.point.y - window.scrollY,
         );
+        const now = performance.now();
+        if (!t || now - lastSwap.current.at < 400 || t === lastSwap.current.id)
+          return;
+        lastSwap.current = { id: t, at: now };
+        onDragTo(w.id, t);
       }}
-      transition={{ duration: 0.45, ease: cine }}
+      onDragEnd={() => {
+        setDragging(false);
+        lastSwap.current = { id: null, at: 0 };
+      }}
+      transition={{ layout: spring, default: { duration: 0.3, ease: cine } }}
       className={cn(
-        "relative flex h-full min-h-0 flex-col overflow-hidden rounded-[26px] border bg-surface shadow-(--shadow-card)",
+        "relative flex h-full min-h-[280px] flex-col overflow-hidden rounded-[26px] border bg-surface shadow-(--shadow-card)",
         danger ? "border-danger ring-4 ring-danger/25" : "border-border/60",
-        dropTarget === w.id && "ring-4 ring-primary/40",
         dragging && "cursor-grabbing",
       )}
     >
@@ -299,6 +380,7 @@ function Tile({
               <b className="tabular-nums">{d.breaches}</b> lewat batas
             </span>
           </div>
+          <SpeedBar vel={d.vel} limit={d.velLimit} />
           <Spark h={d.history} limit={d.limit} />
         </div>
       </div>
@@ -426,10 +508,13 @@ function Chip({
     publish(`watch:${w.id}`, {
       title: w.name,
       tone: tone as ActivityTone,
-      detail: `${d.status.label}${d.rows.length ? ` · ${d.reps} rep` : ""}`,
+      detail: `${d.status.label}${d.rows.length ? ` · ${d.reps} rep` : ""}${d.vel != null ? ` · ${Math.round(d.vel)}°/s` : ""}`,
       value: d.angle != null ? `${Math.round(d.angle)}°` : undefined,
       progress: pct,
-      caption: d.limit != null ? `batas dari terapis ${d.limit}°` : undefined,
+      caption:
+        d.limit != null
+          ? `batas dari terapis ${d.limit}°${d.velLimit != null ? ` · ${d.velLimit}°/s` : ""}`
+          : undefined,
       actions: [
         { label: "Buka", icon: Maximize2, onClick: () => onOpen(w.id) },
         {
@@ -458,6 +543,8 @@ function Chip({
     d.limit,
     onOpen,
     send,
+    d.vel,
+    d.velLimit,
   ]);
   useEffect(() => () => publish(`watch:${w.id}`, null), [publish, w.id]);
   // Tell the nurse once when a watched patient turns red (not on every update).
@@ -526,7 +613,6 @@ export function WatchLayer({
 }) {
   const { list, room } = useWatch();
   const [mounted, setMounted] = useState(false);
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
   const exitKind = useRef<"min" | "close">("close");
   useEffect(() => setMounted(true), []);
   // Esc closes the room (patients stay watched in the dock).
@@ -583,8 +669,7 @@ export function WatchLayer({
                 <Minus size={16} aria-hidden /> Kecilkan semua
               </button>
             </div>
-            <motion.div
-              layout
+            <div
               className={cn(
                 "grid min-h-0 flex-1 auto-rows-fr gap-3 overflow-x-hidden overflow-y-auto p-1 sm:gap-4",
                 cols,
@@ -592,26 +677,20 @@ export function WatchLayer({
             >
               <AnimatePresence mode="popLayout" custom={exitKind.current}>
                 {open.map((w) => (
-                  <TileWrap key={w.id}>
-                    <Tile
-                      w={w}
-                      me={me}
-                      onOpen={onOpen}
-                      count={n}
-                      dropTarget={dropTarget}
-                      setDropTarget={setDropTarget}
-                      setExit={(k) => {
-                        exitKind.current = k;
-                      }}
-                      onDragTo={(id, target) => {
-                        setDropTarget(null);
-                        if (target) watch.swap(id, target);
-                      }}
-                    />
-                  </TileWrap>
+                  <Tile
+                    key={w.id}
+                    w={w}
+                    me={me}
+                    onOpen={onOpen}
+                    count={n}
+                    setExit={(k) => {
+                      exitKind.current = k;
+                    }}
+                    onDragTo={(id, target) => watch.swap(id, target)}
+                  />
                 ))}
               </AnimatePresence>
-            </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -643,39 +722,6 @@ export function WatchLayer({
       </motion.div>
     </>,
     document.body,
-  );
-}
-
-// Exit animation depends on why the tile leaves: minimize flies down into the dock, close breaks
-// apart (blur, spin, scatter). AnimatePresence `custom` hands the latest reason to exiting tiles.
-function TileWrap({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div
-      layout
-      className="min-h-[280px]"
-      variants={{
-        out: (k: "min" | "close") =>
-          k === "min"
-            ? {
-                opacity: 0,
-                scale: 0.15,
-                y: "60vh",
-                filter: "blur(10px)",
-                transition: { duration: 0.45, ease: cine },
-              }
-            : {
-                opacity: 0,
-                scale: 0.6,
-                rotate: -8,
-                filter: "blur(16px) saturate(0)",
-                transition: { duration: 0.4, ease: cine },
-              },
-      }}
-      exit="out"
-      transition={{ layout: spring }}
-    >
-      {children}
-    </motion.div>
   );
 }
 
