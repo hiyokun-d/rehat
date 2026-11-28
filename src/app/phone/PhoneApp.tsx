@@ -5,6 +5,7 @@
 // History: every finished session is saved on this phone (works offline) and synced to a paired
 // screen; it can also be shared as a file. See SessionHistory and docs/NOTES.md.
 import {
+  ArrowLeft,
   Bluetooth,
   CloudCheck,
   Cpu,
@@ -13,18 +14,20 @@ import {
   History,
   Link2Off,
   LogIn,
+  LogOut,
   MonitorSmartphone,
   OctagonX,
   Play,
   RotateCcw,
   ScanLine,
   ShieldAlert,
+  SlidersHorizontal,
   Square,
   VolumeX,
   Wrench,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PhasePill, RelayPill, SensorPill } from "@/components/ConnectionPills";
 import { StrokeWarning } from "@/components/care/StrokeWarning";
 import { LiveChart } from "@/components/LiveChart";
@@ -78,6 +81,7 @@ import {
   waitForVoices,
 } from "@/lib/speech";
 import { AccountCard } from "./AccountCard";
+import { LiveInfo } from "./LiveInfo";
 import { HelpButton, NurseMessageCard } from "./NurseContact";
 import { CodeSignIn, LinkSignIn, PlacementPicker } from "./PhoneSetup";
 import { PING_EVENT } from "./PingFlash";
@@ -106,9 +110,17 @@ export function PhoneApp() {
   const [caps, setCaps] = useState<Capability[]>([]);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
-  const sessions = useSessions();
+  const allSessions = useSessions();
   const backend = useBackend();
   const signedIn = backend.auth.status === "in";
+  const myId = backend.auth.status === "in" ? backend.auth.userId : null;
+  // Local history per account: a shared phone shows each patient only their own sessions.
+  // Older rows saved before this existed have no owner (undefined) and stay visible to all.
+  const sessions = useMemo(
+    () =>
+      allSessions.filter((x) => x.ownerId === undefined || x.ownerId === myId),
+    [allSessions, myId],
+  );
   const paired = code.length === 4;
   // From feature detection after mount (not during render: the server render has no window).
   const canScan = caps.some((c) => c.id === "qr" && c.status === "yes");
@@ -177,7 +189,7 @@ export function PhoneApp() {
         send("sessions", {
           sessions: list
             .slice(i, i + SYNC_CHUNK)
-            .map(({ syncedAt: _, ...rest }) => rest),
+            .map(({ syncedAt: _, ownerId: __, ...rest }) => rest),
         });
     },
     [send],
@@ -186,13 +198,13 @@ export function PhoneApp() {
   // Every finished session is stored first, then sent: losing Wi-Fi never loses a session.
   const saveSession = useCallback(
     (x: SessionSummary) => {
-      const row = { ...x, syncedAt: undefined };
+      const row = { ...x, syncedAt: undefined, ownerId: myId };
       getDb()
         .sessions.put(row)
         .catch(() => {});
       sendSessions([row]);
     },
-    [sendSessions],
+    [sendSessions, myId],
   );
 
   const s = usePhoneSession({
@@ -642,6 +654,23 @@ export function PhoneApp() {
     setStoppedSick(false);
     s.calibrate();
   };
+  // Wrong placement or a bad start pose: calibrate again. The session so far is saved first
+  // (usePhoneSession.calibrate closes the record), and the rep count starts from 0.
+  const recalibrate = () => {
+    setStoppedSick(false);
+    s.calibrate();
+  };
+  const exitToStart = () => {
+    s.exit();
+    setStarted(false);
+  };
+  // Another patient will use this phone: leave the exercise and sign this account out. Unsent
+  // sessions stay queued on this phone and are sent when this account signs in again.
+  const switchPatient = async () => {
+    s.exit();
+    setStarted(false);
+    await backend.signOut();
+  };
   const stopSick = () => {
     s.stop();
     setStoppedSick(true);
@@ -704,6 +733,25 @@ export function PhoneApp() {
             {limitLabel} {s.config.envelope.maxAngleDeg}°
           </p>
         )}
+        {live && (
+          <LiveInfo
+            phase={phase}
+            velDegS={s.snap.velDegS}
+            maxVelDegPerS={s.config.envelope.maxVelDegPerS}
+            peakDeg={s.snap.maxAngleDeg}
+            lastBreach={s.lastBreach}
+            battery={ext.battery}
+            nurse={
+              !patientLive.isPatient
+                ? null
+                : patientLive.state !== "open"
+                  ? "offline"
+                  : patientLive.screens > 0
+                    ? "watching"
+                    : "ready"
+            }
+          />
+        )}
       </Card>
 
       <div className="sticky top-2 z-10 space-y-2 empty:hidden">
@@ -759,6 +807,52 @@ export function PhoneApp() {
           >
             Kalibrasi (diam 3 detik)
           </Button>
+
+          <Card title="Atur latihan" icon={SlidersHorizontal}>
+            {serverExercises.length > 1 && (
+              <div className="mb-4">
+                <div className="mb-2 text-base font-medium">
+                  Latihan dari terapis
+                </div>
+                <Tabs<ExerciseId>
+                  stack
+                  items={serverExercises.map((id) => ({
+                    id,
+                    label: EXERCISES[id].name,
+                  }))}
+                  value={s.config.exercise}
+                  onChange={(exercise) =>
+                    changeConfig({ ...s.config, exercise })
+                  }
+                />
+              </div>
+            )}
+            <PlacementPicker value={placement} onChange={changePlacement} />
+            <p className="mt-2 text-sm text-muted">
+              Ganti letak HP sebelum kalibrasi. Batas latihan tetap dari
+              terapis.
+            </p>
+            <div className="mt-4 grid gap-2">
+              <Button
+                variant="secondary"
+                icon={ArrowLeft}
+                onClick={exitToStart}
+              >
+                Kembali ke awal
+              </Button>
+              {signedIn && (
+                <Button variant="ghost" icon={LogOut} onClick={switchPatient}>
+                  Keluar / ganti pasien
+                </Button>
+              )}
+              {signedIn && backend.pending > 0 && (
+                <p className="text-sm text-muted">
+                  {backend.pending} sesi belum terkirim. Tetap tersimpan di HP
+                  ini dan dikirim saat akun ini masuk lagi.
+                </p>
+              )}
+            </div>
+          </Card>
           {historyButton}
         </>
       )}
@@ -782,6 +876,9 @@ export function PhoneApp() {
           <Button size="xl" variant="secondary" icon={Square} onClick={s.stop}>
             Selesai dan simpan
           </Button>
+          <Button variant="ghost" icon={Crosshair} onClick={recalibrate}>
+            Kalibrasi ulang (hitungan mulai dari 0)
+          </Button>
           <Button size="xl" variant="danger" icon={OctagonX} onClick={stopSick}>
             Berhenti, saya sakit
           </Button>
@@ -802,6 +899,14 @@ export function PhoneApp() {
             disabled={s.sensor !== "ok"}
           >
             Lanjutkan
+          </Button>
+          <Button
+            variant="secondary"
+            icon={Crosshair}
+            onClick={recalibrate}
+            disabled={s.sensor !== "ok"}
+          >
+            Kalibrasi ulang
           </Button>
           <Button size="xl" variant="secondary" icon={Square} onClick={s.stop}>
             Selesai dan simpan
@@ -832,19 +937,6 @@ export function PhoneApp() {
         </Card>
       ) : serverVersion !== null ? (
         <Card title="Batas dari terapis (akun)" icon={ShieldAlert}>
-          {phase === "idle" && serverExercises.length > 1 && (
-            <div className="mb-3">
-              <Tabs<ExerciseId>
-                stack
-                items={serverExercises.map((id) => ({
-                  id,
-                  label: EXERCISES[id].name,
-                }))}
-                value={s.config.exercise}
-                onChange={(exercise) => changeConfig({ ...s.config, exercise })}
-              />
-            </div>
-          )}
           <p className="text-base tabular-nums">
             Sudut maks {s.config.envelope.maxAngleDeg}° · kecepatan maks{" "}
             {s.config.envelope.maxVelDegPerS}°/s · versi {serverVersion}

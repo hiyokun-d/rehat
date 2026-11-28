@@ -59,6 +59,11 @@ export interface SessionSummary {
   reportedBy: Reporter;
   difficulty?: Difficulty;
   note?: string;
+  /**
+   * Phone only: the account signed in when it was saved (null = no account). Filters the local
+   * history so the next patient on a shared phone does not see it. Never sent anywhere.
+   */
+  ownerId?: string | null;
   /** Phone: when a screen confirmed it has this session. */
   syncedAt?: string;
   /** Screen: when it arrived. */

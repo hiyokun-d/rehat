@@ -326,6 +326,14 @@ export function usePhoneSession({
       vibrateCue();
       publish();
     },
+    /** Leave the exercise screen: save what was done, then switch the sensor off. */
+    exit: () => {
+      session.stop();
+      finishRecording();
+      sourceRef.current?.stop();
+      sourceRef.current = null;
+      publish();
+    },
     stop: () => {
       session.stop();
       finishRecording();
