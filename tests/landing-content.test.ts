@@ -1,84 +1,70 @@
 import { describe, expect, test } from "bun:test";
-import {
-  BOTTOM_CTA,
-  EXAMPLE_BADGE_TEXT,
-  EXERCISE_SHOWCASE,
-  FAQ_ITEMS,
-  FOOTER_COPY,
-  HEADER_CTA,
-  HEADER_NAV,
-  HERO_COPY,
-  HERO_EXAMPLE_ENVELOPE,
-  HERO_STEPS,
-  ILLUSTRATIVE_PATIENT_CARD,
-  LIFECYCLE_STAGES,
-  ROLES,
-  SENSOR_FACTS,
-  TRANSPARENCY_PRINCIPLES,
-  WALKTHROUGH_STEPS,
-  WORKFLOW_STAGES,
-} from "../src/lib/landing/content";
+import * as content from "../src/lib/landing/content";
+import { EXAMPLE_ENVELOPE } from "../src/lib/rehab/defaults";
 
 const EMOJI_RE = /\p{Extended_Pictographic}/u;
+const blob = JSON.stringify(content);
 
-describe("landing content invariants (AGENTS.md & docs/LANDING-PAGE.md)", () => {
-  test("never links to /lab and includes /dashboard and /phone", () => {
+describe("landing content invariants (AGENTS.md hard rules)", () => {
+  test("never links to /lab; links to /dashboard and /phone", () => {
     const hrefs = [
-      HEADER_CTA.href,
-      ...HEADER_NAV.map((n) => n.href),
-      HERO_COPY.primaryCta.href,
-      HERO_COPY.secondaryCta.href,
-      ...ROLES.map((r) => r.href),
-      ...WORKFLOW_STAGES.map((w) => w.route),
-      BOTTOM_CTA.primary.href,
-      BOTTOM_CTA.secondary.href,
+      ...content.HEADER_NAV.map((n) => n.href),
+      content.CTA.dashboard.href,
+      content.CTA.phone.href,
+      ...content.ROLES.map((r) => r.href),
     ];
     expect(hrefs.some((h) => h.includes("/lab"))).toBe(false);
     expect(hrefs).toContain("/dashboard");
     expect(hrefs).toContain("/phone");
   });
 
-  test("contains exactly 2 roles (Therapist & Patient) and 2 phone exercises", () => {
-    expect(ROLES.map((r) => r.id)).toEqual(["therapist", "patient"]);
-    expect(EXERCISE_SHOWCASE.map((e) => e.id)).toEqual([
-      "shoulder-flexion",
-      "elbow-flexion",
-    ]);
-    expect(HERO_STEPS).toHaveLength(3);
-    expect(WALKTHROUGH_STEPS).toHaveLength(3);
-    expect(LIFECYCLE_STAGES).toHaveLength(4);
-    expect(FAQ_ITEMS).toHaveLength(5);
+  test("no emoji anywhere in the copy", () => {
+    expect(EMOJI_RE.test(blob)).toBe(false);
   });
 
-  test("every numeric example is explicitly marked illustrative", () => {
-    expect(HERO_EXAMPLE_ENVELOPE.illustrative).toBe(true);
-    expect(HERO_EXAMPLE_ENVELOPE.badge).toBe(EXAMPLE_BADGE_TEXT);
-    expect(ILLUSTRATIVE_PATIENT_CARD.illustrative).toBe(true);
-    expect(ILLUSTRATIVE_PATIENT_CARD.badge).toBe(EXAMPLE_BADGE_TEXT);
-    for (const ex of EXERCISE_SHOWCASE) {
-      expect(ex.illustrative).toBe(true);
+  test("demo limits are the shared EXAMPLE values and flagged illustrative", () => {
+    expect(content.DEMO_ENVELOPE.illustrative).toBe(true);
+    expect(content.DEMO_ENVELOPE.badge).toBe(content.EXAMPLE_BADGE_TEXT);
+    expect(content.DEMO_ENVELOPE.maxAngleDeg).toBe(
+      EXAMPLE_ENVELOPE.maxAngleDeg,
+    );
+  });
+
+  test("no recovery-score or diagnosis claims", () => {
+    const lower = blob.toLowerCase();
+    expect(lower).not.toMatch(/skor (pemulihan|kesembuhan) (anda|pasien)/);
+    expect(lower).not.toContain("mendiagnosis stroke");
+    // Every mention of a recovery score is a denial.
+    for (const m of lower.matchAll(/skor (pemulihan|kesembuhan)/g)) {
+      const before = lower.slice(Math.max(0, (m.index ?? 0) - 40), m.index);
+      expect(before).toMatch(/tidak|bukan|tanpa/);
     }
   });
 
-  test("contains zero emojis across all copy (AGENTS.md / PROTOTYPE_PROMPT rule)", () => {
-    const blob = JSON.stringify({
-      HEADER_NAV,
-      HEADER_CTA,
-      HERO_COPY,
-      HERO_STEPS,
-      HERO_EXAMPLE_ENVELOPE,
-      EXERCISE_SHOWCASE,
-      SENSOR_FACTS,
-      ROLES,
-      WALKTHROUGH_STEPS,
-      WORKFLOW_STAGES,
-      TRANSPARENCY_PRINCIPLES,
-      ILLUSTRATIVE_PATIENT_CARD,
-      LIFECYCLE_STAGES,
-      FAQ_ITEMS,
-      BOTTOM_CTA,
-      FOOTER_COPY,
-    });
-    expect(EMOJI_RE.test(blob)).toBe(false);
+  test("only the two MVP phone exercises", () => {
+    expect(content.EXERCISES.map((e) => e.id)).toEqual([
+      "shoulder-flexion",
+      "elbow-flexion",
+    ]);
+  });
+
+  test("planned escalation steps are labelled as plans", () => {
+    const l3 = content.ESCALATION.find((e) => e.level === "L3");
+    const l4 = content.ESCALATION.find((e) => e.level === "L4");
+    expect(l3?.status).toBe("Rencana");
+    expect(l4?.status).toBe("Rencana");
+  });
+
+  test("validation metrics are not presented as measured", () => {
+    for (const m of content.VALIDATION_METRICS)
+      expect(m.status).toBe("Belum diukur");
+  });
+
+  test("pipeline edges only reference existing nodes", () => {
+    const ids = new Set(content.PIPELINE_NODES.map((n) => n.id));
+    for (const [a, b] of content.PIPELINE_EDGES) {
+      expect(ids.has(a as never)).toBe(true);
+      expect(ids.has(b as never)).toBe(true);
+    }
   });
 });
