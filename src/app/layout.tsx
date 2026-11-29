@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
+import { PageCurtain } from "@/components/fx/PageCurtain";
 import { MotionRoot } from "@/components/MotionRoot";
 import { UnsupportedBody, UnsupportedHead } from "@/components/Unsupported";
 import "./globals.css";
@@ -39,7 +40,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         suppressHydrationWarning
       >
         <UnsupportedBody />
-        <MotionRoot>{children}</MotionRoot>
+        <MotionRoot>
+          {children}
+          <PageCurtain />
+        </MotionRoot>
       </body>
     </html>
   );
