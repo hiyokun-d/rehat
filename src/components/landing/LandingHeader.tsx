@@ -19,6 +19,7 @@ import {
 import { useEffect, useState } from "react";
 import { TransitionLink } from "@/components/fx/TransitionLink";
 import { BrandMark } from "@/components/ui/Screen";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/cn";
 import { CTA, HEADER_NAV } from "@/lib/landing/content";
 import { PhoneDock } from "./world/PhoneDock";
@@ -141,16 +142,18 @@ export function LandingHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle className="mr-1 sm:mr-2" />
           <PhoneDock
             mode="mini"
             className="h-9 w-[1.15rem] shrink-0 sm:h-11 sm:w-[1.4rem]"
           />
           <TransitionLink
             href={CTA.dashboard.href}
-            className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-primary-fg transition-colors hover:bg-primary-hover sm:h-11"
+            className="group inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-4 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-2 sm:h-11"
           >
-            <span className="hidden sm:inline">Dashboard</span>
-            <span className="sm:hidden">Masuk</span>
+            {/* One label at a time, switched at md so the pill never changes width mid-breakpoint. */}
+            <span className="hidden md:inline">Dashboard</span>
+            <span className="md:hidden">Masuk</span>
             <ArrowRight
               size={15}
               aria-hidden
@@ -223,7 +226,7 @@ export function LandingHeader() {
                 className={cn(
                   "flex min-h-12 items-center justify-between rounded-2xl px-4 font-semibold",
                   active === n.href
-                    ? "bg-ink text-primary-fg"
+                    ? "bg-ink text-on-ink"
                     : "text-text hover:bg-surface-2",
                 )}
               >

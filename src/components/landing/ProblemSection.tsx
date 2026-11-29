@@ -1,7 +1,9 @@
 "use client";
+import { Check, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Tabs } from "@/components/ui/Tabs";
+import { cn } from "@/lib/cn";
 import { PROBLEM_NOTE, PROBLEMS } from "@/lib/landing/content";
 import { Em, Eyebrow, Heading, Reveal, Section } from "./primitives";
 // "Why": three gaps in home rehab, each with a small diagram that switches between
@@ -32,7 +34,7 @@ function BlindArt({ on }: { on: boolean }) {
       />
       {[40, 280].map((x) => (
         <g key={x}>
-          <circle cx={x} cy="60" r="9" fill="var(--color-ink)" />
+          <circle cx={x} cy="60" r="9" fill="var(--color-text)" />
           <text
             x={x}
             y="92"
@@ -129,7 +131,7 @@ function LimitArt({ on }: { on: boolean }) {
         strokeWidth="7"
         strokeLinecap="round"
       />
-      <circle cx={cx} cy={cy} r="6" fill="var(--color-ink)" />
+      <circle cx={cx} cy={cy} r="6" fill="var(--color-text)" />
       <motion.text
         x={lim.x - 4}
         y={lim.y - 8}
@@ -152,7 +154,9 @@ function NoiseArt({ on }: { on: boolean }) {
       Math.sin(i * 0.9) * 18 +
       Math.sin(i * 2.7) * 9 +
       Math.cos(i * 5.1) * 6;
-    return `${x},${y}`;
+    // Round: Math.sin/cos can differ by a last bit between the server's and the browser's V8,
+    // which would make the points string a hydration mismatch.
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(" ");
   const bars = [
     { l: "sesi", v: 5, c: "var(--color-primary)" },
@@ -166,14 +170,21 @@ function NoiseArt({ on }: { on: boolean }) {
       role="img"
       aria-label="Data mentah berubah menjadi ringkasan"
     >
-      <motion.polyline
+      {/* Plain SVG + CSS transform: Motion rewrote the points attribute differently on the
+          server and the client (hydration mismatch), so keep points static and animate the
+          transform instead. */}
+      <polyline
         points={pts}
         fill="none"
         stroke="var(--color-muted)"
         strokeWidth="1.2"
-        initial={false}
-        animate={{ opacity: on ? 0 : 0.8, scaleY: on ? 0.2 : 1 }}
-        style={{ originY: "55px" }}
+        style={{
+          opacity: on ? 0 : 0.8,
+          transform: on ? "scaleY(0.2)" : "scaleY(1)",
+          transformOrigin: "50% 55px",
+          transformBox: "fill-box",
+          transition: "opacity 0.3s ease, transform 0.3s ease",
+        }}
       />
       {bars.map((b, i) => (
         <motion.g
@@ -262,21 +273,56 @@ export function ProblemSection() {
               <Reveal key={p.id} delay={i * 0.06}>
                 <article
                   data-tilt
-                  className="group rounded-[1.4rem] border border-border bg-surface/90 p-6 backdrop-blur-sm transition-shadow hover:shadow-(--shadow-card) sm:p-7"
+                  className={cn(
+                    "group rounded-[1.4rem] border p-6 backdrop-blur-sm transition-[box-shadow,border-color,background-color] duration-300 hover:shadow-(--shadow-card) sm:p-7",
+                    on
+                      ? "border-primary/30 bg-surface"
+                      : "border-border bg-surface/90",
+                  )}
                 >
-                  <div className="flex items-baseline justify-between gap-3">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
+                      <span className="tabular-nums">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span aria-hidden> · </span>
                       {p.kicker}
                     </span>
-                    <span className="font-mono text-xs tabular-nums text-muted">
-                      0{i + 1}
+                    <span
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em]",
+                        on
+                          ? "bg-primary-soft text-primary-hover"
+                          : "bg-surface-2 text-muted",
+                      )}
+                    >
+                      {on ? (
+                        <Check size={12} aria-hidden />
+                      ) : (
+                        <X size={12} aria-hidden />
+                      )}
+                      {on ? "Dengan Rehat" : "Tanpa Rehat"}
                     </span>
                   </div>
                   <h3 className="mt-3 font-display text-2xl font-semibold leading-tight tracking-[-0.02em]">
                     {p.title}
                   </h3>
-                  <div className="my-5 rounded-xl bg-bg/70 p-3">
-                    <Art on={on} />
+                  <div
+                    data-on={on}
+                    className={cn(
+                      "problem-art my-5 rounded-xl p-3 transition-colors duration-300",
+                      on ? "bg-primary-soft/40" : "bg-bg/70",
+                    )}
+                  >
+                    {/* Only the drawing dims; the words stay at full contrast. */}
+                    <div
+                      className={cn(
+                        "transition-opacity duration-300",
+                        on ? "opacity-100" : "problem-art-dim",
+                      )}
+                    >
+                      <Art on={on} />
+                    </div>
                   </div>
                   <p className="leading-relaxed text-muted">{p.body}</p>
                 </article>

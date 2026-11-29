@@ -281,7 +281,7 @@ export function FeatureLab() {
                 className={cn(
                   "relative flex min-h-12 shrink-0 items-center gap-2.5 rounded-2xl px-4 text-left font-semibold transition-colors",
                   on
-                    ? "text-primary-fg"
+                    ? "text-on-ink"
                     : "text-muted hover:bg-surface hover:text-text",
                 )}
               >
@@ -309,7 +309,7 @@ export function FeatureLab() {
                     <button
                       type="button"
                       onClick={() => setLink({ step: 1, code: makeCode() })}
-                      className="min-h-12 w-full rounded-xl bg-ink px-4 font-semibold text-primary-fg"
+                      className="min-h-12 w-full rounded-xl bg-ink px-4 font-semibold text-on-ink"
                     >
                       Daftarkan Pasien E
                     </button>
@@ -592,7 +592,7 @@ export function FeatureLab() {
                               <button
                                 type="button"
                                 onClick={() => ack(a.id)}
-                                className="mt-2 min-h-11 w-full rounded-lg bg-ink font-semibold text-primary-fg"
+                                className="mt-2 min-h-11 w-full rounded-lg bg-ink font-semibold text-on-ink"
                               >
                                 Tandai ditangani
                               </button>
@@ -637,7 +637,7 @@ export function FeatureLab() {
                           ],
                         }))
                       }
-                      className="min-h-11 rounded-xl bg-ink px-4 font-semibold text-primary-fg disabled:opacity-40"
+                      className="min-h-11 rounded-xl bg-ink px-4 font-semibold text-on-ink disabled:opacity-40"
                     >
                       Simpan sebagai v{env.versions[0].v + 1}
                     </button>

@@ -26,7 +26,7 @@ export function Eyebrow({
     <div
       className={cn(
         "flex items-center gap-3 font-mono text-xs uppercase tracking-[0.14em]",
-        tone === "dark" ? "text-primary-soft/80" : "text-primary",
+        tone === "dark" ? "text-primary-on-ink/80" : "text-primary",
       )}
     >
       {n && (
@@ -193,7 +193,7 @@ export function Panel({
       className={cn(
         "rounded-[1.4rem] border",
         tone === "ink"
-          ? "border-ink-line bg-ink-2 text-primary-fg"
+          ? "border-ink-line bg-ink-2 text-on-ink"
           : tone === "white"
             ? "border-border bg-surface"
             : "border-border/80 bg-paper/90",
@@ -244,7 +244,7 @@ export function IllustrativeTag({ dark }: { dark?: boolean }) {
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[0.65rem] uppercase tracking-[0.1em]",
         dark
-          ? "bg-warning-soft/15 text-warning-soft"
+          ? "bg-warning-on-ink/15 text-warning-on-ink"
           : "bg-warning-soft text-warning",
       )}
     >

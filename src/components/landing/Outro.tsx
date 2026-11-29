@@ -51,6 +51,8 @@ export function Outro() {
       aria-label="Penutup"
     >
       <div className="sticky top-0 flex h-dvh flex-col items-center justify-center px-6 text-center">
+        {/* Depth behind the quote: a quiet teal wash and a warm ember, dark mode only. */}
+        <div aria-hidden className="outro-glow absolute inset-0" />
         <p className="font-display text-[clamp(2.4rem,7vw,6.2rem)] leading-[1.02] font-semibold tracking-tight">
           {OUTRO.lines.map((line, li) => (
             <span
@@ -78,10 +80,12 @@ export function Outro() {
         </p>
         <motion.div
           style={{ opacity: noteOpacity }}
-          className="mt-8 flex flex-col items-center gap-6"
+          className="relative mt-8 flex flex-col items-center gap-6"
         >
-          <p className="max-w-md text-muted">{OUTRO.note}</p>
-          <DeviceCtas />
+          <div className="outro-note rounded-2xl">
+            <p>{OUTRO.note}</p>
+          </div>
+          <DeviceCtas emphasis />
         </motion.div>
       </div>
     </section>

@@ -71,7 +71,7 @@ function Ring() {
               : Math.cos(a) > 0
                 ? "start"
                 : "end";
-          const dy = Math.sin(a) < -0.5 ? -16 : Math.sin(a) > 0.5 ? 24 : 4;
+          const dy = Math.sin(a) < -0.5 ? -28 : Math.sin(a) > 0.5 ? 24 : 4;
           const dx = anchor === "start" ? 14 : anchor === "end" ? -14 : 0;
           return (
             <g key={s.t}>
@@ -154,7 +154,7 @@ export function LoopSection() {
               className={cn(
                 "group block h-full rounded-[1.4rem] border p-6 transition-colors sm:p-7",
                 i === 0
-                  ? "border-ink-line bg-ink text-primary-fg hover:bg-ink-2"
+                  ? "border-ink-line bg-ink text-on-ink hover:bg-ink-2"
                   : "border-border bg-surface hover:bg-surface-2",
               )}
             >
@@ -163,7 +163,7 @@ export function LoopSection() {
                   <div
                     className={cn(
                       "font-mono text-xs",
-                      i === 0 ? "text-primary-soft/70" : "text-primary",
+                      i === 0 ? "text-primary-on-ink/70" : "text-primary",
                     )}
                   >
                     {r.route}
@@ -186,7 +186,7 @@ export function LoopSection() {
                       aria-hidden
                       className={cn(
                         "mt-0.5 shrink-0",
-                        i === 0 ? "text-primary-soft" : "text-primary",
+                        i === 0 ? "text-primary-on-ink" : "text-primary",
                       )}
                     />
                     <span className={i === 0 ? "text-white/85" : "text-muted"}>

@@ -1,7 +1,9 @@
 "use client";
 // Principles, what we have and have not measured, the papers behind the page, FAQ and the end.
 import { BookOpen } from "lucide-react";
+import { useState } from "react";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { cn } from "@/lib/cn";
 import {
   FAQ_ITEMS,
   FOOTER_COPY,
@@ -14,6 +16,13 @@ import { Em, Eyebrow, Heading, Reveal, Section } from "./primitives";
 import { PhoneDock } from "./world/PhoneDock";
 
 export function TrustSection() {
+  // References are read one at a time by default. The numbered chips are the "check the others"
+  // control and "Semua" keeps the full list available for anyone who wants the overview.
+  const [activeRef, setActiveRef] = useState<string>(REFERENCES[0].id);
+  const showAll = activeRef === "all";
+  const shown = showAll
+    ? REFERENCES
+    : REFERENCES.filter((r) => r.id === activeRef);
   return (
     <>
       <Section id="prinsip" className="py-20 sm:py-28">
@@ -46,7 +55,7 @@ export function TrustSection() {
           <Reveal>
             <div
               data-tilt
-              className="h-full rounded-[1.4rem] border border-ink-line bg-ink p-6 text-primary-fg"
+              className="h-full rounded-[1.4rem] border border-ink-line bg-ink p-6 text-on-ink"
             >
               <h3 className="font-display text-xl font-semibold">
                 Yang akan kami ukur sendiri
@@ -60,10 +69,10 @@ export function TrustSection() {
                   {VALIDATION_METRICS.map((m) => (
                     <tr key={m.name} className="border-t border-white/10">
                       <td className="py-2 pr-2">{m.name}</td>
-                      <td className="py-2 pr-2 font-mono text-xs text-primary-soft/80">
+                      <td className="py-2 pr-2 font-mono text-xs text-primary-on-ink/80">
                         {m.formula}
                       </td>
-                      <td className="py-2 text-right text-xs text-warning-soft">
+                      <td className="py-2 text-right text-xs text-warning-on-ink">
                         {m.status}
                       </td>
                     </tr>
@@ -85,8 +94,48 @@ export function TrustSection() {
                 <BookOpen size={20} aria-hidden className="text-primary" />
                 Rujukan di balik halaman ini
               </h3>
+              <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={showAll}
+                  onClick={() => setActiveRef("all")}
+                  className={cn(
+                    "min-h-8 rounded-full border px-2.5 font-mono text-[0.7rem] transition-colors",
+                    showAll
+                      ? "border-primary bg-primary text-primary-fg"
+                      : "border-border bg-surface text-muted hover:text-text",
+                  )}
+                >
+                  Semua
+                </button>
+                {REFERENCES.map((r, i) => {
+                  const on = activeRef === r.id;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={`Rujukan ${i + 1}`}
+                      onClick={() => setActiveRef(r.id)}
+                      className={cn(
+                        "min-h-8 rounded-full border px-2.5 font-mono text-[0.7rem] tabular-nums transition-colors",
+                        on
+                          ? "border-primary bg-primary text-primary-fg"
+                          : "border-border bg-surface text-muted hover:text-text",
+                      )}
+                    >
+                      {String(i + 1).padStart(2, "0")}
+                    </button>
+                  );
+                })}
+                <span className="ml-auto font-mono text-[0.7rem] text-muted">
+                  {showAll
+                    ? `${REFERENCES.length} rujukan`
+                    : `1 / ${REFERENCES.length}`}
+                </span>
+              </div>
               <ol className="mt-4 space-y-3">
-                {REFERENCES.map((r) => (
+                {shown.map((r) => (
                   <li key={r.id} className="text-sm leading-relaxed">
                     <div className="text-text">{r.cite}</div>
                     <div className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-[0.7rem] text-muted">
@@ -119,7 +168,7 @@ export function TrustSection() {
 
       <Section className="pb-10">
         <Reveal>
-          <div className="relative overflow-hidden rounded-[1.8rem] bg-ink px-6 py-14 text-center text-primary-fg sm:px-12 sm:py-20">
+          <div className="relative overflow-hidden rounded-[1.8rem] bg-ink px-6 py-14 text-center text-on-ink sm:px-12 sm:py-20">
             <Heading className="mx-auto max-w-3xl text-white">
               Mulai dari satu pasien dan <Em>satu ponsel</Em>.
             </Heading>

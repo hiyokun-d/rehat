@@ -295,13 +295,13 @@ export function PipelineSection() {
             key={sel}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-3 grid gap-3 rounded-2xl bg-ink p-5 text-primary-fg sm:grid-cols-[14rem_1fr]"
+            className="mt-3 grid gap-3 rounded-2xl bg-ink p-5 text-on-ink sm:grid-cols-[14rem_1fr]"
           >
             <div>
               <div className="font-mono text-base font-semibold">
                 {node.title}
               </div>
-              <div className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-primary-soft/80">
+              <div className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-primary-on-ink/80">
                 <FileCode2 size={13} aria-hidden />
                 {node.file}
               </div>
@@ -330,7 +330,7 @@ export function PipelineSection() {
                       className={cn(
                         "w-full rounded-xl border px-3 py-2.5 text-left",
                         on
-                          ? "border-ink bg-ink text-primary-fg"
+                          ? "border-ink bg-ink text-on-ink"
                           : al
                             ? "border-danger bg-danger-soft"
                             : "border-border bg-surface",
@@ -360,7 +360,7 @@ export function PipelineSection() {
                           <p className="text-sm leading-relaxed text-white/80">
                             {n.detail}
                           </p>
-                          <div className="font-mono text-[0.7rem] text-primary-soft/80">
+                          <div className="font-mono text-[0.7rem] text-primary-on-ink/80">
                             {n.file}
                           </div>
                         </div>

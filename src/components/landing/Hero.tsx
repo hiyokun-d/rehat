@@ -49,7 +49,7 @@ function Instrument() {
         ry.set(0);
       }}
       style={{ rotateX: srx, rotateY: sry, transformPerspective: 900 }}
-      className="relative w-full max-w-md rounded-[1.6rem] border border-ink-line bg-ink p-5 text-primary-fg shadow-[0_40px_80px_-40px_rgb(11_31_28/0.7)] [transform-style:preserve-3d]"
+      className="relative w-full max-w-md rounded-[1.6rem] border border-ink-line bg-ink p-5 text-on-ink shadow-[0_40px_80px_-40px_rgb(11_31_28/0.7)] [transform-style:preserve-3d]"
     >
       <div
         className="flex items-center justify-between gap-2"

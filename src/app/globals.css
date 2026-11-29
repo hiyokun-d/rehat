@@ -14,11 +14,17 @@
   --color-surface-2: #eef2f1;
   --color-border: #d9e0de;
   --color-text: #14201d;
-  --color-muted: #45524e;
+  /* 6.5:1 on --color-bg, 7.4:1 on white: small captions stay readable. */
+  --color-muted: #3a4642;
 
   --color-primary: #0f766e;
   --color-primary-hover: #115e59;
   --color-primary-fg: #ffffff;
+  /* Text on an ink/hero fill. Separate from primary-fg because dark mode lightens primary and
+     the two would otherwise pull in opposite directions. */
+  --color-on-ink: #f6f4ee;
+  /* Pale teal labels that sit on an ink panel. Unlike primary-soft this stays pale in dark mode. */
+  --color-primary-on-ink: #ccfbf1;
   --color-primary-soft: #ccfbf1;
   --color-hero: #0d3b37;
   --color-hero-subtle: #144d47;
@@ -27,6 +33,10 @@
   --color-ink: #0b1f1c;
   --color-ink-2: #12302c;
   --color-ink-line: #24453f;
+  /* Illustration body/table in the SVG sensor fallback (Scene2D). */
+  --color-figure: #cbd6d2;
+  /* Resting needles in the landing hero's WebGL field (world/World3D.tsx). Not a UI colour. */
+  --color-needle: #b7c7c2;
   --color-paper: #f6f4ee;
   --color-accent: #d9622b;
 
@@ -37,6 +47,8 @@
 
   --color-warning: #8a5a00;
   --color-warning-soft: #fef0c7;
+  /* Caution label on a dark ink panel: stays pale in both schemes (it never flips). */
+  --color-warning-on-ink: #fde9a8;
 
   --color-success: #067647;
   --color-success-soft: #dcfae6;
@@ -55,6 +67,154 @@
 
 :root {
   color-scheme: light;
+}
+
+/* Dark palette. Chosen by the inline script in app/layout.tsx from localStorage, falling back to
+   the OS preference. ThemeToggle writes the same data-theme attribute. Only tokens change:
+   - neutrals flip (bg darkest, surface and ink panels one step lighter, paper warm near-black);
+   - accents get lighter and their -fg partner gets darker, so `bg-primary text-primary-fg` and
+     `bg-danger-soft text-danger` both keep their contrast without touching a component;
+   - ink panels stay dark but lighter than the page, so they read as raised panels instead of
+     disappearing into the background. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #08100e;
+  --color-surface: #121c19;
+  --color-surface-2: #19241f;
+  --color-border: #29352f;
+  --color-text: #e7f0ed;
+  --color-muted: #a3b7b1;
+
+  --color-primary: #5eead4;
+  --color-primary-hover: #2dd4bf;
+  --color-primary-fg: #04231f;
+  --color-on-ink: #f6f4ee;
+  --color-primary-on-ink: #99f6e4;
+  --color-primary-soft: #0f3a34;
+  --color-surface-tint: #10201c;
+
+  --color-hero: #0b332f;
+  --color-hero-subtle: #12433d;
+
+  /* Ink panels sit one step above the page so dark cards and pills stay visible; a surface
+       card placed on them is one step below, so both directions keep an edge. */
+  --color-ink: #1a2724;
+  --color-ink-2: #22302c;
+  --color-ink-line: #31443f;
+  /* Illustration body/table in the SVG sensor fallback: must stay visible on an ink panel. */
+  --color-figure: #647a72;
+  --color-needle: #2c3f3a;
+  --color-paper: #171614;
+  --color-accent: #f08a52;
+
+  --color-danger: #ff9b92;
+  --color-danger-hover: #ffb4ad;
+  --color-danger-fg: #2b0b08;
+  --color-danger-soft: #3a1512;
+
+  --color-warning: #f7c96b;
+  --color-warning-soft: #3a2b08;
+
+  --color-success: #6ee7a0;
+  --color-success-soft: #0e2f1e;
+
+  /* Brightened for a dark surface; same hue family as the light palette. */
+  --color-series-1: #6aa9f0;
+  --color-series-2: #f5834f;
+  --color-series-3: #3fd6a4;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.45), 0 8px 24px -12px rgb(0 0 0 / 0.7);
+}
+
+/* ThemeToggle icons: the inline script sets data-theme before paint, so CSS picks the visible
+   icon and React never has to guess the server-rendered state. */
+.theme-icon-light {
+  display: none;
+}
+:root[data-theme="dark"] .theme-icon-light {
+  display: block;
+}
+:root[data-theme="dark"] .theme-icon-dark {
+  display: none;
+}
+
+/* Closing CTA. Light mode stays quiet; dark mode gets a teal/ember wash and a soft note panel so
+   the last screen is not a flat black slab. */
+.outro-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(
+      760px circle at 20% 34%,
+      rgb(15 118 110 / 0.26),
+      transparent 62%
+    ),
+    radial-gradient(
+      600px circle at 82% 76%,
+      rgb(217 98 43 / 0.16),
+      transparent 62%
+    );
+}
+:root[data-theme="dark"] .outro-glow {
+  opacity: 1;
+}
+.outro-note {
+  max-width: 34rem;
+  padding: 0 0.5rem;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.outro-note::before {
+  content: "";
+  display: block;
+  width: 2.25rem;
+  height: 2px;
+  margin: 0 auto 0.75rem;
+  border-radius: 2px;
+  background: var(--color-primary);
+  opacity: 0.65;
+}
+:root[data-theme="dark"] .outro-note {
+  padding: 1rem 1.5rem 1.1rem;
+  border: 1px solid var(--color-ink-line);
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+}
+:root[data-theme="dark"] .outro-primary {
+  box-shadow: 0 10px 30px -14px rgb(94 234 212 / 0.55);
+}
+
+/* Problem-section diagrams: in dark mode the "before" state must stay readable, and the panel
+   gets a faint teal wash so the drawing reads as an inset screen, not a hole in the page. */
+.problem-art-dim {
+  opacity: 0.7;
+}
+:root[data-theme="dark"] .problem-art-dim {
+  opacity: 0.9;
+}
+:root[data-theme="dark"] .problem-art {
+  border: 1px solid var(--color-ink-line);
+  background:
+    radial-gradient(
+      120% 100% at 50% 0%,
+      rgb(15 118 110 / 0.14),
+      transparent 70%
+    ),
+    var(--color-bg);
+}
+:root[data-theme="dark"] .problem-art[data-on="true"] {
+  background:
+    radial-gradient(
+      120% 100% at 50% 0%,
+      rgb(94 234 212 / 0.12),
+      transparent 70%
+    ),
+    var(--color-primary-soft);
 }
 
 body {
