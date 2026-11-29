@@ -1,6 +1,9 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { DashboardApp } from "./DashboardApp";
 
-/** Old link. The dashboard is the landing page now. */
+export const metadata: Metadata = { title: "Rehat · Dashboard perawat" };
+
+/** Nurse / therapist workspace. Landing page lives at /. */
 export default function DashboardPage() {
-  redirect("/");
+  return <DashboardApp />;
 }

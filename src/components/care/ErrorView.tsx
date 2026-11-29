@@ -27,7 +27,7 @@ export function ErrorView({
       <div className="flex flex-wrap gap-2">
         {action}
         <Link
-          href="/"
+          href="/dashboard"
           className="inline-flex h-12 items-center rounded-(--radius-control) bg-surface-2 px-4 text-lg font-semibold hover:bg-border"
         >
           Ke dashboard
