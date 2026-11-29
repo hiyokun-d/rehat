@@ -323,7 +323,10 @@ export default function World3D({ onReady }: { onReady?: () => void }) {
       cards,
       pump: pumpCards,
       dispose: disposeCards,
-    } = createCards(scene);
+    } = createCards(
+      scene,
+      !window.matchMedia("(pointer: fine) and (min-width: 1024px)").matches,
+    );
     const bgfx = createBgFx(scene);
     const cardLook = new THREE.Vector3();
     const tmpV = new THREE.Vector3();

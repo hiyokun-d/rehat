@@ -127,8 +127,14 @@ body {
    pointer across a tilted card. Invisible until the pointer is on the card. */
 .landing [data-tilt] {
   position: relative;
-  transform-style: preserve-3d;
-  will-change: transform;
+}
+/* 3D layer hints only where tilt actually runs (desktop + mouse). On phones they only cost GPU
+   memory and, inside transformed sections, made card backgrounds disappear. */
+@media (pointer: fine) and (min-width: 1024px) {
+  .landing [data-tilt] {
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
 }
 .landing [data-tilt]::after {
   content: "";

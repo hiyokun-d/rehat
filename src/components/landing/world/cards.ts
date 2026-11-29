@@ -423,13 +423,19 @@ const hash = (i: number) => {
   return x - Math.floor(x);
 };
 
-export function createCards(scene: THREE.Scene) {
+/**
+ * `compact` (phones and small screens): half the cards and smaller textures, about a fifth of
+ * the GPU memory. Phone GPUs share memory with the page itself; running out is what makes
+ * browsers skip painting parts of the page.
+ */
+export function createCards(scene: THREE.Scene, compact = false) {
+  const sharpPx = compact ? 384 : SHARP_PX;
   const geo = new THREE.PlaneGeometry(CARD_W, CARD_H);
   const font = (() => {
     const h = document.querySelector(".landing h2");
     return h ? getComputedStyle(h).fontFamily : "ui-sans-serif, sans-serif";
   })();
-  const list = specs();
+  const list = compact ? specs().filter((_, i) => i % 2 === 0) : specs();
   const cards: FlyCard[] = [];
   let next = 0;
 
@@ -440,7 +446,7 @@ export function createCards(scene: THREE.Scene) {
     for (; next < end; next++) {
       const i = next;
       const s = list[i];
-      const texA = new THREE.CanvasTexture(paint(s, i, font, SHARP_PX, 0));
+      const texA = new THREE.CanvasTexture(paint(s, i, font, sharpPx, 0));
       texA.anisotropy = 4;
       const texB = new THREE.CanvasTexture(paint(s, i, font, BLUR_PX, 4));
       texB.generateMipmaps = false;

@@ -11,7 +11,7 @@ import { useRef } from "react";
 import { cine } from "@/components/fx/springs";
 import { cn } from "@/lib/cn";
 import { Scramble } from "./fx/Scramble";
-import { useTier } from "./useCapability";
+import { useRichMotion } from "./useCapability";
 
 export function Eyebrow({
   children,
@@ -95,11 +95,21 @@ export function Reveal({
   y?: number;
 }) {
   const reduce = useReducedMotion();
+  // The blur-in is desktop only: animating a filter on big cards is costly on phone GPUs.
+  const rich = useRichMotion();
   return (
     <motion.div
       className={className}
-      initial={reduce ? { opacity: 0 } : { opacity: 0, y, filter: "blur(6px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={
+        reduce
+          ? { opacity: 0 }
+          : rich
+            ? { opacity: 0, y, filter: "blur(6px)" }
+            : { opacity: 0, y }
+      }
+      whileInView={
+        rich ? { opacity: 1, y: 0, filter: "blur(0px)" } : { opacity: 1, y: 0 }
+      }
       viewport={{ once: true, margin: "-12% 0px" }}
       transition={{ duration: 0.8, ease: cine, delay }}
     >
@@ -124,9 +134,8 @@ export function Section({
   className?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const reduced = useReducedMotion();
-  const tier = useTier();
-  const calm = reduced || tier === "lite";
+  // Desktop only (see useRichMotion): phones get a flat section.
+  const calm = !useRichMotion();
   const enter = useScroll({
     target: ref,
     offset: ["start end", "start 0.45"],
