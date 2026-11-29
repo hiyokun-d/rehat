@@ -10,17 +10,23 @@ export function useDemoSession() {
 }
 
 /**
- * A looping clock over the demo run while the element is on screen. Re-renders at ~30 fps,
- * enough for numbers and an SVG gauge. Reduced motion: frozen on an informative moment.
+ * A looping clock over [from, to) of the demo run, ticking only while the element is on screen.
+ * Re-renders at ~30 fps (8 fps on weak phones), enough for numbers and an SVG gauge.
+ * Changing the range restarts at `from`. Reduced motion: frozen at `frozenAt`.
  */
-export function useLoopClock(run: SimRun, frozenAt: number) {
+export function useSimClock(
+  run: SimRun,
+  {
+    from = 0,
+    to = run.durationMs,
+    frozenAt = from,
+  }: { from?: number; to?: number; frozenAt?: number } = {},
+) {
   const reduce = useReducedMotion();
   const tier = useTier();
-  // Weak phones: 8 updates per second is still readable and costs a quarter of the work.
   const frameMs = tier === "lite" ? 125 : 33;
   const ref = useRef<HTMLDivElement>(null);
   const [t, setT] = useState(frozenAt);
-  const tRef = useRef(frozenAt);
   useEffect(() => {
     if (reduce) {
       setT(frozenAt);
@@ -28,23 +34,24 @@ export function useLoopClock(run: SimRun, frozenAt: number) {
     }
     const el = ref.current;
     if (!el) return;
+    const span = Math.max(1, to - from);
     let raf = 0;
-    let visible = false;
-    let t0 = performance.now();
+    let elapsed = 0;
+    let t0 = 0;
     let lastSet = 0;
+    setT(from);
     const loop = (now: number) => {
       if (now - lastSet > frameMs) {
         lastSet = now;
-        tRef.current = (now - t0) % run.durationMs;
-        setT(tRef.current);
+        elapsed = (now - t0) % span;
+        setT(from + elapsed);
       }
       raf = requestAnimationFrame(loop);
     };
     const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
       cancelAnimationFrame(raf);
-      if (visible) {
-        t0 = performance.now() - tRef.current;
+      if (e.isIntersecting) {
+        t0 = performance.now() - elapsed;
         raf = requestAnimationFrame(loop);
       }
     });
@@ -53,6 +60,6 @@ export function useLoopClock(run: SimRun, frozenAt: number) {
       io.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [reduce, run, frozenAt, frameMs]);
+  }, [reduce, from, to, frozenAt, frameMs]);
   return { ref, t, frame: frameAt(run, t) };
 }

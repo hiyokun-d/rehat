@@ -44,6 +44,7 @@ import { ExampleBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CodeInput } from "@/components/ui/CodeInput";
+import { hasDemo } from "@/components/ui/DemoLogin";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Screen } from "@/components/ui/Screen";
 import { Stat } from "@/components/ui/Stat";
@@ -82,6 +83,7 @@ import {
 } from "@/lib/speech";
 import { AccountCard } from "./AccountCard";
 import { LiveInfo } from "./LiveInfo";
+import { MyServerHistory } from "./MyServerHistory";
 import { HelpButton, NurseMessageCard } from "./NurseContact";
 import { CodeSignIn, LinkSignIn, PlacementPicker } from "./PhoneSetup";
 import { PING_EVENT } from "./PingFlash";
@@ -387,6 +389,8 @@ export function PhoneApp() {
               : "Laptop belum tersambung. Sesi dikirim saat tersambung."}
           </p>
         )}
+        {/* Signed in as a patient: the history from every device, from the server. */}
+        {patientLive.isPatient && <MyServerHistory />}
         <SessionHistory
           sessions={sessions}
           side="phone"
@@ -580,7 +584,7 @@ export function PhoneApp() {
 
         {historyButton}
 
-        {signedIn ? (
+        {signedIn || (hasDemo("patient") && backend.auth.status === "out") ? (
           <AccountCard
             auth={backend.auth}
             pending={backend.pending}

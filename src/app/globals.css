@@ -35,8 +35,6 @@
   --color-ink-line: #24453f;
   /* Illustration body/table in the SVG sensor fallback (Scene2D). */
   --color-figure: #cbd6d2;
-  /* Resting needles in the landing hero's WebGL field (world/World3D.tsx). Not a UI colour. */
-  --color-needle: #b7c7c2;
   --color-paper: #f6f4ee;
   --color-accent: #d9622b;
 
@@ -104,7 +102,6 @@
   --color-ink-line: #31443f;
   /* Illustration body/table in the SVG sensor fallback: must stay visible on an ink panel. */
   --color-figure: #647a72;
-  --color-needle: #2c3f3a;
   --color-paper: #171614;
   --color-accent: #f08a52;
 
@@ -139,87 +136,254 @@
   display: none;
 }
 
-/* Closing CTA. Light mode stays quiet; dark mode gets a teal/ember wash and a soft note panel so
-   the last screen is not a flat black slab. */
-.outro-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    radial-gradient(
-      760px circle at 20% 34%,
-      rgb(15 118 110 / 0.26),
-      transparent 62%
-    ),
-    radial-gradient(
-      600px circle at 82% 76%,
-      rgb(217 98 43 / 0.16),
-      transparent 62%
-    );
-}
-:root[data-theme="dark"] .outro-glow {
-  opacity: 1;
-}
-.outro-note {
-  max-width: 34rem;
-  padding: 0 0.5rem;
-  color: var(--color-muted);
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-.outro-note::before {
-  content: "";
-  display: block;
-  width: 2.25rem;
-  height: 2px;
-  margin: 0 auto 0.75rem;
-  border-radius: 2px;
-  background: var(--color-primary);
-  opacity: 0.65;
-}
-:root[data-theme="dark"] .outro-note {
-  padding: 1rem 1.5rem 1.1rem;
-  border: 1px solid var(--color-ink-line);
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
-  box-shadow: var(--shadow-card);
-  color: var(--color-text);
-}
-:root[data-theme="dark"] .outro-primary {
-  box-shadow: 0 10px 30px -14px rgb(94 234 212 / 0.55);
-}
-
-/* Problem-section diagrams: in dark mode the "before" state must stay readable, and the panel
-   gets a faint teal wash so the drawing reads as an inset screen, not a hole in the page. */
-.problem-art-dim {
-  opacity: 0.7;
-}
-:root[data-theme="dark"] .problem-art-dim {
-  opacity: 0.9;
-}
-:root[data-theme="dark"] .problem-art {
-  border: 1px solid var(--color-ink-line);
-  background:
-    radial-gradient(
-      120% 100% at 50% 0%,
-      rgb(15 118 110 / 0.14),
-      transparent 70%
-    ),
-    var(--color-bg);
-}
-:root[data-theme="dark"] .problem-art[data-on="true"] {
-  background:
-    radial-gradient(
-      120% 100% at 50% 0%,
-      rgb(94 234 212 / 0.12),
-      transparent 70%
-    ),
-    var(--color-primary-soft);
-}
-
 body {
   background: var(--color-bg);
   color: var(--color-text);
+}
+
+/* Glitch colour layers (fx/Glitch.tsx): multiply on light surfaces, screen on dark ones, so the
+   RGB split stays visible in dark mode and inside the black Dynamic Island. */
+.glitch-layer {
+  mix-blend-mode: multiply;
+}
+:root[data-theme="dark"] .glitch-layer,
+.bg-black .glitch-layer {
+  mix-blend-mode: screen;
+}
+
+/* Rehat mark (components/ui/RehatMark.tsx): an ECG monitor inside the logo. The waveform tile
+   scrolls right-to-left by exactly one tile width (56 user units = 56px in SVG space), so the
+   loop is seamless. Brand colours stay fixed in both themes so the white line keeps contrast. */
+.rehat-mark {
+  overflow: visible;
+}
+.rehat-mark .rm-disc {
+  transform-origin: 50px 50px;
+  transition: filter 0.4s ease;
+}
+.rehat-mark .rm-scroll,
+.live-mark .rm-scroll {
+  animation: rm-scroll var(--rm-speed, 1s) linear infinite;
+}
+.rehat-mark .rm-static {
+  display: none;
+}
+/* State change: the new waveform arrives with a short blur cross-fade. */
+.rehat-mark .rm-swap {
+  transform-origin: 50px 50px;
+  animation: rm-swap 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* One-shot layer, then the calm monitor (intro 0.75 s, beat 0.7 s = one tall beat). */
+.rehat-mark .rm-first {
+  animation: rm-hide 0.15s ease 0.7s forwards;
+}
+.rehat-mark .rm-then {
+  opacity: 0;
+  animation: rm-show 0.2s ease 0.7s forwards;
+}
+.rehat-mark .rm-then .rm-scroll {
+  animation: rm-scroll var(--rm-speed, 1s) linear infinite;
+}
+.rehat-mark--intro .rm-first {
+  animation-delay: 0.75s;
+}
+.rehat-mark--intro .rm-then {
+  animation-delay: 0.75s;
+}
+.rehat-mark .rm-draw {
+  stroke-dasharray: 100;
+  animation: rm-draw 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+.rehat-mark--intro .rm-draw {
+  animation:
+    rm-draw 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both,
+    rm-hide 0.15s ease 0.75s forwards;
+}
+.rehat-mark--intro .rm-disc {
+  animation: rm-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.rehat-mark--beat .rm-disc,
+.rehat-mark--ok .rm-disc {
+  animation: rm-bounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rehat-mark--alert .rm-disc {
+  animation: rm-bounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.rehat-mark--flat .rm-disc {
+  filter: saturate(0.2) brightness(0.85);
+}
+@keyframes rm-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-56px);
+  }
+}
+@keyframes rm-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+    filter: blur(2px);
+  }
+}
+@keyframes rm-pop {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes rm-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes rm-bounce {
+  40% {
+    transform: scale(1.12);
+  }
+}
+@keyframes rm-hide {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes rm-show {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rehat-mark .rm-live {
+    display: none;
+  }
+  .rehat-mark .rm-static {
+    display: inline;
+  }
+  .rehat-mark .rm-disc {
+    animation: none;
+  }
+}
+
+/* LiveMark loading arc: spins around the disc centre. */
+.live-mark .lm-spin {
+  transform-origin: 50px 50px;
+  animation: lm-spin 0.9s linear infinite;
+}
+@keyframes lm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-mark .lm-spin,
+  .live-mark .rm-scroll {
+    animation: none;
+  }
+}
+
+/* Native scrollbar: thin, teal, still fully usable. The ECG rail (fx/ScrollEcg) sits beside it. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-primary) 55%, transparent)
+    transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-primary) 55%, transparent);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+/* ECG scrollbar (fx/ScrollEcg): it adds html.ecg-scroll only while its rail is mounted
+   (desktop + mouse, not lite), so there are never two bars and touch keeps the native one. */
+html.ecg-scroll {
+  scrollbar-width: none;
+}
+html.ecg-scroll::-webkit-scrollbar {
+  display: none;
+}
+/* Weak devices (lite) and reduced motion: the marks stop moving (no endless repaints). */
+:root[data-lite] .rm-scroll,
+:root[data-lite] .lm-spin,
+:root[data-lite] .rehat-mark .rm-disc,
+:root[data-lite] .rehat-mark .rm-pulse {
+  animation: none !important;
+}
+
+/* Boot splash (app/layout.tsx): plays the mark's intro on every full page load, then lifts by
+   itself. CSS only, so it works before (and without) JavaScript. ~0.95 s total. */
+.boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  background: var(--color-bg);
+  pointer-events: none;
+  animation: boot-out 0.35s cubic-bezier(0.7, 0, 0.2, 1) 0.6s forwards;
+}
+.boot-splash .rehat-mark {
+  animation: boot-mark 0.35s cubic-bezier(0.7, 0, 0.2, 1) 0.6s forwards;
+}
+@keyframes boot-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes boot-mark {
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-splash {
+    animation-delay: 0.2s;
+    animation-duration: 0.01s;
+  }
+}
+
+/* Theme switch (ThemeToggle.tsx): the new theme is clipped in as a growing circle, so the
+   default cross-fade is switched off and the new snapshot sits on top. */
+:root[data-theme-anim]::view-transition-old(root),
+:root[data-theme-anim]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root[data-theme-anim]::view-transition-new(root) {
+  z-index: 1;
+}
+/* While the theme switches, NO CSS transitions anywhere. Otherwise every element with
+   transition-colors fades from its light colours for ~300 ms, and the view transition (which
+   shows the live new page) reveals that fade as a white flash ("flashbang"). */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: must beat every component's transition */
+  transition: none !important;
+}
+/* Icon spins and pops in each time it appears. */
+.theme-icon {
+  animation: theme-icon-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes theme-icon-in {
+  from {
+    transform: rotate(-120deg) scale(0.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-icon {
+    animation: none;
+  }
 }
 
 /* Lite mode (weak devices, src/lib/perf.ts): no blur, no glass, no background orbs. */
@@ -243,7 +407,6 @@ body {
     var(--font-l-display), var(--font-poppins), ui-sans-serif, sans-serif;
   --font-body:
     var(--font-l-body), var(--font-poppins), ui-sans-serif, sans-serif;
-  --font-serif: var(--font-l-serif), ui-serif, Georgia, serif;
   --font-mono:
     var(--font-l-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -260,53 +423,214 @@ body {
   display: none;
 }
 
-/* Intro loader (src/components/landing/fx/IntroLoader.tsx). The CSS animation is the no-JS /
-   slow-network fallback: it lifts the screen on its own after ~3.4 s. data-phase="leave" lifts
-   it sooner once React knows the page is ready. */
-.rehat-intro {
-  animation: rehat-intro-out 0.7s cubic-bezier(0.7, 0, 0.2, 1) 3.4s forwards;
+/* ---- Landing: liquid glass -------------------------------------------------------------
+   Translucent fill + strong blur/saturation (the "refraction"), a bright top edge and a faint
+   bottom edge drawn as inset shadows (the "thickness"), and a gradient hairline border painted
+   with a mask so it catches light on the top-left like a real glass edge. */
+.landing {
+  --glass-fill: rgb(255 255 255 / 0.55);
+  --glass-edge: rgb(255 255 255 / 0.9);
+  --glass-edge-2: rgb(255 255 255 / 0.25);
+  --glass-shadow:
+    0 1px 1px rgb(20 32 29 / 0.04), 0 18px 50px -24px rgb(20 32 29 / 0.28);
 }
-.rehat-intro[data-phase="leave"] {
-  animation: rehat-intro-out 0.7s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+:root[data-theme="dark"] .landing {
+  --glass-fill: rgb(30 44 40 / 0.5);
+  --glass-edge: rgb(255 255 255 / 0.22);
+  --glass-edge-2: rgb(255 255 255 / 0.04);
+  --glass-shadow:
+    0 1px 1px rgb(0 0 0 / 0.3), 0 24px 60px -24px rgb(0 0 0 / 0.75);
 }
-@keyframes rehat-intro-out {
-  to {
-    clip-path: inset(0 0 100% 0);
-    visibility: hidden;
-  }
+.glass {
+  position: relative;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge-2),
+    inset 0 -1px 0 rgb(255 255 255 / 0.06),
+    var(--glass-shadow);
 }
-@media (prefers-reduced-motion: reduce) {
-  .rehat-intro,
-  .rehat-intro[data-phase="leave"] {
-    animation-duration: 0.01s;
-    animation-delay: 0.6s;
-  }
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    150deg,
+    var(--glass-edge),
+    var(--glass-edge-2) 35%,
+    transparent 60%,
+    var(--glass-edge-2)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.glass-strong {
+  --glass-fill: color-mix(in srgb, var(--color-surface) 88%, transparent);
+}
+/* Lite devices: no blur, so the fill must be nearly opaque to stay readable. */
+[data-lite] .glass {
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
 }
 
-/* Card tilt glare (src/components/landing/fx/TiltField.tsx): a soft light that follows the
-   pointer across a tilted card. Invisible until the pointer is on the card. */
-.landing [data-tilt] {
-  position: relative;
-}
-/* 3D layer hints only where tilt actually runs (desktop + mouse). On phones they only cost GPU
-   memory and, inside transformed sections, made card backgrounds disappear. */
-@media (pointer: fine) and (min-width: 1024px) {
-  .landing [data-tilt] {
-    transform-style: preserve-3d;
-    will-change: transform;
-  }
-}
-.landing [data-tilt]::after {
+/* Spotlight that follows the pointer (kit.tsx Glass spot). Pointer devices only. */
+.spot::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
   background: radial-gradient(
-    420px circle at var(--gx, 50%) var(--gy, 50%),
-    rgb(255 255 255 / 0.22),
-    transparent 45%
+    380px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--color-primary) 14%, transparent),
+    transparent 60%
   );
-  opacity: var(--glare, 0);
-  transition: opacity 0.35s ease;
+}
+@media (hover: hover) {
+  .spot:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Gradient headline words. */
+.text-gradient {
+  background: linear-gradient(
+    100deg,
+    var(--color-primary) 10%,
+    var(--color-series-1) 55%,
+    var(--color-primary) 95%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-sheen 9s ease-in-out infinite;
+}
+@keyframes text-sheen {
+  50% {
+    background-position: 100% 0;
+  }
+}
+
+/* Per-word slice of one gradient (kit.tsx WordReveal `gradient`); size/position set inline. */
+.text-gradient-word {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-primary),
+    var(--color-series-1)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Hero chips bob gently. */
+.float-soft {
+  animation: float-soft 6s ease-in-out infinite;
+}
+@keyframes float-soft {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* Ambient colour behind the glass (Ambient.tsx). */
+.ambient-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.45;
+  will-change: transform;
+}
+.ambient-a {
+  width: 46vmax;
+  height: 46vmax;
+  left: -12vmax;
+  top: -10vmax;
+  background: color-mix(in srgb, var(--color-primary) 55%, transparent);
+  animation: drift-a 26s ease-in-out infinite;
+}
+.ambient-b {
+  width: 38vmax;
+  height: 38vmax;
+  right: -10vmax;
+  top: 20vh;
+  background: color-mix(in srgb, var(--color-series-1) 45%, transparent);
+  animation: drift-b 32s ease-in-out infinite;
+}
+.ambient-c {
+  width: 30vmax;
+  height: 30vmax;
+  left: 30vw;
+  bottom: -12vmax;
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  animation: drift-a 38s ease-in-out infinite reverse;
+}
+:root[data-theme="dark"] .ambient-blob {
+  opacity: 0.28;
+}
+@keyframes drift-a {
+  50% {
+    transform: translate(8vw, 6vh) scale(1.08);
+  }
+}
+@keyframes drift-b {
+  50% {
+    transform: translate(-6vw, 10vh) scale(0.94);
+  }
+}
+
+/* Range slider (Playground): filled track up to the thumb, big touch-friendly thumb. */
+.range {
+  appearance: none;
+  height: 0.5rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  background: linear-gradient(
+    to right,
+    var(--color-primary) var(--pct, 50%),
+    var(--color-border) var(--pct, 50%)
+  );
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06),
+    0 4px 12px rgb(0 0 0 / 0.2);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.range::-moz-range-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06),
+    0 4px 12px rgb(0 0 0 / 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-gradient,
+  .float-soft,
+  .ambient-blob {
+    animation: none;
+  }
 }

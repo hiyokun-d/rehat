@@ -17,14 +17,14 @@ import { RepCounter } from "@/lib/rehab/reps";
 import { PhoneSource } from "@/lib/sensor/phoneSource";
 import type { Sample } from "@/lib/sensor/types";
 import { speak, unlockSpeech } from "@/lib/speech";
-import { Em, Eyebrow, Heading, Reveal, Section } from "./primitives";
+import { Eyebrow, Glass, Heading, Reveal, Section } from "./kit";
+
 // "Your phone is the sensor": the landing page's own live demo. On a phone, one tap starts the
 // SAME code path as the patient app: PhoneSource -> 3 s calibration -> TiltFilter ->
 // RepCounter -> EnvelopeChecker -> spoken cue + vibration, with the "lost" watchdog pausing it
 // when the sensor stops. The page background then reads this phone's gravity too.
 // On a laptop it shows a QR code to open this page on a phone (generated locally, no service).
 // Nothing is sent anywhere: samples stay in this tab and are dropped when you leave.
-import { PhoneDock } from "./world/PhoneDock";
 
 type Phase =
   | "idle"
@@ -43,15 +43,6 @@ const PHASE: Record<Phase, { tone: StatusTone; label: string }> = {
   lost: { tone: "danger", label: "Tidak terpantau, dijeda" },
   stopped: { tone: "idle", label: "Dihentikan" },
 };
-
-/** Broadcast this phone's apparent gravity (screen axes) to the page background. */
-function broadcastGravity(s: Sample | null) {
-  window.dispatchEvent(
-    new CustomEvent("rehat:gravity", {
-      detail: s ? { gx: -s.ax, gy: s.ay } : null,
-    }),
-  );
-}
 
 export function TryItSection() {
   const [kind, setKind] = useState<"unknown" | "phone" | "desk">("unknown");
@@ -75,14 +66,12 @@ export function TryItSection() {
     setUrl(`${window.location.origin}/#coba`);
     return () => {
       src.current?.stop();
-      broadcastGravity(null);
     };
   }, []);
 
   const stop = () => {
     src.current?.stop();
     src.current = null;
-    broadcastGravity(null);
     setPhase("stopped");
   };
 
@@ -109,7 +98,6 @@ export function TryItSection() {
     let n = 0;
     let rateT = 0;
     let hz = 0;
-    let lastBg = 0;
 
     s.onStatus((st) => {
       if (st === "lost") setPhase("lost");
@@ -123,10 +111,6 @@ export function TryItSection() {
         hz = (n * 1000) / (now - rateT); // measured, never assumed
         n = 0;
         rateT = now;
-      }
-      if (now - lastBg > 50) {
-        lastBg = now;
-        broadcastGravity(x);
       }
       if (!filter) {
         if (!t0) t0 = x.t;
@@ -188,81 +172,76 @@ export function TryItSection() {
 
   return (
     <Section id="coba" className="py-20 sm:py-32">
-      <div className="relative overflow-hidden rounded-[2rem] border border-border bg-paper p-6 sm:p-10 lg:p-14">
+      <Glass className="relative overflow-hidden rounded-[2.25rem] p-6 sm:p-10 lg:p-14">
         <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
-          <Reveal>
-            <Eyebrow n="10">Coba sekarang</Eyebrow>
-            <Heading className="mt-4">
-              HP di tangan Anda <Em>adalah</Em> sensornya.
+          <div>
+            <Reveal>
+              <Eyebrow>Coba sekarang</Eyebrow>
+            </Reveal>
+            <Heading className="mt-3">
+              HP di tangan Anda adalah sensornya.
             </Heading>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">
-              Tanpa instal. Kode yang sama dengan aplikasi pasien berjalan di
-              tab ini: kalibrasi, sudut, batas, aba-aba suara. Kunci layar atau
-              pindah tab, dan lihat latihan dijeda. Latar halaman juga ikut
-              membaca gravitasi dari HP Anda.
-            </p>
-            <ol className="mt-6 space-y-2 text-muted">
-              <li>
-                <span className="font-mono text-primary">1</span> · Pegang HP
-                tegak, diam 3 detik.
-              </li>
-              <li>
-                <span className="font-mono text-primary">2</span> · Miringkan
-                perlahan ke depan, seperti lengan terangkat.
-              </li>
-              <li>
-                <span className="font-mono text-primary">3</span> · Lewati{" "}
-                {DEMO_ENVELOPE.maxAngleDeg}° dan tahan: HP bicara.
-              </li>
-            </ol>
-            <p className="mt-5 text-xs text-muted">
-              Data sensor tidak dikirim ke mana pun. Ini demo, bukan alat ukur
-              klinis.
-            </p>
-            {kind === "desk" && (
-              <PhoneDock
-                mode="coba"
-                className="mt-6 hidden h-52 w-32 lg:block"
-              />
-            )}
-          </Reveal>
+            <Reveal delay={0.1}>
+              <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">
+                Tanpa instal. Kode yang sama dengan aplikasi pasien berjalan di
+                tab ini: kalibrasi, sudut, batas, aba-aba suara. Kunci layar
+                atau pindah tab, dan lihat latihan dijeda.
+              </p>
+              <ol className="mt-6 space-y-3">
+                {[
+                  "Pegang HP tegak, diam 3 detik.",
+                  "Miringkan perlahan ke depan, seperti lengan terangkat.",
+                  `Lewati ${DEMO_ENVELOPE.maxAngleDeg}° dan tahan: HP bicara.`,
+                ].map((step, i) => (
+                  <li key={step} className="flex items-center gap-3">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft font-mono text-sm font-semibold text-primary">
+                      {i + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-6 text-sm text-muted">
+                Data sensor tidak dikirim ke mana pun. Ini demo, bukan alat ukur
+                klinis.
+              </p>
+            </Reveal>
+          </div>
 
-          <Reveal delay={0.08}>
+          <Reveal delay={0.12}>
             {kind === "desk" ? (
-              <div
-                data-tilt
-                className="mx-auto flex max-w-sm flex-col items-center gap-4 rounded-[1.6rem] border border-border bg-surface p-6 text-center"
-              >
-                <QrCode
-                  value={url || "/"}
-                  size={200}
-                  label="Kode QR untuk membuka halaman ini di HP"
-                />
-                <div className="font-semibold">Pindai dengan HP</div>
+              <div className="mx-auto flex max-w-sm flex-col items-center gap-4 rounded-[1.75rem] bg-surface p-7 text-center shadow-(--shadow-card)">
+                <div className="rounded-2xl bg-white p-3">
+                  <QrCode
+                    value={url || "/"}
+                    size={196}
+                    label="Kode QR untuk membuka halaman ini di HP"
+                  />
+                </div>
+                <div className="font-display text-xl font-semibold tracking-tight">
+                  Pindai dengan HP
+                </div>
                 <p className="text-sm text-muted">
                   Sensor gerak hanya ada di HP. Halaman harus dibuka lewat HTTPS
                   agar browser mengizinkan sensor.
                 </p>
               </div>
             ) : (
-              <div
-                data-tilt
-                className="mx-auto max-w-sm rounded-[1.6rem] border border-ink-line bg-ink p-5 text-on-ink"
-              >
+              <div className="mx-auto max-w-sm rounded-[1.75rem] bg-surface p-5 shadow-(--shadow-card)">
                 <div className="flex items-center justify-between gap-2">
                   <StatusPill tone={ui.tone} label={ui.label} />
-                  <span className="font-mono text-xs text-white/50">
+                  <span className="font-mono text-xs text-muted">
                     {view.hz ? `${view.hz.toFixed(0)} Hz terukur` : "-- Hz"}
                   </span>
                 </div>
-                <div className="mt-3 rounded-2xl bg-surface p-3 text-text">
+                <div className="mt-3 rounded-2xl bg-surface-2/70 p-3">
                   <AngleGauge
                     angleDeg={phase === "running" ? view.angle : null}
                     limitDeg={DEMO_ENVELOPE.maxAngleDeg}
                     over={over}
                   />
                   {phase === "calibrating" && (
-                    <div className="mx-2 mb-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                    <div className="mx-2 mb-1 h-1.5 overflow-hidden rounded-full bg-border">
                       <motion.div
                         className="h-full bg-primary"
                         animate={{ width: `${view.calib * 100}%` }}
@@ -270,35 +249,29 @@ export function TryItSection() {
                     </div>
                   )}
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-sm">
-                  <div>
-                    <div className="text-[0.6rem] uppercase text-white/50">
-                      rep
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center font-mono text-lg tabular-nums">
+                  {[
+                    { k: "rep", v: view.reps },
+                    { k: "°/s", v: view.vel.toFixed(0) },
+                    { k: "lewat batas", v: breaches },
+                  ].map((c) => (
+                    <div key={c.k} className="rounded-2xl bg-surface-2/70 py-2">
+                      <div className="font-body text-[0.68rem] text-muted">
+                        {c.k}
+                      </div>
+                      {c.v}
                     </div>
-                    {view.reps}
-                  </div>
-                  <div>
-                    <div className="text-[0.6rem] uppercase text-white/50">
-                      °/s
-                    </div>
-                    {view.vel.toFixed(0)}
-                  </div>
-                  <div>
-                    <div className="text-[0.6rem] uppercase text-white/50">
-                      lewat batas
-                    </div>
-                    {breaches}
-                  </div>
+                  ))}
                 </div>
                 <div className="mt-3 min-h-11" aria-live="assertive">
                   <AnimatePresence>
                     {cue && (
                       <motion.div
                         key={cue.t}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        className="rounded-xl bg-danger px-3 py-2 text-sm text-danger-fg"
+                        initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        className="rounded-2xl bg-danger px-3 py-2 text-sm text-danger-fg"
                       >
                         “{cue.text}” · melewati batas contoh
                       </motion.div>
@@ -309,7 +282,7 @@ export function TryItSection() {
                   <button
                     type="button"
                     onClick={stop}
-                    className="mt-2 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-white/20 font-semibold"
+                    className="mt-2 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-border font-semibold active:scale-[0.98]"
                   >
                     {phase === "lost" ? (
                       <Pause size={18} aria-hidden />
@@ -322,7 +295,7 @@ export function TryItSection() {
                   <button
                     type="button"
                     onClick={start}
-                    className="mt-2 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white font-semibold text-ink active:scale-[0.98]"
+                    className="mt-2 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-fg transition-transform active:scale-[0.97]"
                   >
                     <Smartphone size={18} aria-hidden />
                     Pakai sensor HP saya
@@ -335,7 +308,7 @@ export function TryItSection() {
             )}
           </Reveal>
         </div>
-      </div>
+      </Glass>
     </Section>
   );
 }

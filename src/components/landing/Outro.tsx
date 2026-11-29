@@ -1,93 +1,86 @@
 "use client";
-// The ending. A tall, quiet section: the text stays pinned while the 3D camera pulls back to
-// show every section card at once, out of focus (World3D reads this section's position).
-// The quote assembles word by word with scroll; on lite devices it is simply there.
-import { motion, useScroll, useTransform } from "motion/react";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "motion/react";
 import { useRef } from "react";
-import { OUTRO } from "@/lib/landing/content";
+// Closing: one quiet sentence that grows into view as you arrive (scroll-linked scale, flat),
+// the calls to action, then the footer with the disclaimer and every reference the page uses.
+import { Glitch } from "@/components/fx/Glitch";
+import { BrandMark } from "@/components/ui/Screen";
+import { FOOTER_COPY, OUTRO, REFERENCES } from "@/lib/landing/content";
 import { DeviceCtas } from "./DeviceCtas";
-
-function Word({
-  w,
-  i,
-  n,
-  progress,
-}: {
-  w: string;
-  i: number;
-  n: number;
-  progress: ReturnType<typeof useScroll>["scrollYProgress"];
-}) {
-  const start = 0.12 + (i / n) * 0.45;
-  const opacity = useTransform(progress, [start, start + 0.12], [0.08, 1]);
-  const y = useTransform(progress, [start, start + 0.12], [18, 0]);
-  const blur = useTransform(
-    progress,
-    [start, start + 0.12],
-    ["blur(8px)", "blur(0px)"],
-  );
-  return (
-    <motion.span style={{ opacity, y, filter: blur }} className="inline-block">
-      {w}&nbsp;
-    </motion.span>
-  );
-}
+import { Reveal } from "./kit";
 
 export function Outro() {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ["start end", "end end"],
+    offset: ["start end", "center center"],
   });
-  const words = OUTRO.lines.flatMap((l, li) =>
-    l.split(" ").map((w) => ({ w, li })),
-  );
-  const noteOpacity = useTransform(scrollYProgress, [0.68, 0.82], [0, 1]);
+  const scale = useTransform(scrollYProgress, [0, 1], [0.86, 1]);
+  const opacity = useTransform(scrollYProgress, [0, 0.6], [0, 1]);
+
   return (
-    <section
-      id="penutup"
-      ref={ref}
-      className="relative h-[220vh]"
-      aria-label="Penutup"
-    >
-      <div className="sticky top-0 flex h-dvh flex-col items-center justify-center px-6 text-center">
-        {/* Depth behind the quote: a quiet teal wash and a warm ember, dark mode only. */}
-        <div aria-hidden className="outro-glow absolute inset-0" />
-        <p className="font-display text-[clamp(2.4rem,7vw,6.2rem)] leading-[1.02] font-semibold tracking-tight">
-          {OUTRO.lines.map((line, li) => (
-            <span
-              key={line}
-              className={
-                li === 1
-                  ? "block font-serif font-normal italic text-primary"
-                  : "block"
-              }
-            >
-              {words
-                .map((x, i) => ({ ...x, i }))
-                .filter((x) => x.li === li)
-                .map((x) => (
-                  <Word
-                    key={`${x.w}-${x.i}`}
-                    w={x.w}
-                    i={x.i}
-                    n={words.length}
-                    progress={scrollYProgress}
-                  />
-                ))}
-            </span>
-          ))}
-        </p>
-        <motion.div
-          style={{ opacity: noteOpacity }}
-          className="relative mt-8 flex flex-col items-center gap-6"
+    <footer className="relative px-4 pt-16 pb-10 sm:px-6 sm:pt-28">
+      <div ref={ref} className="mx-auto max-w-5xl text-center">
+        <motion.h2
+          style={reduce ? undefined : { scale, opacity }}
+          className="font-display text-[2.6rem] font-semibold leading-[1.04] tracking-[-0.04em] text-balance sm:text-7xl"
         >
-          <div className="outro-note rounded-2xl">
-            <p>{OUTRO.note}</p>
+          {OUTRO.lines[0]}
+          <br />
+          <span className="text-gradient">{OUTRO.lines[1]}</span>
+        </motion.h2>
+        <Reveal delay={0.1}>
+          <p className="mx-auto mt-6 max-w-xl text-lg text-muted">
+            {OUTRO.note}
+          </p>
+          <div className="mt-9 flex justify-center">
+            <DeviceCtas center />
           </div>
-          <DeviceCtas emphasis />
-        </motion.div>
+        </Reveal>
       </div>
-    </section>
+
+      <div className="mx-auto mt-24 max-w-6xl border-t border-border/80 pt-8 sm:mt-32">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight">
+            <BrandMark size={26} /> <Glitch hover>Rehat</Glitch>
+          </div>
+          <div className="max-w-xl space-y-2 text-sm text-muted">
+            <p>{FOOTER_COPY.line}</p>
+            <p className="font-medium text-text">{FOOTER_COPY.disclaimer}</p>
+          </div>
+        </div>
+        <details className="group mt-8 text-sm text-muted">
+          <summary className="cursor-pointer list-none font-medium text-text marker:hidden">
+            <span className="underline decoration-border underline-offset-4 group-open:decoration-primary">
+              Referensi ({REFERENCES.length})
+            </span>
+          </summary>
+          <ol className="mt-4 space-y-3">
+            {REFERENCES.map((r) => (
+              <li key={r.id}>
+                {r.cite}{" "}
+                {r.doi && (
+                  <a
+                    href={`https://doi.org/${r.doi}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono text-xs text-primary underline-offset-2 hover:underline"
+                  >
+                    doi:{r.doi}
+                  </a>
+                )}
+                <div className="text-xs">Dipakai untuk: {r.usedFor}</div>
+              </li>
+            ))}
+          </ol>
+        </details>
+      </div>
+    </footer>
   );
 }

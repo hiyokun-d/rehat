@@ -3,6 +3,7 @@
 // show a draining time bar, can be swiped away, and pause while hovered.
 //   const toast = useToast(); toast({ tone: "success", title: "Pasien ditambah" });
 // Danger toasts never auto-close: a help request must be dismissed by a person.
+// Simple toasts (no button, not danger) are shown in the Dynamic Island instead (islandBus).
 import {
   CircleAlert,
   CircleCheck,
@@ -20,6 +21,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { islandMounted, showIsland } from "@/components/ui/islandBus";
 import { cn } from "@/lib/cn";
 import { spring } from "./springs";
 
@@ -143,6 +145,18 @@ export function Toaster({ children }: { children: React.ReactNode }) {
   const [list, setList] = useState<Toast[]>([]);
   const n = useRef(0);
   const push = useCallback((t: ToastInput) => {
+    // Every simple state goes through the Dynamic Island when one is on screen. Toasts with a
+    // button, and danger toasts (a help request must be dismissed by a person), stay as cards.
+    if (!t.action && t.tone !== "danger" && islandMounted()) {
+      showIsland({
+        tone: t.tone ?? "info",
+        icon: ICON[t.tone ?? "info"],
+        title: t.title,
+        sub: t.body,
+        ms: t.duration ?? 3200,
+      });
+      return;
+    }
     n.current += 1;
     const id = n.current;
     setList((l) => [{ ...t, id }, ...l].slice(0, 5));

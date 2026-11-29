@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test";
 import {
   listBreaches,
   listBreachesQuerySchema,
+  listOwnSessions,
   listSessions,
   listSessionsQuerySchema,
+  ownSessionsQuerySchema,
   queryObject,
 } from "../src/app/api/sessions/history";
 import type { Profile } from "../src/generated/prisma/client";
@@ -218,5 +220,51 @@ describe("GET /api/breaches domain", () => {
     `sessionId=${S1}&patientId=${P1}`,
   ])("rejects query %p", (s) => {
     expect(() => q(s)).toThrow();
+  });
+});
+
+describe("GET /api/me/sessions (patient's own history)", () => {
+  const pA = { id: P1, role: "PATIENT" } as Profile;
+  const pB = { id: P2, role: "PATIENT" } as Profile;
+  const own = (q: string) =>
+    ownSessionsQuerySchema.parse(queryObject(new Request(`http://x/api?${q}`)));
+
+  test("a patient sees only their own sessions", async () => {
+    const out = await listOwnSessions(asDb(fakeDb()), pA, own(""));
+    expect(out.items.length).toBeGreaterThan(0);
+    expect(
+      out.items.every((s) => (s as { patientId?: string }).patientId === P1),
+    ).toBe(true);
+    expect(out.items.some((s) => s.id === S2)).toBe(false);
+  });
+
+  test("patient B gets B's, never A's", async () => {
+    const out = await listOwnSessions(asDb(fakeDb()), pB, own(""));
+    expect(out.items.map((s) => s.id)).toEqual([S2]);
+  });
+
+  test("the query is pinned to the caller's id", async () => {
+    const db = fakeDb();
+    await listOwnSessions(asDb(db), pA, own(""));
+    expect(db.calls[0].where.patientId).toBe(P1);
+  });
+
+  test("patientId cannot be passed at all (strict schema)", () => {
+    expect(() => own(`patientId=${P2}`)).toThrow();
+  });
+
+  test("non-patients are refused (403)", async () => {
+    expect(await status(listOwnSessions(asDb(fakeDb()), t1, own("")))).toBe(
+      403,
+    );
+  });
+
+  test("pagination: 20 per page, hasMore", async () => {
+    const out = await listOwnSessions(asDb(fakeDb()), pA, own(""));
+    expect(out.items).toHaveLength(20);
+    expect(out.hasMore).toBe(true);
+    const p2 = await listOwnSessions(asDb(fakeDb()), pA, own("page=2"));
+    expect(p2.items).toHaveLength(5);
+    expect(p2.hasMore).toBe(false);
   });
 });

@@ -11,10 +11,10 @@ export interface NavLink {
 }
 
 export const HEADER_NAV: readonly NavLink[] = [
-  { href: "#masalah", label: "Masalah" },
-  { href: "#sensor", label: "Cara HP mengukur" },
-  { href: "#demo", label: "Demo" },
-  { href: "#sistem", label: "Sistem" },
+  { href: "#cara-kerja", label: "Cara kerja" },
+  { href: "#prinsip", label: "Prinsip" },
+  { href: "#batas", label: "Coba batas" },
+  { href: "#peran", label: "Untuk siapa" },
   { href: "#pertanyaan", label: "FAQ" },
 ];
 
@@ -52,14 +52,15 @@ export const TRY_ON_PHONE = {
 
 export const HERO_COPY = {
   eyebrow: "Rehabilitasi lengan pasca-stroke di rumah",
-  titleA: "Latihan di rumah,",
-  titleEm: "tetap dalam batas",
-  titleB: "yang ditetapkan terapis.",
+  titleA: "Latihan di rumah.",
+  titleB: "Tetap dalam batas terapis.",
   subtitle:
-    "Rehat memakai ponsel yang sudah dimiliki pasien sebagai sensor sudut dan kecepatan lengan. Di luar batas yang diatur terapis, HP memberi aba-aba suara, menjeda latihan, dan mencatatnya untuk ditinjau.",
-  fieldNote:
-    "Latar halaman ini adalah ribuan akselerometer virtual. Gerakkan kursor atau gulir cepat: setiap garis menunjuk arah gravitasi semu yang akan dibaca sensor.",
+    "HP pasien menjadi sensor sudut dan kecepatan lengan. Lewat batas yang diatur terapis, HP memberi aba-aba suara, menjeda latihan, dan mencatatnya untuk ditinjau.",
 } as const;
+
+/** One paragraph that fills in as the reader scrolls (the "why"). */
+export const STATEMENT =
+  "Di antara dua kunjungan, terapis tidak melihat apa yang terjadi di rumah. Pasien dan keluarga tidak tahu kapan harus berhenti. Rehat menjaga batas dari terapis tetap hidup saat latihan, lalu mengembalikan ringkasannya.";
 
 /** Problem framing. These are the gaps we design for; not yet validated by interviews. */
 export const PROBLEMS = [

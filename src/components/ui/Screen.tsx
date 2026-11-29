@@ -29,6 +29,13 @@ import { Glitch } from "@/components/fx/Glitch";
 import { cine, SHADOW_REST } from "@/components/fx/springs";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/cn";
+import {
+  type IslandEvent,
+  type IslandPlacement,
+  type IslandTone,
+  subscribeIsland,
+} from "./islandBus";
+import { LiveMark, type LiveMarkState } from "./LiveMark";
 
 function Backdrop() {
   const reduce = useReducedMotion();
@@ -72,67 +79,35 @@ function Backdrop() {
   );
 }
 
-export function BrandMark({ size = 40 }: { size?: number }) {
-  const reduce = useReducedMotion();
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
-      <title>Rehat</title>
-      <defs>
-        <linearGradient id="brand-g" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="var(--color-primary)" />
-          <stop offset="1" stopColor="var(--color-series-1)" />
-        </linearGradient>
-      </defs>
-      <motion.path
-        fill="url(#brand-g)"
-        initial={{
-          d: "M50,6 C76,6 94,24 94,50 C94,76 76,94 50,94 C24,94 6,76 6,50 C6,24 24,6 50,6 Z",
-        }}
-        animate={
-          reduce
-            ? undefined
-            : {
-                d: [
-                  "M50,6 C76,6 94,24 94,50 C94,76 76,94 50,94 C24,94 6,76 6,50 C6,24 24,6 50,6 Z",
-                  "M54,6 C80,10 96,28 92,54 C88,80 70,96 46,92 C20,88 4,70 8,46 C12,22 28,2 54,6 Z",
-                  "M50,6 C76,6 94,24 94,50 C94,76 76,94 50,94 C24,94 6,76 6,50 C6,24 24,6 50,6 Z",
-                ],
-              }
-        }
-        transition={{
-          duration: 6,
-          repeat: Number.POSITIVE_INFINITY,
-          ease: "easeInOut",
-        }}
-      />
-      <path
-        d="M24 52 L38 52 L45 36 L55 66 L62 52 L76 52"
-        fill="none"
-        stroke="white"
-        strokeWidth="7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+/**
+ * The brand mark everywhere in the apps. A thin wrapper over RehatMark so the heartbeat can
+ * say what is going on (see RehatMark for the states). Default: calm pulse.
+ */
+export function BrandMark({
+  size = 40,
+  state = "calm",
+  beatKey,
+}: {
+  size?: number;
+  state?: LiveMarkState;
+  beatKey?: string | number;
+}) {
+  return <LiveMark size={size} state={state} pulseKey={beatKey} />;
 }
 
 // ---- Dynamic Island events -------------------------------------------------------------
 // Any component inside a <Screen> calls useIsland()({ tone, title, sub }). The header turns
 // into the black island for the event (even at the top of the page), then morphs back.
-export type IslandTone = "info" | "busy" | "success" | "warning" | "danger";
-export interface IslandEvent {
-  tone?: IslandTone;
-  icon?: LucideIcon;
-  title: string;
-  sub?: string;
-  /** How long it stays. 0 = until replaced. Default 2200. */
-  ms?: number;
-}
+// The event type and a global bus (for code outside <Screen>) live in ./islandBus.
+export type { IslandEvent, IslandPlacement, IslandTone } from "./islandBus";
+
 type Shown = IslandEvent & { key: number };
 
 const IslandCtx = createContext<(e: IslandEvent | null) => void>(() => {});
 export const useIsland = () => useContext(IslandCtx);
+const PlaceCtx = createContext<(p: IslandPlacement) => void>(() => {});
+/** Move the island at runtime, e.g. useIslandPlacement()("center") during an exercise. */
+export const useIslandPlacement = () => useContext(PlaceCtx);
 
 // ---- System status shown by the dot ----------------------------------------------------
 // The island always reflects the worst of: internet, our server + database (/api/health), and
@@ -425,8 +400,12 @@ export function Screen({
   narrow,
   wide,
   standalone,
+  islandAt = "right",
   children,
 }: {
+  /** Where the island sits: top-left, top-centre or top-right (default). Can also be changed at
+   *  runtime with useIslandPlacement() or setIslandPlacement() from ./islandBus. */
+  islandAt?: IslandPlacement;
   /** The page keeps working without server/laptop (phone): connection problems shown calmly. */
   standalone?: boolean;
   /** Full-width for dense desktop tables (nurse dashboard on a laptop). */
@@ -441,20 +420,35 @@ export function Screen({
   // The island is translucent white in light mode; follow the theme attribute written by the
   // inline script / ThemeToggle so it does not become a bright bar over a dark page.
   const [dark, setDark] = useState(false);
+  const [themeFlip, setThemeFlip] = useState(false);
   useEffect(() => {
-    const sync = () =>
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const sync = () => {
       setDark(document.documentElement.dataset.theme === "dark");
+      // A theme flip must recolour the bar instantly; a spring here fades it from white to dark
+      // inside the theme view transition, which reads as a flash.
+      setThemeFlip(true);
+      clearTimeout(t);
+      t = setTimeout(() => setThemeFlip(false), 700);
+    };
     sync();
     const observer = new MutationObserver(sync);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["data-theme"],
     });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      clearTimeout(t);
+    };
   }, []);
   const [scrolled, setScrolled] = useState(false);
   const [peek, setPeek] = useState(false);
   const { ev, online, show } = useIslandState();
+  const [place, setPlace] = useState<IslandPlacement>(islandAt);
+  useEffect(() => setPlace(islandAt), [islandAt]);
+  // Global bus: anything on the page (Toaster, hooks, modules) can show a state or move it.
+  useEffect(() => subscribeIsland(show, setPlace), [show]);
   const [statuses, setStatuses] = useState<Record<string, StatusItem>>({});
   const report = useCallback((key: string, item: StatusItem | null) => {
     setStatuses((cur) => {
@@ -660,6 +654,48 @@ export function Screen({
         : "rgb(11,15,14)";
   const radius = mode === "full" ? 20 : mode === "card" ? 30 : h / 2;
 
+  // The heartbeat in the dot reacts to everything that passes through the island:
+  // see markState below for which shape wins.
+  const beatKey = `${ev?.key ?? 0}-${worstStatus.label}-${actKey}`;
+  // A beat lasts a moment AFTER the change, so it is still visible when the island shrinks back
+  // from an event to the dot.
+  // Holds the tone of the event that caused the beat (so a success stays a check mark).
+  const [beating, setBeating] = useState<IslandTone | null>(null);
+  const firstBeat = useRef(true);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: beatKey is the trigger
+  useEffect(() => {
+    if (firstBeat.current) {
+      firstBeat.current = false;
+      return;
+    }
+    setBeating(ev?.tone ?? "info");
+    const t = setTimeout(() => setBeating(null), (ev?.ms ?? 2200) + 900);
+    return () => clearTimeout(t);
+  }, [beatKey]);
+  // The line shapeshifts into whatever matters most right now (LiveMark): danger -> red "!";
+  // down -> flatline; busy -> spinning arc; just succeeded -> check; warning -> amber "!";
+  // info -> "i"; a live activity running -> broadcast ((•)); degraded network -> fast ECG;
+  // otherwise the calm ECG. Every new event also makes it beat once (beatKey), and resizing the
+  // window turns it into <-> (handled inside LiveMark).
+  const markState: LiveMarkState =
+    actDanger || ev?.tone === "danger" || beating === "danger"
+      ? "alert"
+      : worstStatus.level === "down"
+        ? "flat"
+        : ev?.tone === "busy"
+          ? "loading"
+          : beating === "success"
+            ? "ok"
+            : beating === "warning"
+              ? "warn"
+              : beating === "info" && ev
+                ? "info"
+                : hasActs
+                  ? "live"
+                  : worstStatus.level === "warn"
+                    ? "fast"
+                    : "calm";
+
   const compactContent = (
     <span
       className={cn(
@@ -683,7 +719,7 @@ export function Screen({
               : { duration: 1.2, repeat: Number.POSITIVE_INFINITY }
           }
         />
-        <BrandMark size={32} />
+        <BrandMark size={32} state={markState} beatKey={beatKey} />
       </span>
       {problem && (
         <span
@@ -851,186 +887,228 @@ export function Screen({
     <StatusCtx.Provider value={report}>
       <ActivityCtx.Provider value={publish}>
         <IslandCtx.Provider value={ctx}>
-          <div
-            className={cn(
-              "relative mx-auto w-full flex-1 px-4 py-5 sm:px-6",
-              narrow
-                ? "max-w-md text-lg"
-                : wide
-                  ? "max-w-[1600px]"
-                  : "max-w-6xl",
-            )}
-          >
-            <Backdrop />
-            <div className="mb-6 h-[68px]" aria-hidden />
+          <PlaceCtx.Provider value={setPlace}>
             <div
               className={cn(
-                "pointer-events-none fixed inset-x-0 top-3 z-1 mx-auto px-3",
+                "relative mx-auto w-full flex-1 px-4 py-5 sm:px-6",
                 narrow
-                  ? "max-w-md"
+                  ? "max-w-md text-lg"
                   : wide
-                    ? "max-w-[1600px] sm:px-6"
-                    : "max-w-6xl sm:px-6",
+                    ? "max-w-[1600px]"
+                    : "max-w-6xl",
               )}
             >
-              <div ref={slot} className="flex w-full justify-end">
-                {/* invisible measuring copies (event, status) so the shape knows its target width */}
+              <Backdrop />
+              <div className="mb-6 h-[68px]" aria-hidden />
+              <div
+                className={cn(
+                  // Always on top (above dialogs, overlays and toasts): every state passes through here.
+                  "pointer-events-none fixed inset-x-0 top-3 z-[9999] mx-auto px-3",
+                  narrow
+                    ? "max-w-md"
+                    : wide
+                      ? "max-w-[1600px] sm:px-6"
+                      : "max-w-6xl sm:px-6",
+                )}
+              >
                 <div
-                  ref={statusBox}
-                  aria-hidden
-                  className="invisible absolute flex items-center"
-                >
-                  {compactContent}
-                </div>
-                <div ref={cardBox} aria-hidden className="invisible absolute">
-                  {hasActs && card(false)}
-                </div>
-                <div
-                  ref={evBox}
-                  aria-hidden
-                  className="invisible absolute flex items-center gap-2.5 py-2 pr-5 pl-2"
-                >
-                  {eventContent}
-                </div>
-                <motion.header
-                  ref={headerRef}
-                  onHoverStart={() => setPeek(true)}
-                  onHoverEnd={() => setPeek(false)}
-                  onFocusCapture={() => setPeek(true)}
-                  onBlurCapture={() => setPeek(false)}
-                  onClick={() => {
-                    if (mode !== "compact") return;
-                    if (hasActs) setExpanded(true);
-                    else setPeek(true);
-                  }}
-                  initial={false}
-                  animate={{
-                    width: w,
-                    height: h,
-                    borderRadius: radius,
-                    backgroundColor: bg,
-                    boxShadow: island
-                      ? bg === "rgb(122,18,12)"
-                        ? "0 0 0 4px rgba(239,68,68,0.25), 0 22px 50px -12px rgba(180,35,24,0.7)"
-                        : "0 18px 40px -12px rgba(0,0,0,0.5)"
-                      : SHADOW_REST,
-                  }}
-                  transition={shapeSpring}
+                  ref={slot}
                   className={cn(
-                    "pointer-events-auto relative overflow-hidden border",
-                    mode === "compact" && hasActs && "cursor-pointer",
-                    island
-                      ? "border-white/5"
-                      : "border-border/60 backdrop-blur-xl",
+                    "flex w-full",
+                    place === "left"
+                      ? "justify-start"
+                      : place === "center"
+                        ? "justify-center"
+                        : "justify-end",
                   )}
                 >
-                  {/* Full bar: fixed width, pinned right, so the shape shrinks into the top-right corner. */}
-                  <motion.div
+                  {/* invisible measuring copies (event, status) so the shape knows its target width */}
+                  <div
+                    ref={statusBox}
+                    aria-hidden
+                    className="invisible absolute flex items-center"
+                  >
+                    {compactContent}
+                  </div>
+                  <div ref={cardBox} aria-hidden className="invisible absolute">
+                    {hasActs && card(false)}
+                  </div>
+                  <div
+                    ref={evBox}
+                    aria-hidden
+                    className="invisible absolute flex items-center gap-2.5 py-2 pr-5 pl-2"
+                  >
+                    {eventContent}
+                  </div>
+                  <motion.header
+                    ref={headerRef}
+                    onHoverStart={() => setPeek(true)}
+                    onHoverEnd={() => setPeek(false)}
+                    onFocusCapture={() => setPeek(true)}
+                    onBlurCapture={() => setPeek(false)}
+                    onClick={() => {
+                      if (mode !== "compact") return;
+                      if (hasActs) setExpanded(true);
+                      else setPeek(true);
+                    }}
                     initial={false}
                     animate={{
-                      opacity: island ? 0 : 1,
-                      filter: island ? "blur(10px)" : "blur(0px)",
-                      scale: island ? 0.94 : 1,
+                      width: w,
+                      height: h,
+                      borderRadius: radius,
+                      backgroundColor: bg,
+                      boxShadow: island
+                        ? bg === "rgb(122,18,12)"
+                          ? "0 0 0 4px rgba(239,68,68,0.25), 0 22px 50px -12px rgba(180,35,24,0.7)"
+                          : "0 18px 40px -12px rgba(0,0,0,0.5)"
+                        : SHADOW_REST,
                     }}
-                    transition={fadeFast}
-                    style={{ width: fullW || "100%", right: 0 }}
+                    transition={
+                      themeFlip
+                        ? {
+                            ...shapeSpring,
+                            backgroundColor: { duration: 0 },
+                            boxShadow: { duration: 0 },
+                          }
+                        : shapeSpring
+                    }
                     className={cn(
-                      "absolute inset-y-0 flex items-center justify-between gap-3 px-4",
-                      island && "pointer-events-none",
+                      "pointer-events-auto relative overflow-hidden border",
+                      mode === "compact" && hasActs && "cursor-pointer",
+                      island
+                        ? "border-white/5"
+                        : "border-border/60 backdrop-blur-xl",
                     )}
-                    aria-hidden={island}
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <BrandMark size={40} />
-                      <div className="min-w-0">
-                        <h1 className="text-2xl leading-tight font-bold tracking-tight">
-                          <Glitch hover trigger={title}>
-                            {title}
-                          </Glitch>
-                        </h1>
-                        {subtitle && (
-                          <p className="hidden truncate text-sm text-muted sm:block">
-                            {subtitle}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-                      {hasActs && (
-                        <button
-                          type="button"
-                          onClick={() => setExpanded(true)}
-                          aria-label={`Live: ${actList.length} pasien dipantau`}
-                          className={cn(
-                            "flex items-center gap-1 rounded-full px-1.5 py-1 transition-transform hover:scale-105",
-                            actDanger ? "bg-[rgb(122,18,12)]" : "bg-[#0b0f0e]",
-                          )}
-                        >
-                          {actList.map(([id, x]) => (
-                            <ActRing key={id} a={x} size={26} />
-                          ))}
-                        </button>
+                    {/* Full bar: fixed width, pinned right, so the shape shrinks into the top-right corner. */}
+                    <motion.div
+                      initial={false}
+                      animate={{
+                        opacity: island ? 0 : 1,
+                        filter: island ? "blur(10px)" : "blur(0px)",
+                        scale: island ? 0.94 : 1,
+                      }}
+                      transition={fadeFast}
+                      style={{
+                        width: fullW || "100%",
+                        // The full bar stays pinned to the side the island shrinks into.
+                        ...(place === "left" ? { left: 0 } : { right: 0 }),
+                      }}
+                      className={cn(
+                        "absolute inset-y-0 flex items-center justify-between gap-3 px-4",
+                        island && "pointer-events-none",
                       )}
-                      <StatusChip all={all} worst={worstStatus} />
-                      <ThemeToggle />
-                      {right}
-                    </div>
-                  </motion.div>
-
-                  {/* Island: logo only, or the current event. */}
-                  <AnimatePresence initial={false}>
-                    {island && (
-                      <motion.div
-                        key={
-                          mode === "card"
-                            ? "card"
-                            : mode === "event"
-                              ? `e-${ev?.key}`
-                              : "compact"
-                        }
-                        initial={{
-                          opacity: 0,
-                          filter: "blur(8px)",
-                          scale: 0.8,
-                        }}
-                        animate={{ opacity: 1, filter: "blur(0px)", scale: 1 }}
-                        exit={{ opacity: 0, filter: "blur(8px)", scale: 0.8 }}
-                        transition={{ ...fadeFast, delay: 0.06 }}
-                        style={{ transformOrigin: "100% 0%" }}
-                        className={cn(
-                          "absolute top-0 right-0 flex items-center text-white",
-                          mode === "card" ? "items-start" : "bottom-0",
-                          mode === "event" && "left-0 gap-2.5 py-2 pr-5 pl-2",
-                          mode === "compact" && "left-0 justify-center",
+                      aria-hidden={island}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <BrandMark
+                          size={40}
+                          state={markState}
+                          beatKey={beatKey}
+                        />
+                        <div className="min-w-0">
+                          <h1 className="text-2xl leading-tight font-bold tracking-tight">
+                            <Glitch hover trigger={title}>
+                              {title}
+                            </Glitch>
+                          </h1>
+                          {subtitle && (
+                            <p className="hidden truncate text-sm text-muted sm:block">
+                              {subtitle}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                        {hasActs && (
+                          <button
+                            type="button"
+                            onClick={() => setExpanded(true)}
+                            aria-label={`Live: ${actList.length} pasien dipantau`}
+                            className={cn(
+                              "flex items-center gap-1 rounded-full px-1.5 py-1 transition-transform hover:scale-105",
+                              actDanger
+                                ? "bg-[rgb(122,18,12)]"
+                                : "bg-[#0b0f0e]",
+                            )}
+                          >
+                            {actList.map(([id, x]) => (
+                              <ActRing key={id} a={x} size={26} />
+                            ))}
+                          </button>
                         )}
-                        role="status"
-                        aria-live={tone === "danger" ? "assertive" : "polite"}
-                      >
-                        {mode === "card"
-                          ? card(true)
-                          : mode === "event"
-                            ? eventContent
-                            : compactContent}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.header>
+                        <StatusChip all={all} worst={worstStatus} />
+                        <ThemeToggle />
+                        {right}
+                      </div>
+                    </motion.div>
+
+                    {/* Island: logo only, or the current event. */}
+                    <AnimatePresence initial={false}>
+                      {island && (
+                        <motion.div
+                          key={
+                            mode === "card"
+                              ? "card"
+                              : mode === "event"
+                                ? `e-${ev?.key}`
+                                : "compact"
+                          }
+                          initial={{
+                            opacity: 0,
+                            filter: "blur(8px)",
+                            scale: 0.8,
+                          }}
+                          animate={{
+                            opacity: 1,
+                            filter: "blur(0px)",
+                            scale: 1,
+                          }}
+                          exit={{ opacity: 0, filter: "blur(8px)", scale: 0.8 }}
+                          transition={{ ...fadeFast, delay: 0.06 }}
+                          style={{
+                            transformOrigin:
+                              place === "left"
+                                ? "0% 0%"
+                                : place === "center"
+                                  ? "50% 0%"
+                                  : "100% 0%",
+                          }}
+                          className={cn(
+                            "absolute top-0 right-0 flex items-center text-white",
+                            mode === "card" ? "items-start" : "bottom-0",
+                            mode === "event" && "left-0 gap-2.5 py-2 pr-5 pl-2",
+                            mode === "compact" && "left-0 justify-center",
+                          )}
+                          role="status"
+                          aria-live={tone === "danger" ? "assertive" : "polite"}
+                        >
+                          {mode === "card"
+                            ? card(true)
+                            : mode === "event"
+                              ? eventContent
+                              : compactContent}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.header>
+                </div>
               </div>
+              <motion.div
+                className="space-y-5"
+                initial={false}
+                animate={{
+                  ...RESIZE_LOOK[resize],
+                  // Leave no clip-path on the page at rest.
+                  transitionEnd:
+                    resize === "idle" ? { clipPath: "none" } : undefined,
+                }}
+                transition={resize === "idle" ? RESIZE_OPEN : RESIZE_CLOSE}
+              >
+                {children}
+              </motion.div>
             </div>
-            <motion.div
-              className="space-y-5"
-              initial={false}
-              animate={{
-                ...RESIZE_LOOK[resize],
-                // Leave no clip-path on the page at rest.
-                transitionEnd:
-                  resize === "idle" ? { clipPath: "none" } : undefined,
-              }}
-              transition={resize === "idle" ? RESIZE_OPEN : RESIZE_CLOSE}
-            >
-              {children}
-            </motion.div>
-          </div>
+          </PlaceCtx.Provider>
         </IslandCtx.Provider>
       </ActivityCtx.Provider>
     </StatusCtx.Provider>

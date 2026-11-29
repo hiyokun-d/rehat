@@ -1,182 +1,153 @@
 "use client";
-// Hero: the promise in one sentence, and a live instrument that is not a mock-up: the gauge is
-// driven by the demo session running through the real edge pipeline (src/lib/landing/sim.ts).
-// The card tilts toward the pointer (perspective transform) so it reads as a physical object.
+// Hero: one promise, centred, then the product itself. The phone below is not a mock-up: it is
+// driven by the demo session running through the real edge pipeline (synthetic data).
+// Scroll: the headline drifts up and fades while the phone grows slightly toward the reader,
+// a flat (2D) scale, so the hand-off from words to product feels like one continuous move.
+import { BellRing, ClipboardList, SlidersHorizontal } from "lucide-react";
 import {
   motion,
-  useMotionValue,
   useReducedMotion,
   useScroll,
-  useSpring,
   useTransform,
 } from "motion/react";
 import { useRef } from "react";
-import { AngleGauge } from "@/components/rehab/AngleGauge";
-import { StatusPill } from "@/components/ui/StatusPill";
 import { DEMO_ENVELOPE, HERO_COPY } from "@/lib/landing/content";
-import { MEMS_F0_HZ, MEMS_ZETA } from "@/lib/landing/mems";
 import { DeviceCtas } from "./DeviceCtas";
-import { Em, Heading, IllustrativeTag, Readout } from "./primitives";
-import { lastEvent, PHASE_UI } from "./simUi";
-import { useDemoSession, useLoopClock } from "./useSim";
-import { PhoneDock } from "./world/PhoneDock";
-import { useWorldReady } from "./world/worldStore";
+import { EASE, WordReveal } from "./kit";
+import { PhoneScreen } from "./PhoneScreen";
+import { lastEvent } from "./simUi";
+import { useDemoSession, useSimClock } from "./useSim";
 
-function Instrument() {
+const CHIPS = [
+  {
+    icon: SlidersHorizontal,
+    title: "Batas dari terapis",
+    body: `${DEMO_ENVELOPE.maxAngleDeg}° · ${DEMO_ENVELOPE.maxVelDegPerS}°/s (contoh)`,
+    pos: "left-0 top-[18%]",
+    delay: 1.1,
+  },
+  {
+    icon: BellRing,
+    title: "Aba-aba suara",
+    body: "Saat lewat batas",
+    pos: "right-0 top-[38%]",
+    delay: 1.25,
+  },
+  {
+    icon: ClipboardList,
+    title: "Ringkasan ke terapis",
+    body: "Bukan data mentah",
+    pos: "left-[4%] bottom-[14%]",
+    delay: 1.4,
+  },
+] as const;
+
+function LivePhone() {
   const { run } = useDemoSession();
-  const { ref, t, frame } = useLoopClock(run, 15_300);
-  const cue = lastEvent(run, t, ["breach"], 2200);
-  const ui = PHASE_UI[frame.phase];
-  const s = frame.sample;
-  const reduce = useReducedMotion();
-
-  const rx = useMotionValue(0);
-  const ry = useMotionValue(0);
-  const srx = useSpring(rx, { stiffness: 120, damping: 16 });
-  const sry = useSpring(ry, { stiffness: 120, damping: 16 });
-
+  const { ref, t, frame } = useSimClock(run, { frozenAt: 15_300 });
+  const cue = lastEvent(run, t, ["breach"], 2200)?.cue ?? null;
   return (
-    <motion.div
-      ref={ref}
-      onPointerMove={(e) => {
-        if (reduce || e.pointerType !== "mouse") return;
-        const r = e.currentTarget.getBoundingClientRect();
-        ry.set(((e.clientX - r.left) / r.width - 0.5) * 14);
-        rx.set(-((e.clientY - r.top) / r.height - 0.5) * 10);
-      }}
-      onPointerLeave={() => {
-        rx.set(0);
-        ry.set(0);
-      }}
-      style={{ rotateX: srx, rotateY: sry, transformPerspective: 900 }}
-      className="relative w-full max-w-md rounded-[1.6rem] border border-ink-line bg-ink p-5 text-on-ink shadow-[0_40px_80px_-40px_rgb(11_31_28/0.7)] [transform-style:preserve-3d]"
-    >
-      <div
-        className="flex items-center justify-between gap-2"
-        style={{ transform: "translateZ(30px)" }}
-      >
-        <div className="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-white/60">
-          Fleksi bahu · HP lengan kanan
-        </div>
-        <IllustrativeTag dark />
-      </div>
-
-      <div
-        className="mt-3 rounded-2xl bg-surface p-3 text-text"
-        style={{ transform: "translateZ(50px)" }}
-      >
-        <AngleGauge
-          angleDeg={frame.angle}
-          limitDeg={DEMO_ENVELOPE.maxAngleDeg}
-          over={frame.over}
-        />
-        <div className="flex items-center justify-between gap-2 px-1 pb-1">
-          <StatusPill tone={ui.tone} label={ui.label} />
-          <span className="font-mono text-sm tabular-nums text-muted">
-            rep {frame.reps}
-          </span>
-        </div>
-      </div>
-
-      <div
-        className="mt-3 min-h-11"
-        style={{ transform: "translateZ(40px)" }}
-        aria-live="polite"
-      >
-        {cue ? (
-          <motion.div
-            key={cue.t}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-xl bg-danger px-3 py-2 text-sm font-medium text-danger-fg"
-          >
-            “{cue.cue}”{" "}
-            <span className="opacity-80">
-              · melewati batas yang diatur terapis
-            </span>
-          </motion.div>
-        ) : (
-          <div className="rounded-xl border border-white/10 px-3 py-2 text-sm text-white/60">
-            Batas terapis: {DEMO_ENVELOPE.maxAngleDeg}° ·{" "}
-            {DEMO_ENVELOPE.maxVelDegPerS}°/s · jeda deteksi{" "}
-            {DEMO_ENVELOPE.debounceMs} ms
-          </div>
-        )}
-      </div>
-
-      <div
-        className="mt-4 grid grid-cols-3 gap-3 border-t border-white/10 pt-3"
-        style={{ transform: "translateZ(20px)" }}
-      >
-        <Readout label="aₓ" value={s ? s.ax.toFixed(2) : "--"} unit="m/s²" />
-        <Readout label="a_y" value={s ? s.ay.toFixed(2) : "--"} unit="m/s²" />
-        <Readout label="ω_z" value={s ? s.gz.toFixed(0) : "--"} unit="°/s" />
-      </div>
-      <p className="mt-3 font-mono text-[0.65rem] leading-relaxed text-white/45">
-        Data sintetis, diproses kode pemantauan yang sama dengan HP.
-      </p>
-    </motion.div>
+    <div ref={ref}>
+      <PhoneScreen frame={frame} cue={cue} />
+    </div>
   );
 }
 
 export function Hero() {
-  const worldReady = useWorldReady();
   const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
   });
-  const y = useTransform(scrollYProgress, [0, 1], [0, -120]);
-  const fade = useTransform(scrollYProgress, [0.45, 0.95], [1, 0]);
+  const textY = useTransform(scrollYProgress, [0, 0.5], [0, -60]);
+  const textO = useTransform(scrollYProgress, [0, 0.4], [1, 0]);
+  const phoneScale = useTransform(scrollYProgress, [0, 0.6], [1, 1.06]);
+  const chipsY = useTransform(scrollYProgress, [0, 1], [0, -80]);
 
   return (
     <section
       ref={ref}
-      className="relative overflow-hidden px-4 pt-28 pb-16 sm:px-6 sm:pt-36 sm:pb-24"
+      className="relative overflow-x-clip px-4 pt-28 pb-10 sm:px-6 sm:pt-36"
     >
       <motion.div
-        style={{ y, opacity: fade }}
-        className="relative mx-auto w-full max-w-6xl"
+        style={reduce ? undefined : { y: textY, opacity: textO }}
+        className="mx-auto max-w-5xl text-center"
       >
-        {/* Wide screens: the companion phone owns the top-right of the hero; the headline is
-            kept narrower there so the two never touch. */}
-        <PhoneDock
-          mode="hero"
-          className="absolute top-0 right-0 hidden h-[min(34rem,62vh)] w-[19rem] lg:block"
-        />
-        <div className="font-mono text-xs uppercase tracking-[0.16em] text-primary">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: EASE }}
+          className="glass mx-auto inline-flex rounded-full px-4 py-1.5 text-sm font-medium text-muted"
+        >
           {HERO_COPY.eyebrow}
-        </div>
-        <Heading as="h1" className="mt-5 max-w-5xl lg:max-w-[calc(100%-21rem)]">
-          {HERO_COPY.titleA} <Em>{HERO_COPY.titleEm}</Em> {HERO_COPY.titleB}
-        </Heading>
-
-        <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_auto] lg:gap-16">
-          <div className="max-w-xl space-y-7">
-            <p className="font-body text-lg leading-relaxed text-muted sm:text-xl">
-              {HERO_COPY.subtitle}
-            </p>
-            <DeviceCtas />
-            <div className="max-w-md border-l-2 border-primary/40 pl-4">
-              <p className="text-sm leading-relaxed text-muted">
-                {HERO_COPY.fieldNote}
-              </p>
-              <p className="mt-1 font-mono text-[0.7rem] text-muted/80">
-                ẍ + 2ζω₀ẋ + ω₀²x = −a · f₀ {MEMS_F0_HZ} Hz (diperlambat) · ζ{" "}
-                {MEMS_ZETA.toFixed(3)} · Yazdi dkk. 1998
-              </p>
-            </div>
-          </div>
-          {/* With the 3D world running, the companion phone docks here instead of the 2D card
-              (the card keeps the space, so nothing shifts). */}
-          <div className="relative">
-            <div className={worldReady ? "invisible lg:hidden" : undefined}>
-              <Instrument />
-            </div>
-            <PhoneDock mode="hero" className="absolute inset-0 lg:hidden" />
-          </div>
-        </div>
+        </motion.div>
+        <h1 className="mt-6 font-display text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.04em] text-balance sm:text-7xl lg:text-[5.75rem]">
+          <WordReveal text={HERO_COPY.titleA} onMount delay={0.15} />
+          <br />
+          <WordReveal text={HERO_COPY.titleB} onMount delay={0.4} gradient />
+        </h1>
+        <motion.p
+          initial={{ opacity: 0, y: 16, filter: "blur(6px)" }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          transition={{ duration: 1, ease: EASE, delay: 0.75 }}
+          className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl"
+        >
+          {HERO_COPY.subtitle}
+        </motion.p>
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, ease: EASE, delay: 0.9 }}
+          className="mt-8 flex justify-center"
+        >
+          <DeviceCtas center />
+        </motion.div>
       </motion.div>
+
+      <div className="relative mx-auto mt-14 max-w-3xl sm:mt-20">
+        <motion.div
+          initial={{ opacity: 0, y: 60, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 1.4, ease: EASE, delay: 0.55 }}
+        >
+          <motion.div style={reduce ? undefined : { scale: phoneScale }}>
+            <LivePhone />
+          </motion.div>
+        </motion.div>
+        {/* Floating notes around the phone. Wide screens only: on a phone they would cover it. */}
+        <motion.div
+          style={reduce ? undefined : { y: chipsY }}
+          className="pointer-events-none absolute inset-0 hidden md:block"
+          aria-hidden
+        >
+          {CHIPS.map((c) => (
+            <motion.div
+              key={c.title}
+              initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              transition={{ duration: 1, ease: EASE, delay: c.delay }}
+              className={`absolute ${c.pos}`}
+            >
+              <div className="glass float-soft flex items-center gap-3 rounded-2xl py-2.5 pr-4 pl-2.5">
+                <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-fg">
+                  <c.icon size={17} />
+                </span>
+                <span className="text-left">
+                  <span className="block text-sm font-semibold">{c.title}</span>
+                  <span className="block font-mono text-xs text-muted">
+                    {c.body}
+                  </span>
+                </span>
+              </div>
+            </motion.div>
+          ))}
+        </motion.div>
+      </div>
+      <p className="mx-auto mt-8 max-w-md text-center text-xs text-muted">
+        Data sintetis, diproses kode pemantauan yang sama dengan aplikasi HP.
+        Semua angka adalah contoh, bukan nilai klinis.
+      </p>
     </section>
   );
 }

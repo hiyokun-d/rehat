@@ -23,32 +23,27 @@ const SHOW: Record<DeviceKind, string> = {
   phone: "flex pointer-fine:hidden",
 };
 
-export function DeviceCtas({
-  dark = false,
-  emphasis = false,
-}: {
-  dark?: boolean;
-  /** Makes the primary CTA pop on a dark page (used by the closing section). */
-  emphasis?: boolean;
-}) {
+export function DeviceCtas({ center = false }: { center?: boolean }) {
   return (
     <>
       {(Object.keys(CTA_BY_DEVICE) as DeviceKind[]).map((device) => (
-        <div key={device} className={cn("flex-wrap gap-3", SHOW[device])}>
+        <div
+          key={device}
+          className={cn(
+            "flex-wrap gap-3",
+            center && "justify-center",
+            SHOW[device],
+          )}
+        >
           {CTA_BY_DEVICE[device].map(({ id, primary }) => {
             const it = ITEMS[id];
             const Icon = it.icon;
+            // Apple-style pills: solid primary, glass secondary. Press = slight shrink.
             const cls = cn(
-              "group inline-flex min-h-14 items-center gap-2 rounded-full px-6 text-base font-semibold transition",
+              "group inline-flex min-h-13 items-center gap-2 rounded-full px-6 text-base font-semibold transition-[transform,background-color,box-shadow] duration-300 active:scale-[0.97]",
               primary
-                ? dark
-                  ? "bg-white text-ink hover:opacity-85"
-                  : emphasis
-                    ? "outro-primary bg-primary text-primary-fg hover:bg-primary-hover"
-                    : "bg-ink text-on-ink hover:bg-ink-2"
-                : dark
-                  ? "border border-white/25 text-on-ink hover:bg-white/10"
-                  : "border border-text/15 bg-surface/70 text-text backdrop-blur hover:bg-surface",
+                ? "bg-primary text-primary-fg shadow-[0_12px_30px_-12px_var(--color-primary)] hover:bg-primary-hover"
+                : "glass text-text hover:bg-surface",
             );
             const inner = (
               <>

@@ -68,17 +68,30 @@ export function FlagIcon({ flag }: { flag: Flag }) {
   return <Icon size={16} aria-hidden className="shrink-0" />;
 }
 
-export function FlagList({ flags, max }: { flags: Flag[]; max?: number }) {
+export function FlagList({
+  flags,
+  max,
+  compact = false,
+}: {
+  flags: Flag[];
+  max?: number;
+  /** Table cells: stacked, small-radius chips that wrap text cleanly (no pill blobs). */
+  compact?: boolean;
+}) {
   const shown = max ? flags.slice(0, max) : flags;
   if (!flags.length)
     return <p className="text-sm text-success">Tidak ada yang perlu dicek</p>;
   return (
-    <ul className="flex flex-wrap gap-1.5">
+    <ul
+      className={cn(compact ? "flex flex-col gap-1" : "flex flex-wrap gap-1.5")}
+    >
       {shown.map((f) => (
         <li
           key={f.code + f.text}
           className={cn(
-            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-medium",
+            compact
+              ? "flex items-start gap-1.5 rounded-lg px-2 py-1 text-sm font-medium leading-snug [&>svg]:mt-0.5"
+              : "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-medium",
             flagStyle[f.level],
           )}
         >
@@ -87,7 +100,9 @@ export function FlagList({ flags, max }: { flags: Flag[]; max?: number }) {
         </li>
       ))}
       {max && flags.length > max && (
-        <li className="text-sm text-muted">+{flags.length - max} lagi</li>
+        <li className={cn("text-sm text-muted", compact && "px-2")}>
+          +{flags.length - max} lagi
+        </li>
       )}
     </ul>
   );

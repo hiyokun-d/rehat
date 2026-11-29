@@ -56,7 +56,7 @@ export function Glitch({
         aria-hidden
         animate={a}
         initial={{ opacity: 0 }}
-        className="pointer-events-none absolute inset-0 text-[#ff2bd6] mix-blend-multiply"
+        className="pointer-events-none absolute inset-0 glitch-layer text-[#ff2bd6]"
       >
         {children}
       </motion.span>
@@ -64,7 +64,7 @@ export function Glitch({
         aria-hidden
         animate={b}
         initial={{ opacity: 0 }}
-        className="pointer-events-none absolute inset-0 text-[#00c2ff] mix-blend-multiply"
+        className="pointer-events-none absolute inset-0 glitch-layer text-[#00c2ff]"
       >
         {children}
       </motion.span>

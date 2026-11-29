@@ -38,6 +38,9 @@ export const listSessionsQuerySchema = z.strictObject({
   limit,
 });
 
+/** GET /api/me/sessions: a patient's OWN history. No patientId: the caller is the patient. */
+export const ownSessionsQuerySchema = z.strictObject({ page, limit });
+
 export const listBreachesQuerySchema = z.strictObject({
   sessionId: z.uuid(),
   page,
@@ -140,6 +143,51 @@ export async function listBreaches(
   return {
     sessionId: session.id,
     patientId: session.patientId,
+    items: rows.slice(0, query.limit),
+    page: query.page,
+    limit: query.limit,
+    hasMore: rows.length > query.limit,
+  };
+}
+
+/**
+ * A patient's own session history, from every device that synced (not only this phone).
+ * Scoped by the caller's id only; there is no parameter that could point at someone else, so
+ * patient A can never read patient B (the strict schema rejects patientId outright).
+ * Shows what happened (reps, peak angle, events, who reported). No completion %, no score.
+ */
+export async function listOwnSessions(
+  db: Db,
+  patient: Profile,
+  query: z.infer<typeof ownSessionsQuerySchema>,
+) {
+  if (patient.role !== Role.PATIENT)
+    throw new HttpError(403, "Hanya untuk akun pasien.");
+  const rows = await db.rehabSession.findMany({
+    where: { deletedAt: null, patientId: patient.id },
+    orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+    skip: (query.page - 1) * query.limit,
+    take: query.limit + 1,
+    select: {
+      id: true,
+      status: true,
+      reportedBy: true,
+      startedAt: true,
+      endedAt: true,
+      planExercise: { select: { exercise: { select: { name: true } } } },
+      attempt: {
+        select: {
+          reps: true,
+          activeMs: true,
+          maxAngleDeg: true,
+          maxVelDegPerS: true,
+          pauses: true,
+        },
+      },
+      _count: { select: { breaches: { where: { deletedAt: null } } } },
+    },
+  });
+  return {
     items: rows.slice(0, query.limit),
     page: query.page,
     limit: query.limit,

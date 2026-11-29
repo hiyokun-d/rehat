@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signInTherapist, signOutTherapist } from "@/app/screen/_lib/auth";
 import { HowItWorks } from "@/components/care/HowItWorks";
 import { StrokeWarning } from "@/components/care/StrokeWarning";
@@ -31,6 +31,7 @@ import { Toaster, useToast } from "@/components/fx/Toaster";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { DemoLogin } from "@/components/ui/DemoLogin";
 import { Screen } from "@/components/ui/Screen";
 import { Tabs } from "@/components/ui/Tabs";
 import { deviceLabel, newId } from "@/lib/deviceLabel";
@@ -121,6 +122,7 @@ function LoginCard({ onDone }: { onDone: () => void }) {
   const [attest, setAttest] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const submit = async () => {
     setBusy(true);
@@ -171,7 +173,20 @@ function LoginCard({ onDone }: { onDone: () => void }) {
           setErr(null);
         }}
       />
+      {mode === "in" && (
+        <DemoLogin
+          className="mt-3"
+          here="nurse"
+          elsewhere={[{ role: "patient", href: "/phone" }]}
+          onType={(e, p) => {
+            setEmail(e);
+            setPassword(p);
+          }}
+          onSubmit={() => formRef.current?.requestSubmit()}
+        />
+      )}
       <form
+        ref={formRef}
         className="mt-3 space-y-3"
         onSubmit={(e) => {
           e.preventDefault();

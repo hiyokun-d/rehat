@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import Script from "next/script";
 import { PageCurtain } from "@/components/fx/PageCurtain";
+import { ScrollEcg } from "@/components/fx/ScrollEcg";
 import { MotionRoot } from "@/components/MotionRoot";
 import { UnsupportedBody, UnsupportedHead } from "@/components/Unsupported";
+import { RehatMark } from "@/components/ui/RehatMark";
 import "./globals.css";
 
 // Downloaded at build time and served from our own server: no request to Google at runtime.
@@ -64,6 +66,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         suppressHydrationWarning
       >
         <UnsupportedBody />
+        <ScrollEcg />
+        {/* Opening animation (CSS only, lifts itself after ~0.95 s; see .boot-splash). */}
+        <div className="boot-splash" aria-hidden="true">
+          <RehatMark size={88} state="intro" />
+        </div>
         <MotionRoot>
           {children}
           <PageCurtain />

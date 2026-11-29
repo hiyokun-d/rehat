@@ -2,9 +2,10 @@
 // Optional login for the phone. Signed out, the phone runs in local mode: nothing is sent to a
 // server and sessions stay on this phone.
 import { Cloud, CloudOff, LogIn, LogOut } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { DemoLogin } from "@/components/ui/DemoLogin";
 import type { AuthState } from "./useBackend";
 
 const field =
@@ -25,6 +26,7 @@ export function AccountCard({
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   if (auth.status === "loading") return null;
 
@@ -68,7 +70,17 @@ export function AccountCard({
 
   return (
     <Card title="Akun (opsional)" icon={CloudOff}>
-      <form onSubmit={submit} className="space-y-3">
+      <DemoLogin
+        className="mb-3"
+        here="patient"
+        elsewhere={[{ role: "nurse", href: "/dashboard" }]}
+        onType={(e, p) => {
+          setEmail(e);
+          setPassword(p);
+        }}
+        onSubmit={() => formRef.current?.requestSubmit()}
+      />
+      <form ref={formRef} onSubmit={submit} className="space-y-3">
         <p className="text-base text-muted">
           Mode lokal: belum masuk, sesi hanya tersimpan di HP ini. Masuk untuk
           mengambil batas dari terapis dan mengirim sesi ke server.

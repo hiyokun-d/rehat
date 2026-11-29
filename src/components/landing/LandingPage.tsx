@@ -1,50 +1,39 @@
-// The landing page (/). Order follows the reader's questions: what is it (hero, glance) ->
-// why (problem) -> how does a phone measure (3D) -> show me (demo film) -> what is the system
-// -> who controls the limits (playground, loop) -> can I trust it -> let me try it on my phone.
-import { DemoFilm } from "./DemoFilm";
-import { EnvelopeSection } from "./EnvelopeSection";
-import { FeatureLab } from "./FeatureLab";
+// The landing page (/). Simpler than before and flat (no 3D), Apple-style: big type, liquid
+// glass, fluid motion. Order follows the reader's questions:
+// what is it (hero) -> why (statement) -> how (pinned story) -> what are the rules (bento)
+// -> who sets the limits (playground) -> who uses it (roles) -> let me try (phone sensor)
+// -> questions -> close.
+import { Ambient } from "./Ambient";
+import { Faq } from "./Faq";
 import { landingFontVars } from "./fonts";
-import { IntroLoader } from "./fx/IntroLoader";
-import { MagneticCursor } from "./fx/MagneticCursor";
-import { TiltField } from "./fx/TiltField";
-import { VelocitySkew } from "./fx/VelocitySkew";
-import { GlanceStrip } from "./GlanceStrip";
 import { Hero } from "./Hero";
+import { HowItWorks } from "./HowItWorks";
 import { LandingHeader } from "./LandingHeader";
-import { LoopSection } from "./LoopSection";
 import { Outro } from "./Outro";
-import { PipelineSection } from "./PipelineSection";
-import { ProblemSection } from "./ProblemSection";
-import { SensorSection } from "./sensor/SensorSection";
-import { TrustSection } from "./TrustSection";
+import { Playground } from "./Playground";
+import { Principles } from "./Principles";
+import { Roles } from "./Roles";
+import { Statement } from "./Statement";
 import { TryItSection } from "./TryItSection";
-import { Backdrop } from "./world/Backdrop";
 
 export function LandingPage() {
   return (
     <div
-      className={`landing ${landingFontVars} relative min-h-dvh bg-bg font-body text-text`}
+      className={`landing ${landingFontVars} relative min-h-dvh w-full overflow-x-clip bg-bg font-body text-text`}
     >
-      <IntroLoader />
-      <Backdrop />
-      <MagneticCursor />
+      <Ambient />
       <LandingHeader />
-      <TiltField />
-      <VelocitySkew className="relative z-10">
+      <main className="relative">
         <Hero />
-        <GlanceStrip />
-        <ProblemSection />
-        <SensorSection />
-        <DemoFilm />
-        <PipelineSection />
-        <FeatureLab />
-        <EnvelopeSection />
-        <LoopSection />
-        <TrustSection />
+        <Statement />
+        <HowItWorks />
+        <Principles />
+        <Playground />
+        <Roles />
         <TryItSection />
-        <Outro />
-      </VelocitySkew>
+        <Faq />
+      </main>
+      <Outro />
     </div>
   );
 }
