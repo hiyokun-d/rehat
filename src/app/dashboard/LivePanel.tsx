@@ -719,10 +719,6 @@ export function LivePanel({
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-muted">
-          Ambang tampilan (85% batas, 20 Hz, baterai 15%) hanya penanda warna
-          untuk perawat, ILLUSTRATIVE, bukan nilai klinis.
-        </p>
       </Disclosure>
     </div>
   );

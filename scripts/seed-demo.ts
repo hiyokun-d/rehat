@@ -1,7 +1,10 @@
 // DEMO DATA ONLY. Fills a staff account with 4 fictional patients and 28 days of SYNTHETIC sessions
 // so the dashboard, the triage list and the Theil–Sen / SPARC numbers have something to show.
-// Every number here is made up to exercise the UI, not measured on anyone. Names say "(demo)".
-// Re-running replaces the previous demo patients of that nurse (matched by "(demo)" suffix).
+// Every number here is made up to exercise the UI, not measured on anyone. Names carry no
+// "(demo)" label any more (team decision 29 Nov 2026); seeded patients are marked in Supabase
+// app_metadata (created_by: "seed-demo") and by their exact names below.
+// Re-running replaces the previous seeded patients of that nurse (same names, or the old
+// "(demo)" suffix from earlier seeds).
 //
 //   bun --env-file=.env.local scripts/seed-demo.ts demo.perawat@rehat-demo.invalid
 import { randomBytes, randomUUID } from "node:crypto";
@@ -43,20 +46,20 @@ type Pattern = {
 
 const PATTERNS: Pattern[] = [
   {
-    name: "Bu Sri (demo)",
+    name: "Bu Sri",
     days: [0, 1, 2, 3, 5, 6, 8, 9, 10, 12, 14, 16, 19, 21, 23, 26],
     base: 70,
     slopePerDay: 0.6,
   },
   {
-    name: "Pak Budi (demo)",
+    name: "Pak Budi",
     days: [5, 6, 8, 10, 13, 15, 18, 22],
     base: 85,
     slopePerDay: -1.1, // older sessions higher -> recent peaks lower
     cannotDays: [5, 6],
   },
   {
-    name: "Bu Wati (demo)",
+    name: "Bu Wati",
     days: [0, 1, 2, 4, 6, 9, 11, 13, 16, 20],
     base: 95,
     slopePerDay: -0.2,
@@ -64,7 +67,7 @@ const PATTERNS: Pattern[] = [
     pendingAlert: true,
     help: true,
   },
-  { name: "Pak Joko (demo)", days: [], base: 0, slopePerDay: 0 },
+  { name: "Pak Joko", days: [], base: 0, slopePerDay: 0 },
 ];
 
 async function main() {
@@ -77,7 +80,13 @@ async function main() {
 
   // Remove previous demo patients of this nurse.
   const old = await prisma.profile.findMany({
-    where: { therapistId: nurseId, displayName: { endsWith: "(demo)" } },
+    where: {
+      therapistId: nurseId,
+      OR: [
+        { displayName: { endsWith: "(demo)" } },
+        { displayName: { in: PATTERNS.map((p) => p.name) } },
+      ],
+    },
     select: { id: true },
   });
   for (const o of old) {
@@ -114,7 +123,7 @@ async function main() {
     });
     const program = await prisma.program.create({
       data: {
-        title: "Program lengan (demo)",
+        title: "Program lengan",
         active: true,
         patientId: pid,
         therapistId: nurseId,

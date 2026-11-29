@@ -120,8 +120,7 @@ export function DemoLogin({
     >
       <div className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold text-primary">
         <Sparkles size={15} aria-hidden />
-        Akun demo untuk juri
-        <span className="font-normal text-muted">· data sintetis</span>
+        Akun juri
       </div>
       <div className="space-y-2">
         {hasDemo(here) && (
@@ -133,7 +132,7 @@ export function DemoLogin({
             whileHover={{ y: -1 }}
             transition={{ type: "spring", stiffness: 500, damping: 30 }}
             className="relative flex min-h-16 w-full items-center gap-3 overflow-hidden rounded-2xl bg-surface p-3 text-left shadow-(--shadow-card) disabled:cursor-default"
-            aria-label={`Masuk otomatis sebagai ${me.label} demo`}
+            aria-label={`Masuk otomatis sebagai ${me.label}`}
           >
             {/* Light sweep while the fields are being filled. */}
             <AnimatePresence>
@@ -207,7 +206,7 @@ export function DemoLogin({
                   Coba sebagai {a.label.toLowerCase()}
                 </span>
                 <span className="block truncate text-xs text-muted">
-                  Buka {o.href}, lalu pakai tombol demo di sana
+                  Buka {o.href}, lalu pakai tombol masuk cepat di sana
                 </span>
               </span>
               <ArrowRight

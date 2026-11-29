@@ -65,8 +65,10 @@ export function HowItWorks() {
         </Heading>
         <Reveal delay={0.1}>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
-            HP diikat di lengan. Semua keputusan keselamatan dibuat di HP itu
-            sendiri, tanpa menunggu internet.
+            HP dipasang pada lengan pasien untuk memantau gerakan selama
+            latihan. Pemrosesan sensor dan pemeriksaan batas gerak dilakukan
+            langsung di HP, sehingga sistem tetap dapat bekerja tanpa koneksi
+            internet.
           </p>
         </Reveal>
       </div>
@@ -136,6 +138,24 @@ export function HowItWorks() {
                 <p className="mt-3 max-w-md text-lg leading-relaxed text-muted">
                   {c.caption}
                 </p>
+                {"levels" in c && (
+                  <ol className="mt-5 max-w-md space-y-2.5">
+                    {c.levels.map((l) => (
+                      <li
+                        key={l.level}
+                        className="glass rounded-2xl p-4 text-base leading-relaxed"
+                      >
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-mono text-sm font-semibold text-primary">
+                            {l.level}
+                          </span>
+                          <span className="font-semibold">{l.title}</span>
+                        </div>
+                        <p className="mt-1 text-muted">{l.body}</p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </motion.div>
             </li>
           ))}

@@ -51,7 +51,7 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
       {!e && (
         <Alert tone="warning" title="Belum ada batas">
           Pasien belum bisa menyimpan sesi latihan ini ke server sebelum batas
-          ditetapkan. Angka awal di bawah hanya CONTOH.
+          ditetapkan.
         </Alert>
       )}
       <Slider

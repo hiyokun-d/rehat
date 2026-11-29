@@ -27,7 +27,7 @@ export function Badge({
   );
 }
 
-/** Required next to every placeholder number (AGENTS.md: never invent clinical thresholds). */
+/** Was the "CONTOH" badge; removed from the UI by team decision 29 Nov 2026 (see IllustrativeTag). */
 export function ExampleBadge() {
-  return <Badge tone="warning">CONTOH, bukan nilai klinis</Badge>;
+  return null;
 }

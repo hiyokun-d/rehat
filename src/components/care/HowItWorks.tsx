@@ -51,7 +51,7 @@ export function HowItWorks() {
           viewBox="0 0 120 130"
           className="w-28 shrink-0"
           role="img"
-          aria-label={`Contoh: sudut lengan ${angle} derajat, batas contoh ${LIMIT} derajat`}
+          aria-label={`Sudut lengan ${angle} derajat, batas ${LIMIT} derajat`}
         >
           {/* allowed zone */}
           <path
@@ -100,9 +100,7 @@ export function HowItWorks() {
           >
             {angle}°
           </div>
-          <div className="text-sm text-muted">
-            batas contoh {LIMIT}° (diatur terapis)
-          </div>
+          <div className="text-sm text-muted">batas {LIMIT}° dari terapis</div>
           <motion.div
             key={over ? "over" : "ok"}
             initial={{ opacity: 0, y: 4 }}
@@ -138,10 +136,6 @@ export function HowItWorks() {
           );
         })}
       </ol>
-      <p className="mt-2 text-xs text-muted">
-        Angka di animasi hanya contoh. Batas sebenarnya ditetapkan terapis untuk
-        tiap pasien.
-      </p>
     </figure>
   );
 }

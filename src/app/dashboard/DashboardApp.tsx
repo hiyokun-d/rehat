@@ -576,9 +576,7 @@ function DashboardInner() {
 
       {auth.kind === "in" && <ArchiveSection me={me} />}
       <footer className="flex items-center justify-between pt-6 text-sm text-muted">
-        <span>
-          Bukan alat diagnosis. Batas latihan ditetapkan terapis per pasien.
-        </span>
+        <span />
         {/* Mode 2 (gesture / sign language) is a lab experiment, kept out of the main flow. */}
         {auth.kind === "in" && (
           <Link

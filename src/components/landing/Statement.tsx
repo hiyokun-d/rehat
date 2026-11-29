@@ -3,7 +3,7 @@
 // gaps as a row of glass cards (swipeable on phones, a staggered row on wide screens).
 import { EyeOff, Hand, ListFilter } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { PROBLEM_NOTE, PROBLEMS, STATEMENT } from "@/lib/landing/content";
+import { PROBLEMS, STATEMENT } from "@/lib/landing/content";
 import { Eyebrow, Glass, Reveal, ScrollText, Section } from "./kit";
 
 const ICONS = { blind: EyeOff, limit: Hand, noise: ListFilter } as const;
@@ -48,7 +48,6 @@ export function Statement() {
           );
         })}
       </div>
-      <p className="mt-6 text-sm text-muted">{PROBLEM_NOTE}</p>
     </Section>
   );
 }

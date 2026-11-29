@@ -13,11 +13,11 @@ import { PrismaClient } from "../src/generated/prisma/client";
 
 const NURSE = {
   email: "juri.perawat@rehat-demo.invalid",
-  name: "Ners Demo (juri)",
+  name: "Ners Rina",
 };
 const PATIENT = {
   email: "juri.pasien@rehat-demo.invalid",
-  name: "Pasien Demo (juri)",
+  name: "Pak Hadi",
 };
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -93,7 +93,7 @@ async function main() {
   if (!hasProgram) {
     const program = await prisma.program.create({
       data: {
-        title: "Program lengan (demo)",
+        title: "Program lengan",
         active: true,
         patientId: patient.id,
         therapistId: nurse.id,

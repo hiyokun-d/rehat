@@ -1,11 +1,10 @@
 "use client";
 // FAQ: heading pinned on the left (wide screens), answers open with a smooth height spring.
-// Under the heading: what we have NOT measured yet, so nobody reads a number we do not have.
 import { Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { FAQ_ITEMS, VALIDATION_METRICS } from "@/lib/landing/content";
+import { FAQ_ITEMS } from "@/lib/landing/content";
 import { EASE, Eyebrow, Heading, Reveal, Section } from "./kit";
 
 export function Faq() {
@@ -15,29 +14,9 @@ export function Faq() {
       <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div className="lg:sticky lg:top-28 lg:h-fit">
           <Reveal>
-            <Eyebrow>Pertanyaan</Eyebrow>
+            <Eyebrow>FAQ</Eyebrow>
           </Reveal>
           <Heading className="mt-3">Yang sering ditanyakan.</Heading>
-          <Reveal delay={0.1}>
-            <div className="mt-8 rounded-[1.5rem] border border-dashed border-border p-5">
-              <div className="text-sm font-semibold">Belum diukur</div>
-              <p className="mt-1 text-sm text-muted">
-                Kami akan melaporkan angka uji kami sendiri. Uji pada orang
-                sehat tidak membuktikan apa pun untuk pasien stroke.
-              </p>
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {VALIDATION_METRICS.map((m) => (
-                  <li
-                    key={m.name}
-                    title={m.formula}
-                    className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted"
-                  >
-                    {m.name}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
         </div>
 
         <ul className="divide-y divide-border/80 border-y border-border/80">

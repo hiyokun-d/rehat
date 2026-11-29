@@ -122,7 +122,7 @@ export const CONDITIONS: Record<CondCode, Omit<Cond, "code">> = {
   replay: {
     tone: "info",
     label: "Data rekaman",
-    hint: "Memutar rekaman untuk demo, bukan sensor sungguhan.",
+    hint: "Memutar rekaman, bukan sensor langsung.",
   },
   "packets-lost": {
     tone: "warning",

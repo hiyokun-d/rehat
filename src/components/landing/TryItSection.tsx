@@ -202,8 +202,7 @@ export function TryItSection() {
                 ))}
               </ol>
               <p className="mt-6 text-sm text-muted">
-                Data sensor tidak dikirim ke mana pun. Ini demo, bukan alat ukur
-                klinis.
+                Data sensor tidak dikirim ke mana pun.
               </p>
             </Reveal>
           </div>

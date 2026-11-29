@@ -395,9 +395,6 @@ export function Principles() {
               <h3 className="font-display text-xl font-semibold tracking-[-0.02em]">
                 Eskalasi bertingkat
               </h3>
-              <span className="text-sm text-muted">
-                Ambang waktu adalah contoh, bukan nilai klinis.
-              </span>
             </div>
             <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {ESCALATION.map((e, i) => {

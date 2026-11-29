@@ -22,7 +22,7 @@ const CHIPS = [
   {
     icon: SlidersHorizontal,
     title: "Batas dari terapis",
-    body: `${DEMO_ENVELOPE.maxAngleDeg}° · ${DEMO_ENVELOPE.maxVelDegPerS}°/s (contoh)`,
+    body: `${DEMO_ENVELOPE.maxAngleDeg}° · ${DEMO_ENVELOPE.maxVelDegPerS}°/s`,
     pos: "left-0 top-[18%]",
     delay: 1.1,
   },
@@ -136,10 +136,6 @@ export function Hero() {
           ))}
         </motion.div>
       </div>
-      <p className="mx-auto mt-8 max-w-md text-center text-xs text-muted">
-        Data sintetis, diproses kode pemantauan yang sama dengan aplikasi HP.
-        Semua angka adalah contoh, bukan nilai klinis.
-      </p>
     </section>
   );
 }

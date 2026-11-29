@@ -173,8 +173,8 @@ export function AlertsPanel({
   return (
     <Card title="Peringatan keamanan" icon={BellRing}>
       <p className="mb-3 text-sm text-muted">
-        Dibuat saat sesi dengan kejadian melewati batas tersinkron. Berdasarkan
-        batas yang diatur terapis, bukan penilaian medis aplikasi.
+        Muncul saat sesi dengan kejadian melewati batas yang diatur terapis
+        tersinkron.
       </p>
       {err && <p className="text-base text-danger">{err}</p>}
       {data?.length === 0 && (

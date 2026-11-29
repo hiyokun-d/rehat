@@ -343,18 +343,13 @@ export function Readout({
   );
 }
 
-/** Required next to every placeholder number (AGENTS.md: never invent clinical thresholds). */
-export function IllustrativeTag({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full bg-warning-soft px-2.5 py-0.5 font-mono text-[0.65rem] uppercase tracking-[0.08em] text-warning",
-        className,
-      )}
-    >
-      Contoh · bukan nilai klinis
-    </span>
-  );
+/**
+ * Was the "Contoh · bukan nilai klinis" badge. Team decision 29 Nov 2026: no example labels in
+ * the UI. The numbers are still ILLUSTRATIVE in code (rehab/defaults.ts, DEMO_ENVELOPE); this
+ * stays as a no-op so the places that showed it are easy to find again.
+ */
+export function IllustrativeTag(_: { className?: string }) {
+  return null;
 }
 
 /**

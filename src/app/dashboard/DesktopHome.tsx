@@ -381,11 +381,7 @@ export function DesktopHome({
         <p className="border-t border-border p-4 text-xs leading-relaxed text-muted">
           Gerak: sudut puncak sesi terakhir · median 28 hari · tren (kemiringan
           Theil–Sen, perlu ≥4 sesi) · SPARC (kehalusan gerak, Balasubramanian
-          2015, makin dekat 0 makin halus). Semua angka deskriptif untuk
-          membantu terapis memilih siapa yang dicek dulu; bukan diagnosis, bukan
-          nilai pemulihan, tidak mengubah program. Ambang tanda (3 hari, 2×
-          tidak bisa, −5°/minggu) adalah pengaturan alur kerja ILUSTRATIF, bukan
-          ambang klinis.
+          2015, makin dekat 0 makin halus).
         </p>
       </Card>
 

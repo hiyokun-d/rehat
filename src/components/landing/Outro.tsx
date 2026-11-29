@@ -10,7 +10,7 @@ import { useRef } from "react";
 // the calls to action, then the footer with the disclaimer and every reference the page uses.
 import { Glitch } from "@/components/fx/Glitch";
 import { BrandMark } from "@/components/ui/Screen";
-import { FOOTER_COPY, OUTRO, REFERENCES } from "@/lib/landing/content";
+import { FOOTER_COPY, OUTRO } from "@/lib/landing/content";
 import { DeviceCtas } from "./DeviceCtas";
 import { Reveal } from "./kit";
 
@@ -55,31 +55,6 @@ export function Outro() {
             <p className="font-medium text-text">{FOOTER_COPY.disclaimer}</p>
           </div>
         </div>
-        <details className="group mt-8 text-sm text-muted">
-          <summary className="cursor-pointer list-none font-medium text-text marker:hidden">
-            <span className="underline decoration-border underline-offset-4 group-open:decoration-primary">
-              Referensi ({REFERENCES.length})
-            </span>
-          </summary>
-          <ol className="mt-4 space-y-3">
-            {REFERENCES.map((r) => (
-              <li key={r.id}>
-                {r.cite}{" "}
-                {r.doi && (
-                  <a
-                    href={`https://doi.org/${r.doi}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-mono text-xs text-primary underline-offset-2 hover:underline"
-                  >
-                    doi:{r.doi}
-                  </a>
-                )}
-                <div className="text-xs">Dipakai untuk: {r.usedFor}</div>
-              </li>
-            ))}
-          </ol>
-        </details>
       </div>
     </footer>
   );

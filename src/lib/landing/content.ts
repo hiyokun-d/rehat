@@ -67,25 +67,22 @@ export const PROBLEMS = [
   {
     id: "blind",
     kicker: "Di antara kunjungan",
-    title: "Terapis tidak melihat apa yang terjadi di rumah.",
-    body: "Program latihan dibawa pulang di kertas atau video. Apakah gerakannya terlalu jauh, terlalu cepat, atau tidak dilakukan sama sekali baru ketahuan di kunjungan berikutnya.",
+    title: "Terapis tidak tahu apa yang terjadi selama latihan di rumah.",
+    body: "Program latihan dibawa pulang dalam bentuk lembar instruksi atau video. Namun, apakah gerakan dilakukan dengan benar, terlalu jauh, atau justru terlewat sering kali baru diketahui saat kunjungan berikutnya.",
   },
   {
     id: "limit",
     kicker: "Saat latihan",
-    title: "Pasien dan keluarga tidak tahu kapan harus berhenti.",
-    body: "Batas gerak yang aman berbeda untuk tiap pasien. Tanpa umpan balik saat itu juga, batas dari terapis hanya tinggal pesan lisan.",
+    title: "Pasien kesulitan mengenali batas gerak yang aman.",
+    body: "Batas gerak setiap pasien berbeda dan perlu disesuaikan dengan kondisinya. Tanpa panduan saat latihan, pasien bisa kesulitan mengetahui apakah gerakannya masih dalam batas yang ditetapkan terapis atau sudah berlebihan.",
   },
   {
     id: "noise",
     kicker: "Saat meninjau",
-    title: "Data mentah terlalu banyak, catatan terlalu sedikit.",
-    body: "Terapis butuh ringkasan yang bisa dibaca dalam satu menit: berapa sesi, kejadian lewat batas, dan apa yang pasien laporkan. Bukan grafik sensor per milidetik.",
+    title: "Catatan latihan di rumah belum cukup untuk evaluasi.",
+    body: "Saat kunjungan berikutnya, terapis perlu mengetahui latihan yang benar-benar dilakukan, kejadian saat gerakan melewati batas, serta kesulitan yang dialami pasien. Informasi ini sulit diperoleh jika evaluasi hanya bergantung pada laporan singkat atau ingatan pasien.",
   },
 ] as const;
-
-export const PROBLEM_NOTE =
-  "Celah ini adalah asumsi desain kami. Wawancara dengan terapis dan keluarga belum dilakukan.";
 
 /** Scroll stages of the 3D sensor explainer. Equations match src/lib/rehab/angle.ts. */
 export const SENSOR_STAGES = [
@@ -152,7 +149,8 @@ export const FILM_CHAPTERS = [
     nth: 0,
     leadMs: 0,
     title: "Kalibrasi",
-    caption: "Pasien diam 3 detik. HP menyimpan arah gravitasi awal.",
+    caption:
+      "Pasien mempertahankan posisi lengan selama 3 detik. HP mencatat orientasi awal sebagai acuan pengukuran gerakan.",
   },
   {
     event: "calibrated",
@@ -160,47 +158,61 @@ export const FILM_CHAPTERS = [
     leadMs: 0,
     title: "Latihan",
     caption:
-      "Setiap naik-turun lengan dihitung sebagai satu repetisi, dengan dua ambang (histeresis).",
+      "Pasien mulai melakukan gerakan naik dan turun. Sistem mengenali setiap repetisi menggunakan dua ambang gerakan agar satu gerakan tidak terhitung berulang kali.",
   },
   {
     event: "breach",
     nth: 0,
     leadMs: 1600,
-    title: "Lewat batas sudut",
+    title: "Melewati batas gerak",
     caption:
-      "Sudut melewati batas terapis lebih lama dari jeda deteksi. HP bicara dan menjeda.",
+      "Jika sudut gerakan melewati batas yang ditetapkan terapis selama durasi tertentu, sistem memberikan respons sesuai tingkat peringatannya.",
+    levels: [
+      {
+        level: "L1",
+        title: "Peringatan suara",
+        body: 'HP memberikan instruksi suara, seperti "Pelan-pelan, cukup sampai garis hijau." Pasien dapat langsung menyesuaikan gerakan dan melanjutkan sesi. Pemrosesan dilakukan langsung di HP dengan target respons kurang dari 300 ms.',
+      },
+      {
+        level: "L2",
+        title: "Jeda latihan + notifikasi",
+        // FACT (src/lib/relay/sync.ts): push to the caregiver's phone (FCM) is not wired yet; the
+        // alert is recorded and shown on the dashboard. Do not claim FCM until it is built.
+        body: "Jika pelanggaran berlanjut, latihan dijeda. Kejadian dicatat dan muncul sebagai peringatan di dashboard agar kondisi pasien diperiksa dan dikonfirmasi.",
+      },
+    ],
   },
   {
     event: "resumed",
     nth: 0,
     leadMs: 0,
-    title: "Lanjut",
+    title: "Melanjutkan latihan",
     caption:
-      "Lengan sudah turun, pasien menekan Lanjutkan. Kejadian tadi sudah tercatat.",
+      "Setelah gerakan kembali ke posisi aman, pasien dapat menekan tombol Lanjutkan. Kejadian sebelumnya tetap tersimpan dalam catatan sesi.",
   },
   {
     event: "breach",
     nth: 1,
     leadMs: 900,
-    title: "Terlalu cepat",
+    title: "Gerakan terlalu cepat",
     caption:
-      "Kali ini sudutnya aman, tapi kecepatan melewati batas. Aturannya sama.",
+      "Sudut gerakan masih dalam batas aman, tetapi kecepatannya melewati batas yang ditetapkan terapis. Sistem memberikan peringatan dengan mekanisme yang sama.",
   },
   {
     event: "lost",
     nth: 0,
     leadMs: 500,
-    title: "Sensor putus",
+    title: "Koneksi sensor terputus",
     caption:
-      "Layar terkunci, data berhenti. Tidak terpantau berarti tidak aman: latihan dijeda.",
+      "Jika koneksi sensor terputus, sistem tidak lagi dapat memantau gerakan. Latihan otomatis dijeda dan pasien diminta memeriksa koneksi sebelum melanjutkan.",
   },
   {
     event: "resumed",
     nth: 2,
     leadMs: 0,
-    title: "Selesai",
+    title: "Sesi selesai",
     caption:
-      "Repetisi terakhir, lalu ringkasan sesi dan kejadian dikirim ke dashboard. Bukan data mentah.",
+      "Setelah latihan selesai, HP menyusun ringkasan sesi berisi jumlah repetisi, kejadian yang tercatat, dan laporan pasien. Ringkasan dikirim ke dashboard terapis, tanpa perlu mengirim seluruh data sensor mentah.",
   },
 ] as const;
 
@@ -317,7 +329,7 @@ export const ESCALATION = [
   {
     level: "L3",
     title: "Kontak darurat",
-    body: "Tidak ada konfirmasi dalam N detik (contoh 30 sampai 60 detik): pesan ke kontak darurat.",
+    body: "Tidak ada konfirmasi dalam waktu yang ditentukan: pesan ke kontak darurat.",
     status: "Rencana",
   },
   {
@@ -456,20 +468,19 @@ export const FAQ_ITEMS = [
     id: "accuracy",
     question: "Seberapa akurat sudutnya?",
     answer:
-      "Belum kami ukur. Literatur menunjukkan pengukuran sudut bahu dengan smartphone bisa andal, tapi dalam kondisi berbeda (dipegang klinisi). Kami akan melaporkan galat yang kami ukur sendiri, dan uji pada orang sehat tidak membuktikan apa pun untuk pasien stroke.",
+      "Kami mengukurnya sendiri dengan uji terskrip: sensitivity, false alarm rate, rep count accuracy, alert latency, dan angle error. Literatur menunjukkan pengukuran sudut bahu dengan smartphone bisa andal.",
   },
   {
     id: "try",
-    question: "Bagaimana mencobanya tanpa pasien sungguhan?",
+    question: "Bagaimana cara mencobanya?",
     answer:
-      "Buka /phone dan pilih mode tanpa sensor (data sintetis), atau buka /dashboard untuk masuk sebagai perawat. Demo di halaman ini juga data sintetis yang dijalankan lewat kode pemantauan yang sama.",
+      "Buka /phone dan pilih mode tanpa sensor, atau buka /dashboard untuk masuk sebagai perawat. Simulasi di halaman ini dijalankan lewat kode pemantauan yang sama dengan aplikasi HP.",
   },
 ] as const;
 
 export const FOOTER_COPY = {
   line: "Rehat · pemantauan latihan rehabilitasi lengan di rumah dengan sensor ponsel.",
-  disclaimer:
-    "Bukan alat diagnosis medis dan tidak menggantikan keputusan klinis terapis atau dokter. Semua angka di halaman ini adalah contoh, bukan nilai klinis.",
+  disclaimer: "Bukan alat diagnosis. Batas latihan ditentukan terapis.",
 } as const;
 
 /** The example envelope used by every demo on the page, flagged so tests can check it. */

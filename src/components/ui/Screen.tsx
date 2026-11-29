@@ -22,6 +22,7 @@ import { Glitch } from "@/components/fx/Glitch";
 import { cine, SHADOW_REST } from "@/components/fx/springs";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/cn";
+import { TransitionLink } from "../fx/TransitionLink";
 import {
   type IslandEvent,
   type IslandPlacement,
@@ -840,8 +841,7 @@ export function Screen({
         ))}
       </div>
       <p className="text-[10px] leading-snug text-white/40">
-        Warna dan cincin = sudut dibanding batas dari terapis. Bukan penilaian
-        medis.
+        Warna dan cincin = sudut dibanding batas dari terapis.
       </p>
     </div>
   );
@@ -980,7 +980,12 @@ export function Screen({
                       )}
                       aria-hidden={island}
                     >
-                      <div className="flex min-w-0 items-center gap-3">
+                      {/* Logo + name always lead home to the landing page. */}
+                      <TransitionLink
+                        href="/"
+                        label="Rehat"
+                        className="flex min-w-0 items-center gap-3 rounded-2xl"
+                      >
                         <BrandMark
                           size={40}
                           state={markState}
@@ -998,7 +1003,7 @@ export function Screen({
                             </p>
                           )}
                         </div>
-                      </div>
+                      </TransitionLink>
                       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                         {hasActs && (
                           <button

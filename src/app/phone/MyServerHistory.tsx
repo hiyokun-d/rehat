@@ -190,8 +190,7 @@ export function MyServerHistory() {
         </div>
       )}
       <p className="mt-3 text-sm text-muted">
-        "Lewat batas" mengikuti batas yang diatur terapis Anda. Ini catatan,
-        bukan penilaian kesembuhan.
+        "Lewat batas" mengikuti batas yang diatur terapis Anda.
       </p>
     </Card>
   );

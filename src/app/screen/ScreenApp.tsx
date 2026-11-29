@@ -299,7 +299,7 @@ export function ScreenApp() {
                 label="Grafik sudut 10 detik terakhir"
               />
               <p className="mt-2 text-sm text-muted">
-                Garis putus-putus merah = sudut maksimum yang diatur (contoh).
+                Garis putus-putus merah = sudut maksimum yang diatur terapis.
               </p>
             </Card>
             <Card title="Kejadian melewati batas">

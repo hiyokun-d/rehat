@@ -130,9 +130,9 @@ export function Playground() {
         </div>
         <Reveal delay={0.1}>
           <p className="text-lg leading-relaxed text-muted">
-            Geser batas di bawah. Rekaman gerak contoh yang sama diperiksa ulang
-            oleh kode pemeriksa batas yang dipakai HP. Aplikasi tidak pernah
-            memilih angka ini sendiri.
+            Geser batas di bawah. Rekaman gerak yang sama diperiksa ulang oleh
+            kode pemeriksa batas yang dipakai HP. Aplikasi tidak pernah memilih
+            angka ini sendiri.
           </p>
         </Reveal>
       </div>
@@ -174,7 +174,7 @@ export function Playground() {
             viewBox={`0 0 ${W} ${HA + HV + 34}`}
             className="mt-6 w-full"
             role="img"
-            aria-label={`Grafik sudut dan kecepatan satu sesi contoh dengan ${run.summary.breaches} kejadian lewat batas`}
+            aria-label={`Grafik sudut dan kecepatan satu sesi dengan ${run.summary.breaches} kejadian lewat batas`}
           >
             <path d={pausedD} className="fill-warning/10" />
             {[0, 45, 90, 135].map((v) => (
