@@ -14,9 +14,9 @@ export function Faq() {
       <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div className="lg:sticky lg:top-28 lg:h-fit">
           <Reveal>
-            <Eyebrow>FAQ</Eyebrow>
+            <Eyebrow>Pertanyaan</Eyebrow>
           </Reveal>
-          <Heading className="mt-3">Yang sering ditanyakan.</Heading>
+          <Heading className="mt-3">FAQ</Heading>
         </div>
 
         <ul className="divide-y divide-border/80 border-y border-border/80">

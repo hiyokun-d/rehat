@@ -385,6 +385,7 @@ export function Screen({
   title,
   subtitle,
   right,
+  dock,
   narrow,
   wide,
   standalone,
@@ -396,6 +397,8 @@ export function Screen({
   islandAt?: IslandPlacement;
   /** The page keeps working without server/laptop (phone): connection problems shown calmly. */
   standalone?: boolean;
+  /** Status pills moved out of the header into a bottom-right dock (phone). */
+  dock?: React.ReactNode;
   /** Full-width for dense desktop tables (nurse dashboard on a laptop). */
   wide?: boolean;
   title: string;
@@ -992,7 +995,7 @@ export function Screen({
                           beatKey={beatKey}
                         />
                         <div className="min-w-0">
-                          <h1 className="text-2xl leading-tight font-bold tracking-tight">
+                          <h1 className="max-w-[42vw] truncate text-lg leading-tight font-bold tracking-tight sm:max-w-none sm:text-2xl">
                             <Glitch hover trigger={title}>
                               {title}
                             </Glitch>
@@ -1004,7 +1007,7 @@ export function Screen({
                           )}
                         </div>
                       </TransitionLink>
-                      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
                         {hasActs && (
                           <button
                             type="button"
@@ -1022,7 +1025,7 @@ export function Screen({
                             ))}
                           </button>
                         )}
-                        <StatusChip all={all} worst={worstStatus} />
+                        {!dock && <StatusChip all={all} worst={worstStatus} />}
                         <ThemeToggle />
                         {right}
                       </div>
@@ -1092,6 +1095,18 @@ export function Screen({
               >
                 {children}
               </motion.div>
+              {dock && (
+                <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-end px-3">
+                  <div className="pointer-events-auto max-w-[calc(100vw-1.5rem)]">
+                    <StatusChip
+                      all={all}
+                      worst={worstStatus}
+                      dock
+                      extra={dock}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </PlaceCtx.Provider>
         </IslandCtx.Provider>
@@ -1101,7 +1116,17 @@ export function Screen({
 }
 
 /** In the full header: one chip with the overall state; hover/focus lists every line. */
-function StatusChip({ all, worst }: { all: StatusItem[]; worst: StatusItem }) {
+function StatusChip({
+  all,
+  worst,
+  dock = false,
+  extra,
+}: {
+  all: StatusItem[];
+  worst: StatusItem;
+  dock?: boolean;
+  extra?: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const items = all.length
     ? all
@@ -1118,12 +1143,21 @@ function StatusChip({ all, worst }: { all: StatusItem[]; worst: StatusItem }) {
         onClick={() => setOpen((v) => !v)}
         onBlur={() => setOpen(false)}
         className={cn(
-          "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold",
-          worst.level === "ok"
-            ? "bg-success-soft text-success"
-            : worst.level === "warn"
-              ? "bg-warning-soft text-warning"
-              : "bg-danger-soft text-danger",
+          "inline-flex max-w-48 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+          dock
+            ? cn(
+                "bg-[#0b1412]/95 ring-1",
+                worst.level === "ok"
+                  ? "text-success ring-success/40"
+                  : worst.level === "warn"
+                    ? "text-warning ring-warning/50"
+                    : "text-danger ring-danger/50",
+              )
+            : worst.level === "ok"
+              ? "bg-success-soft text-success"
+              : worst.level === "warn"
+                ? "bg-warning-soft text-warning"
+                : "bg-danger-soft text-danger",
         )}
         aria-expanded={open}
       >
@@ -1132,7 +1166,9 @@ function StatusChip({ all, worst }: { all: StatusItem[]; worst: StatusItem }) {
           style={{ background: STATUS_RING[worst.level] }}
           aria-hidden
         />
-        <span className="hidden md:inline">{worst.label}</span>
+        <span className={cn("truncate", !dock && "hidden lg:inline")}>
+          {worst.label.split(" · ")[0]}
+        </span>
       </button>
       <AnimatePresence>
         {open && (
@@ -1141,7 +1177,10 @@ function StatusChip({ all, worst }: { all: StatusItem[]; worst: StatusItem }) {
             animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: -6, scale: 0.95, filter: "blur(6px)" }}
             transition={{ duration: 0.2 }}
-            className="absolute top-full right-0 z-10 mt-2 w-60 space-y-1.5 rounded-2xl border border-border/60 bg-surface p-3 shadow-xl"
+            className={cn(
+              "absolute right-0 z-10 w-60 space-y-1.5 rounded-2xl border border-border/60 bg-surface p-3 text-text shadow-xl",
+              dock ? "bottom-full mb-2" : "top-full mt-2",
+            )}
           >
             {items.map((i) => (
               <li key={i.label} className="flex items-center gap-2 text-sm">
@@ -1153,6 +1192,11 @@ function StatusChip({ all, worst }: { all: StatusItem[]; worst: StatusItem }) {
                 {i.label}
               </li>
             ))}
+            {extra && (
+              <li className="mt-2 border-t border-border/60 pt-2">
+                <div className="flex flex-wrap gap-2">{extra}</div>
+              </li>
+            )}
           </motion.ul>
         )}
       </AnimatePresence>

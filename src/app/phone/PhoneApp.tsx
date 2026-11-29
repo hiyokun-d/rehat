@@ -489,7 +489,13 @@ export function PhoneApp() {
         subtitle="Latihan dengan HP sebagai sensor"
         narrow
         standalone
-        right={paired ? <RelayPill state={relay.state} /> : undefined}
+        right={undefined}
+        dock={
+          <>
+            <SensorPill status={s.sensor} dock />
+            {paired && <RelayPill state={relay.state} dock />}
+          </>
+        }
       >
         <LinkSignIn signedIn={signedIn} />
         <NurseMessageCard
@@ -545,26 +551,27 @@ export function PhoneApp() {
               )}
               {(backend.auth.status === "out" ||
                 (signedIn && patientLive.isPatient === false)) && (
-                <button
-                  type="button"
-                  onClick={() => setTab("account")}
-                  className="flex w-full items-center gap-3 rounded-(--radius-card) bg-primary-soft p-4 text-left"
+                <Disclosure
+                  title="Belum masuk"
+                  icon={LogIn}
+                  defaultOpen={
+                    backend.auth.status === "out" ||
+                    (signedIn && patientLive.isPatient === false)
+                  }
                 >
-                  <LogIn
-                    size={24}
-                    className="shrink-0 text-primary"
-                    aria-hidden
-                  />
-                  <span className="flex-1">
-                    <span className="block text-lg font-semibold">
-                      Belum masuk
-                    </span>
-                    <span className="block text-sm text-muted">
-                      Pindai QR dari perawat agar latihan terkirim. Ketuk di
-                      sini.
-                    </span>
-                  </span>
-                </button>
+                  <p className="text-sm text-muted">
+                    Pindai QR dari perawat atau ketik kodenya agar latihan
+                    terkirim.
+                  </p>
+                  <CodeSignIn signedIn={signedIn} />
+                  <button
+                    type="button"
+                    onClick={() => setTab("account")}
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-(--radius-control) bg-surface-2 px-4 font-medium text-text transition-colors hover:bg-border/60"
+                  >
+                    Buka halaman akun
+                  </button>
+                </Disclosure>
               )}
               <PlacementPicker value={placement} onChange={changePlacement} />
 
@@ -664,7 +671,7 @@ export function PhoneApp() {
               )}
 
               <Disclosure
-                title="Layar lokal tanpa internet (kode ruang)"
+                title="Layar lokal tanpa internet"
                 icon={MonitorSmartphone}
                 defaultOpen={fromQr || paired}
               >
@@ -784,13 +791,15 @@ export function PhoneApp() {
       narrow
       standalone
       right={
+        <EmergencyCall
+          variant="icon"
+          extra={patientLive.isPatient ? <HelpButton /> : undefined}
+        />
+      }
+      dock={
         <>
-          <SensorPill status={s.sensor} />
-          {paired && <RelayPill state={relay.state} />}
-          <EmergencyCall
-            variant="icon"
-            extra={patientLive.isPatient ? <HelpButton /> : undefined}
-          />
+          <SensorPill status={s.sensor} dock />
+          {paired && <RelayPill state={relay.state} dock />}
         </>
       }
     >
@@ -1043,14 +1052,10 @@ export function PhoneApp() {
         </Card>
       ) : (
         phase !== "calibrating" && (
-          <Disclosure
-            title={
-              signedIn
-                ? "Atur latihan & batas (mode lokal, tidak dikirim)"
-                : "Atur latihan & batas"
-            }
-            icon={ShieldAlert}
-          >
+          <Disclosure title="Atur latihan & batas" icon={ShieldAlert}>
+            {signedIn && (
+              <p className="text-sm text-muted">Mode lokal, tidak dikirim.</p>
+            )}
             <EnvelopeCard config={s.config} onChange={changeConfig} />
           </Disclosure>
         )

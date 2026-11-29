@@ -19,6 +19,7 @@ import { Fan } from "@/components/fx/Fan";
 import { Button, useAction } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useIsland } from "@/components/ui/Screen";
+import { Sheet } from "@/components/ui/Sheet";
 import { api, fmtAgo, type OverviewRow } from "./_lib/api";
 import { StatTile } from "./HomeParts";
 import { MessagePanel } from "./MessagePanel";
@@ -26,49 +27,137 @@ import { Days7, FlagList, Num, TrendArrow } from "./OverviewParts";
 import type { Tab } from "./PatientView";
 import { WatchButton } from "./watch/WatchLayer";
 
-export function Summary({ rows }: { rows: OverviewRow[] }) {
-  const help = rows.filter((r) => r.openHelp.length).length;
-  const alerts = rows.reduce((a, r) => a + r.pendingAlerts, 0);
-  const quiet = rows.filter(
-    (r) => r.daysSinceLast === null || r.daysSinceLast >= 3,
-  ).length;
-  const today = rows.filter((r) => r.days7[0] > 0).length;
+type SummaryKey = "help" | "alerts" | "quiet" | "today";
+
+const SUMMARY_TITLE: Record<SummaryKey, string> = {
+  help: "Meminta bantuan",
+  alerts: "Peringatan batas belum dicek",
+  quiet: "3+ hari tanpa latihan",
+  today: "Latihan hari ini",
+};
+
+function summaryDetail(key: SummaryKey, r: OverviewRow): string {
+  if (key === "help")
+    return `${r.openHelp.length} permintaan bantuan belum ditangani`;
+  if (key === "alerts")
+    return `${r.pendingAlerts} peringatan batas belum dicek`;
+  if (key === "quiet")
+    return r.daysSinceLast === null
+      ? "Belum pernah latihan"
+      : `${r.daysSinceLast} hari tanpa latihan`;
+  return `${r.days7[0]} sesi dalam 24 jam terakhir`;
+}
+
+export function Summary({
+  rows,
+  onOpen,
+}: {
+  rows: OverviewRow[];
+  onOpen: (id: string, tab?: Tab) => void;
+}) {
+  const [active, setActive] = useState<SummaryKey | null>(null);
+  const groups: Record<SummaryKey, OverviewRow[]> = {
+    help: rows.filter((r) => r.openHelp.length),
+    alerts: rows.filter((r) => r.pendingAlerts > 0),
+    quiet: rows.filter((r) => r.daysSinceLast === null || r.daysSinceLast >= 3),
+    today: rows.filter((r) => r.days7[0] > 0),
+  };
+  const picked = active ? groups[active] : [];
+  const openTile = (key: SummaryKey) => setActive(key);
+  const pick = (id: string) => {
+    setActive(null);
+    onOpen(id);
+  };
   return (
-    <Fan className="grid grid-cols-2 gap-3 lg:grid-cols-4" axis="x">
-      <StatTile
-        key="help"
-        icon={HandHelping}
-        value={help}
-        label="Minta bantuan"
-        sub={help ? "Buka pasiennya sekarang" : "Tidak ada yang menunggu"}
-        tone={help ? "danger" : undefined}
-        pulse={help > 0}
-      />
-      <StatTile
-        key="alerts"
-        icon={ShieldAlert}
-        value={alerts}
-        label="Peringatan batas"
-        sub="belum dicek, batas dari terapis"
-        tone={alerts ? "danger" : undefined}
-      />
-      <StatTile
-        key="quiet"
-        icon={CalendarX}
-        value={quiet}
-        label="3+ hari tanpa latihan"
-        sub="hubungi untuk menanyakan kabar"
-        tone={quiet ? "warning" : undefined}
-      />
-      <StatTile
-        key="today"
-        icon={Activity}
-        value={`${today}/${rows.length}`}
-        label="Latihan hari ini"
-        sub="pasien yang sudah latihan"
-        tone={rows.length && today === rows.length ? "success" : undefined}
-      />
-    </Fan>
+    <>
+      <Fan className="grid grid-cols-2 gap-3 lg:grid-cols-4" axis="x">
+        <StatTile
+          key="help"
+          icon={HandHelping}
+          value={groups.help.length}
+          label="Minta bantuan"
+          sub={
+            groups.help.length
+              ? "Buka pasiennya sekarang"
+              : "Tidak ada yang menunggu"
+          }
+          tone={groups.help.length ? "danger" : undefined}
+          pulse={groups.help.length > 0}
+          onClick={() => openTile("help")}
+        />
+        <StatTile
+          key="alerts"
+          icon={ShieldAlert}
+          value={groups.alerts.reduce((a, r) => a + r.pendingAlerts, 0)}
+          label="Peringatan batas"
+          sub="belum dicek, batas dari terapis"
+          tone={groups.alerts.length ? "danger" : undefined}
+          onClick={() => openTile("alerts")}
+        />
+        <StatTile
+          key="quiet"
+          icon={CalendarX}
+          value={groups.quiet.length}
+          label="3+ hari tanpa latihan"
+          sub="hubungi untuk menanyakan kabar"
+          tone={groups.quiet.length ? "warning" : undefined}
+          onClick={() => openTile("quiet")}
+        />
+        <StatTile
+          key="today"
+          icon={Activity}
+          value={`${groups.today.length}/${rows.length}`}
+          label="Latihan hari ini"
+          sub="pasien yang sudah latihan"
+          tone={
+            rows.length && groups.today.length === rows.length
+              ? "success"
+              : undefined
+          }
+          onClick={() => openTile("today")}
+        />
+      </Fan>
+
+      <Sheet
+        open={active !== null}
+        onClose={() => setActive(null)}
+        label="Daftar pasien menurut kategori"
+        title={active ? SUMMARY_TITLE[active] : ""}
+        className="max-w-md"
+      >
+        {picked.length === 0 ? (
+          <p className="px-3 py-4 text-base text-muted">
+            Tidak ada pasien dalam kategori ini.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {picked.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  onClick={() => pick(r.id)}
+                  className="flex w-full items-center justify-between gap-3 rounded-(--radius-control) p-3 text-left hover:bg-surface-2"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">
+                      {r.displayName}
+                    </span>
+                    <span className="block text-sm text-muted">
+                      {active ? summaryDetail(active, r) : ""}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    size={18}
+                    className="shrink-0 text-muted"
+                    aria-hidden
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Sheet>
+    </>
   );
 }
 
@@ -152,7 +241,7 @@ function PatientCard({
   return (
     <Card
       tone={urgent ? "danger" : undefined}
-      className="transition-shadow hover:shadow-lg"
+      className="flex h-full flex-col transition-shadow hover:shadow-lg"
     >
       <button
         type="button"

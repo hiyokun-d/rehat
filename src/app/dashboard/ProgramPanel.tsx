@@ -20,6 +20,7 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
     maxAngleDeg: e?.maxAngleDeg ?? EXAMPLE_ENVELOPE.maxAngleDeg,
     maxVelDegPerS: e?.maxVelDegPerS ?? EXAMPLE_ENVELOPE.maxVelDegPerS,
     debounceMs: e?.debounceMs ?? EXAMPLE_ENVELOPE.debounceMs,
+    pauseSeconds: e?.pauseSeconds ?? EXAMPLE_ENVELOPE.pauseSeconds ?? 10,
     onBreach: e?.onBreach ?? ("CUE_AND_PAUSE" as const),
     notifyCaregiver: e?.notifyCaregiver ?? true,
   });
@@ -30,6 +31,7 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
     e.maxAngleDeg !== v.maxAngleDeg ||
     e.maxVelDegPerS !== v.maxVelDegPerS ||
     e.debounceMs !== v.debounceMs ||
+    e.pauseSeconds !== v.pauseSeconds ||
     e.onBreach !== v.onBreach ||
     e.notifyCaregiver !== v.notifyCaregiver;
 
@@ -85,6 +87,17 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
             onChange={(x) => setV({ ...v, debounceMs: x })}
             example={!e}
           />
+          {v.onBreach === "CUE_AND_PAUSE" && (
+            <Slider
+              label="Lama latihan dijeda"
+              unit="detik"
+              min={1}
+              max={120}
+              value={v.pauseSeconds}
+              onChange={(x) => setV({ ...v, pauseSeconds: x })}
+              example={!e}
+            />
+          )}
         </div>
         <div className="space-y-4">
           <div>
@@ -135,22 +148,26 @@ export function ProgramPanel({
   onEnvelopeSaved,
 }: {
   detail: PatientDetail;
-  reload: () => void;
+  reload: () => Promise<void>;
   onEnvelopeSaved: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(
     detail.program?.exercises[0]?.id ?? null,
   );
-  const run = async (f: () => Promise<unknown>) => {
+  const run = async <T,>(f: () => Promise<T>): Promise<T | null> => {
     setBusy(true);
     setErr(null);
+    setNotice(null);
     try {
-      await f();
-      reload();
+      const result = await f();
+      await reload();
+      return result;
     } catch (x) {
       setErr((x as DashError).message);
+      return null;
     } finally {
       setBusy(false);
     }
@@ -183,7 +200,14 @@ export function ProgramPanel({
 
   return (
     <div className="space-y-4">
-      {err && <p className="text-base text-danger">{err}</p>}
+      {err && (
+        <p role="alert" className="text-base text-danger">
+          {err}
+        </p>
+      )}
+      {notice && (
+        <output className="block text-base text-success">{notice}</output>
+      )}
       {program.exercises.map((pe) => (
         <Card
           key={pe.id}
@@ -243,9 +267,18 @@ export function ProgramPanel({
                 icon={Plus}
                 disabled={busy}
                 onClick={() =>
-                  run(() =>
-                    api.addExercise(program.id, c.id, program.exercises.length),
-                  )
+                  run(async () => {
+                    const created = await api.addExercise(
+                      program.id,
+                      c.id,
+                      program.exercises.length,
+                    );
+                    setOpen(created.id);
+                    setNotice(
+                      "Latihan ditambahkan. Tetapkan batasnya sebelum pasien menyimpan sesi.",
+                    );
+                    return created;
+                  })
                 }
               >
                 {c.name}

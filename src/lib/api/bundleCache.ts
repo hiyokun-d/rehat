@@ -64,6 +64,7 @@ export function envelopeFor(
       maxAngleDeg: e.maxAngleDeg,
       maxVelDegPerS: e.maxVelDegPerS,
       debounceMs: e.debounceMs,
+      pauseSeconds: e.pauseSeconds ?? undefined,
     },
     onBreach: e.onBreach ?? "CUE_ONLY",
     notifyCaregiver: e.notifyCaregiver ?? false,
@@ -73,7 +74,8 @@ export function envelopeFor(
 const sameEnvelope = (a: SafetyEnvelope, b: SafetyEnvelope) =>
   a.maxAngleDeg === b.maxAngleDeg &&
   a.maxVelDegPerS === b.maxVelDegPerS &&
-  a.debounceMs === b.debounceMs;
+  a.debounceMs === b.debounceMs &&
+  (a.pauseSeconds ?? 0) === (b.pauseSeconds ?? 0);
 
 // Also compares the breach behavior: a therapist can change onBreach without changing a number.
 const sameApplied = (config: SessionConfig, v: VersionedEnvelope) =>

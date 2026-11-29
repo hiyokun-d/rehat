@@ -32,6 +32,7 @@ export function StatTile({
   sub,
   tone,
   pulse,
+  onClick,
 }: {
   icon: LucideIcon;
   value: number | string;
@@ -39,14 +40,15 @@ export function StatTile({
   sub?: string;
   tone?: TileTone;
   pulse?: boolean;
+  onClick?: () => void;
 }) {
-  return (
-    <motion.div
-      className={cn(
-        "relative h-full overflow-hidden rounded-(--radius-card) p-4 transition-colors duration-500",
-        tileTone[tone ?? "none"],
-      )}
-    >
+  const cls = cn(
+    "relative h-full w-full overflow-hidden rounded-(--radius-card) p-4 text-left transition-colors duration-500",
+    tileTone[tone ?? "none"],
+    onClick && "cursor-pointer hover:brightness-[1.05]",
+  );
+  const body = (
+    <>
       {pulse && (
         <motion.span
           aria-hidden
@@ -100,7 +102,18 @@ export function StatTile({
           {sub}
         </div>
       )}
-    </motion.div>
+    </>
+  );
+  if (!onClick) return <motion.div className={cls}>{body}</motion.div>;
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      aria-label={`${label}: ${String(value)}. Lihat daftar pasien`}
+      className={cls}
+    >
+      {body}
+    </motion.button>
   );
 }
 

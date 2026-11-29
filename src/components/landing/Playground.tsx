@@ -124,15 +124,15 @@ export function Playground() {
           <Reveal>
             <Eyebrow>Coba jadi terapis</Eyebrow>
           </Reveal>
-          <Heading className="mt-3">
-            Gerakannya sama. Batasnya Anda yang tentukan.
-          </Heading>
+          <Heading className="mt-3">Atur Batasnya, Lihat Responsnya</Heading>
         </div>
         <Reveal delay={0.1}>
           <p className="text-lg leading-relaxed text-muted">
-            Geser batas di bawah. Rekaman gerak yang sama diperiksa ulang oleh
-            kode pemeriksa batas yang dipakai HP. Aplikasi tidak pernah memilih
-            angka ini sendiri.
+            Gerakan yang sama bisa menghasilkan respons berbeda, tergantung
+            batas yang ditetapkan terapis. Coba ubah batas sudut, kecepatan, dan
+            jeda deteksi. Rehat akan memeriksa ulang rekaman gerakan yang sama
+            menggunakan aturan pemeriksaan di HP. Angka sepenuhnya ditentukan
+            oleh Anda, bukan oleh aplikasi.
           </p>
         </Reveal>
       </div>

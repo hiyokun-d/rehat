@@ -59,6 +59,7 @@ export const putEnvelopeSchema = z.strictObject({
   maxAngleDeg: z.number().positive().finite().max(360),
   maxVelDegPerS: z.number().positive().finite().max(10_000),
   debounceMs: z.int().min(0).max(600_000),
+  pauseSeconds: z.int().min(1).max(600).optional(),
   onBreach: z.enum(BreachAction),
   notifyCaregiver: z.boolean(),
 });
@@ -371,6 +372,7 @@ export async function putEnvelope(
         maxAngleDeg: input.maxAngleDeg,
         maxVelDegPerS: input.maxVelDegPerS,
         debounceMs: input.debounceMs,
+        pauseSeconds: input.pauseSeconds ?? 10,
         onBreach: input.onBreach,
         notifyCaregiver: input.notifyCaregiver,
         planExerciseId: owned.id,

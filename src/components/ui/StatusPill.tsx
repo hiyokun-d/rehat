@@ -24,16 +24,26 @@ const tones: Record<string, { cls: string; icon: LucideIcon; spin?: boolean }> =
     idle: { cls: "bg-surface-2 text-muted", icon: Circle },
   };
 
+const dockTones: Record<StatusTone, string> = {
+  ok: "bg-[#0b1412]/95 text-success ring-1 ring-success/40",
+  busy: "bg-[#0b1412]/95 text-primary ring-1 ring-primary/40",
+  warn: "bg-[#0b1412]/95 text-warning ring-1 ring-warning/50",
+  danger: "bg-[#0b1412]/95 text-danger ring-1 ring-danger/50",
+  idle: "bg-[#0b1412]/95 text-muted ring-1 ring-border",
+};
+
 export type StatusTone = "ok" | "busy" | "warn" | "danger" | "idle";
 
 export function StatusPill({
   tone,
   label,
   icon,
+  dock = false,
 }: {
   tone: StatusTone;
   label: string;
   icon?: LucideIcon;
+  dock?: boolean;
 }) {
   const t = tones[tone];
   const Icon = icon ?? t.icon;
@@ -42,17 +52,19 @@ export function StatusPill({
       key={`${tone}-${label}`}
       initial={{ opacity: 0.4 }}
       animate={{ opacity: 1 }}
+      title={label}
+      aria-label={label}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-base font-medium",
-        t.cls,
+        "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium",
+        dock ? dockTones[tone] : t.cls,
       )}
     >
       <Icon
-        size={16}
+        size={14}
         aria-hidden
         className={t.spin && !icon ? "animate-spin" : undefined}
       />
-      {label}
+      <span className={cn(!dock && "hidden sm:inline")}>{label}</span>
     </motion.span>
   );
 }

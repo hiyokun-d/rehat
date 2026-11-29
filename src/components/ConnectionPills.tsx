@@ -13,12 +13,19 @@ const relayPill: Record<RelayState, [StatusTone, string]> = {
   error: ["danger", "Gagal terhubung"],
 };
 
-export function RelayPill({ state }: { state: RelayState }) {
+export function RelayPill({
+  state,
+  dock = false,
+}: {
+  state: RelayState;
+  dock?: boolean;
+}) {
   const [tone, label] = relayPill[state];
   return (
     <StatusPill
       tone={tone}
       label={label}
+      dock={dock}
       icon={
         state === "open"
           ? Wifi
@@ -32,18 +39,41 @@ export function RelayPill({ state }: { state: RelayState }) {
 
 export function SensorPill({
   status,
+  dock = false,
 }: {
   status: SensorStatus | "off" | "stale";
+  dock?: boolean;
 }) {
   if (status === "ok")
-    return <StatusPill tone="ok" label="Sensor aktif" icon={Smartphone} />;
+    return (
+      <StatusPill
+        tone="ok"
+        label="Sensor aktif"
+        icon={Smartphone}
+        dock={dock}
+      />
+    );
   if (status === "lost")
-    return <StatusPill tone="danger" label="Sensor terputus" icon={Unplug} />;
+    return (
+      <StatusPill
+        tone="danger"
+        label="Sensor terputus"
+        icon={Unplug}
+        dock={dock}
+      />
+    );
   if (status === "stale")
     return (
-      <StatusPill tone="danger" label="Data dari HP terhenti" icon={Unplug} />
+      <StatusPill
+        tone="danger"
+        label="Data dari HP terhenti"
+        icon={Unplug}
+        dock={dock}
+      />
     );
-  return <StatusPill tone="idle" label="Sensor mati" icon={Smartphone} />;
+  return (
+    <StatusPill tone="idle" label="Sensor mati" icon={Smartphone} dock={dock} />
+  );
 }
 
 const phasePill: Record<Phase, [StatusTone, string]> = {

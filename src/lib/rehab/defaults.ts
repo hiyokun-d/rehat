@@ -27,6 +27,7 @@ export const EXAMPLE_ENVELOPE: SafetyEnvelope = {
   maxAngleDeg: 90,
   maxVelDegPerS: 120,
   debounceMs: 300,
+  pauseSeconds: 10,
 };
 
 export const EXAMPLE_REPS: RepConfig = { upDeg: 30, downDeg: 10 };
