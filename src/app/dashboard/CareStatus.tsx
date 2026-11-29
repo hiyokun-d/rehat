@@ -23,6 +23,7 @@ import { AppWindow } from "@/components/fx/AppWindow";
 import { cine, morph } from "@/components/fx/springs";
 import { Button, useAction } from "@/components/ui/Button";
 import { useIsland } from "@/components/ui/Screen";
+import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 import type { LivePeer } from "@/lib/live/protocol";
 import {
@@ -77,11 +78,18 @@ export function DischargePanel({
   name,
   info,
   onDone,
+  as = "button",
 }: {
   patientId: string;
   name: string;
   info: CareStatusInfo | null;
   onDone: () => void;
+  /**
+   * "button": the "Keluarkan dari program" button for the patient window's top bar (opens a
+   * sheet); nothing when already archived. "banner": the "Diarsip" strip with "Aktifkan lagi";
+   * nothing while active.
+   */
+  as?: "button" | "banner";
 }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<Out | null>(null);
@@ -124,6 +132,8 @@ export function DischargePanel({
     }
   };
 
+  if (as === "banner" && !archived) return null;
+  if (as === "button" && archived) return null;
   if (archived && info) {
     const m = CARE[info.careStatus as Out];
     return (
@@ -156,115 +166,107 @@ export function DischargePanel({
   }
 
   return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-text"
+    <>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={Archive}
+        onClick={() => setOpen(true)}
+        aria-label="Keluarkan dari program"
+        title="Keluarkan dari program"
       >
-        <Archive size={16} aria-hidden /> Keluarkan dari program
-        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={morph}>
-          <ChevronDown size={14} aria-hidden />
-        </motion.span>
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0, filter: "blur(6px)" }}
-            animate={{ height: "auto", opacity: 1, filter: "blur(0px)" }}
-            exit={{ height: 0, opacity: 0, filter: "blur(6px)" }}
-            transition={{ duration: 0.35, ease: cine }}
-            className="overflow-hidden"
-          >
-            <div className="mt-2 space-y-3 rounded-2xl border border-border/60 bg-surface p-4">
-              <p className="text-sm text-muted">
-                Pasien pindah ke Arsip. Riwayat latihan dan catatan tetap
-                tersimpan, dan bisa diaktifkan lagi.
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {ORDER.map((k) => {
-                  const m = CARE[k];
-                  const on = pick === k;
-                  return (
-                    <motion.button
-                      key={k}
-                      type="button"
-                      onClick={() => setPick(k)}
-                      whileTap={{ scale: 0.97 }}
-                      aria-pressed={on}
-                      className={cn(
-                        "flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition-colors",
-                        on
-                          ? "border-primary bg-primary/5"
-                          : "border-border/60 hover:border-primary/40",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "flex size-9 shrink-0 items-center justify-center rounded-xl",
-                          m.cls,
-                        )}
-                      >
-                        <m.icon size={18} aria-hidden />
-                      </span>
-                      <span>
-                        <span className="block font-semibold">{m.label}</span>
-                        <span className="block text-sm text-muted">
-                          {m.desc}
-                        </span>
-                      </span>
-                    </motion.button>
-                  );
-                })}
-              </div>
-              <AnimatePresence initial={false}>
-                {pick && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    className="space-y-3"
+        <span className="hidden lg:inline">Keluarkan</span>
+      </Button>
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        label="Keluarkan dari program"
+        title={`Keluarkan ${name} dari program`}
+      >
+        <div className="space-y-3 px-1 pb-1">
+          <p className="text-sm text-muted">
+            Pasien pindah ke Arsip. Riwayat latihan dan catatan tetap tersimpan,
+            dan bisa diaktifkan lagi.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {ORDER.map((k) => {
+              const m = CARE[k];
+              const on = pick === k;
+              return (
+                <motion.button
+                  key={k}
+                  type="button"
+                  onClick={() => setPick(k)}
+                  whileTap={{ scale: 0.97 }}
+                  aria-pressed={on}
+                  className={cn(
+                    "flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition-colors",
+                    on
+                      ? "border-primary bg-primary/5"
+                      : "border-border/60 hover:border-primary/40",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex size-9 shrink-0 items-center justify-center rounded-xl",
+                      m.cls,
+                    )}
                   >
-                    <label className="block text-sm font-semibold">
-                      Catatan singkat (opsional)
-                      <input
-                        value={note}
-                        onChange={(e) => setNote(e.target.value)}
-                        maxLength={300}
-                        placeholder={
-                          pick === "TRANSFERRED"
-                            ? "Misal: dirujuk ke RS ..."
-                            : "Tanpa diagnosis"
-                        }
-                        className="mt-1 block h-11 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-base font-normal"
-                      />
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant={pick === "DECEASED" ? "secondary" : "primary"}
-                        icon={Archive}
-                        status={pick === "DECEASED" ? undefined : act.status}
-                        loading={pick === "DECEASED" ? act.busy : undefined}
-                        loadingLabel="Menyimpan"
-                        successLabel="Dipindah"
-                        onClick={() => save(pick)}
-                      >
-                        {pick === "DECEASED" ? "Simpan" : "Pindahkan ke arsip"}
-                      </Button>
-                      <Button variant="ghost" onClick={() => setOpen(false)}>
-                        Batal
-                      </Button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              {err && <p className="text-sm text-danger">{err}</p>}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+                    <m.icon size={18} aria-hidden />
+                  </span>
+                  <span>
+                    <span className="block font-semibold">{m.label}</span>
+                    <span className="block text-sm text-muted">{m.desc}</span>
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
+          <AnimatePresence initial={false}>
+            {pick && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="space-y-3"
+              >
+                <label className="block text-sm font-semibold">
+                  Catatan singkat (opsional)
+                  <input
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    maxLength={300}
+                    placeholder={
+                      pick === "TRANSFERRED"
+                        ? "Misal: dirujuk ke RS ..."
+                        : "Tanpa diagnosis"
+                    }
+                    className="mt-1 block h-11 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-base font-normal"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant={pick === "DECEASED" ? "secondary" : "primary"}
+                    icon={Archive}
+                    status={pick === "DECEASED" ? undefined : act.status}
+                    loading={pick === "DECEASED" ? act.busy : undefined}
+                    loadingLabel="Menyimpan"
+                    successLabel="Dipindah"
+                    onClick={() => save(pick)}
+                  >
+                    {pick === "DECEASED" ? "Simpan" : "Pindahkan ke arsip"}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setOpen(false)}>
+                    Batal
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {err && <p className="text-sm text-danger">{err}</p>}
+        </div>
+      </Sheet>
+    </>
   );
 }
 

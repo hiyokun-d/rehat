@@ -28,11 +28,38 @@ const SIGNS = [
 export function StrokeWarning({
   compact,
   className,
+  callsFirst,
+  afterCalls,
 }: {
   compact?: boolean;
   className?: string;
+  /** Call buttons at the top (the SOS sheet: someone pressing SOS wants to call, not read). */
+  callsFirst?: boolean;
+  /** Rendered right under the call buttons (e.g. "Panggil perawat"). */
+  afterCalls?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(!compact);
+  const calls = (
+    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <a
+        href="tel:119"
+        className={cn(CALL, "bg-danger text-danger-fg hover:bg-danger-hover")}
+      >
+        <Phone size={28} aria-hidden />
+        Telepon 119
+      </a>
+      <a
+        href="tel:112"
+        className={cn(
+          CALL,
+          "border border-border bg-surface text-text hover:bg-surface-2",
+        )}
+      >
+        <Phone size={28} aria-hidden />
+        Darurat umum 112
+      </a>
+    </div>
+  );
   return (
     <section
       className={cn(
@@ -41,6 +68,12 @@ export function StrokeWarning({
       )}
       aria-labelledby="stroke-warning-title"
     >
+      {callsFirst && (
+        <div className="mb-4 space-y-2 [&>div]:mt-0">
+          {calls}
+          {afterCalls}
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -82,25 +115,8 @@ export function StrokeWarning({
           </p>
         </div>
       )}
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <a
-          href="tel:119"
-          className={cn(CALL, "bg-danger text-danger-fg hover:bg-danger-hover")}
-        >
-          <Phone size={28} aria-hidden />
-          Telepon 119
-        </a>
-        <a
-          href="tel:112"
-          className={cn(
-            CALL,
-            "border border-border bg-surface text-text hover:bg-surface-2",
-          )}
-        >
-          <Phone size={28} aria-hidden />
-          Darurat umum 112
-        </a>
-      </div>
+      {!callsFirst && calls}
+      {!callsFirst && afterCalls}
     </section>
   );
 }

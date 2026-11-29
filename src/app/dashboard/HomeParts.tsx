@@ -5,8 +5,7 @@ import type { LucideIcon } from "lucide-react";
 import { HandHelping, Plus, Search, UserPlus, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CountUp, LiveDot } from "@/components/care/Motion";
-import { Glitch } from "@/components/fx/Glitch";
+import { CountUp } from "@/components/care/Motion";
 import { cine, morph, soft } from "@/components/fx/springs";
 import { Button, useAction } from "@/components/ui/Button";
 import { useIsland, useReportStatus } from "@/components/ui/Screen";
@@ -105,12 +104,31 @@ export function StatTile({
   );
 }
 
+/**
+ * The nurse's help channel (staff:<id>) as a line in the header status chip. Always mounted while
+ * signed in, whatever section is open, so a dropped channel is never hidden.
+ */
+export function HelpChannelStatus({ live }: { live: "open" | string }) {
+  const on = live === "open";
+  const report = useReportStatus();
+  useEffect(() => {
+    report(
+      "live",
+      on
+        ? { level: "ok", label: "Siaga bantuan aktif" }
+        : { level: "warn", label: "Siaga bantuan menyambung" },
+    );
+    return () => report("live", null);
+  }, [on, report]);
+  return null;
+}
+
 export function Greeting({
   name,
-  live,
+  right,
 }: {
   name: string;
-  live: "open" | string;
+  right?: React.ReactNode;
 }) {
   // Time of day is read after mount: during prerender there is no "now" (cacheComponents).
   const [greet, setGreet] = useState("Halo");
@@ -126,18 +144,6 @@ export function Greeting({
             : "Selamat malam",
     );
   }, []);
-  const on = live === "open";
-  // The help channel is a line in the status dot (top right), not a separate banner.
-  const report = useReportStatus();
-  useEffect(() => {
-    report(
-      "live",
-      on
-        ? { level: "ok", label: "Siaga bantuan aktif" }
-        : { level: "warn", label: "Siaga bantuan menyambung" },
-    );
-    return () => report("live", null);
-  }, [on, report]);
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -162,17 +168,7 @@ export function Greeting({
           {name}
         </motion.h2>
       </div>
-      <motion.span
-        className={cn(
-          "inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
-          on ? "bg-success-soft text-success" : "bg-warning-soft text-warning",
-        )}
-      >
-        <LiveDot on={on} />
-        <Glitch trigger={on}>
-          {on ? "Siaga bantuan aktif" : "Menyambung..."}
-        </Glitch>
-      </motion.span>
+      {right}
     </div>
   );
 }
@@ -454,17 +450,21 @@ export function HelpAck({
   name,
   at,
   onDone,
+  compact,
 }: {
   id: string;
   name: string;
   at: string;
   onDone: () => void;
+  /** Short label, auto width (the time is shown next to it). */
+  compact?: boolean;
 }) {
   const act = useAction();
   const island = useIsland();
   return (
     <Button
-      className="w-full"
+      className={compact ? undefined : "w-full"}
+      size={compact ? "sm" : undefined}
       variant="danger"
       icon={HandHelping}
       status={act.status}
@@ -485,7 +485,7 @@ export function HelpAck({
           .catch(() => {})
       }
     >
-      Tutup permintaan bantuan {fmtDate(at)}
+      {compact ? "Tandai ditangani" : `Tutup permintaan bantuan ${fmtDate(at)}`}
     </Button>
   );
 }

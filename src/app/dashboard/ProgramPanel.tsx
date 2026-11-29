@@ -54,65 +54,76 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
           ditetapkan.
         </Alert>
       )}
-      <Slider
-        label="Sudut maksimum"
-        unit="°"
-        min={10}
-        max={180}
-        value={v.maxAngleDeg}
-        onChange={(x) => setV({ ...v, maxAngleDeg: x })}
-        example={!e}
-      />
-      <Slider
-        label="Kecepatan maksimum"
-        unit="°/s"
-        min={10}
-        max={400}
-        step={5}
-        value={v.maxVelDegPerS}
-        onChange={(x) => setV({ ...v, maxVelDegPerS: x })}
-        example={!e}
-      />
-      <Slider
-        label="Harus lewat batas selama"
-        unit="ms"
-        min={0}
-        max={2000}
-        step={50}
-        value={v.debounceMs}
-        onChange={(x) => setV({ ...v, debounceMs: x })}
-        example={!e}
-      />
-      <div>
-        <div className="mb-1 text-base font-medium">Saat melewati batas</div>
-        <Tabs<"CUE_ONLY" | "CUE_AND_PAUSE">
-          items={[
-            { id: "CUE_ONLY", label: "Peringatan suara" },
-            { id: "CUE_AND_PAUSE", label: "Suara + jeda latihan" },
-          ]}
-          value={v.onBreach}
-          onChange={(onBreach) => setV({ ...v, onBreach })}
-        />
-      </div>
-      <label className="flex min-h-11 items-center gap-3 text-base">
-        <input
-          type="checkbox"
-          className="size-5 accent-(--color-primary)"
-          checked={v.notifyCaregiver}
-          onChange={(x) => setV({ ...v, notifyCaregiver: x.target.checked })}
-        />
-        Beri tahu pendamping bila terjadi
-      </label>
-      {err && <p className="text-base text-danger">{err}</p>}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button icon={Save} onClick={save} loading={busy} disabled={!dirty}>
-          {e ? `Simpan sebagai versi ${e.version + 1}` : "Tetapkan batas"}
-        </Button>
-        {e && (
-          <span className="text-sm text-muted">
-            Versi {e.version}, {new Date(e.createdAt).toLocaleString("id-ID")}
-          </span>
-        )}
+      <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="space-y-4">
+          <Slider
+            label="Sudut maksimum"
+            unit="°"
+            min={10}
+            max={180}
+            value={v.maxAngleDeg}
+            onChange={(x) => setV({ ...v, maxAngleDeg: x })}
+            example={!e}
+          />
+          <Slider
+            label="Kecepatan maksimum"
+            unit="°/s"
+            min={10}
+            max={400}
+            step={5}
+            value={v.maxVelDegPerS}
+            onChange={(x) => setV({ ...v, maxVelDegPerS: x })}
+            example={!e}
+          />
+          <Slider
+            label="Harus lewat batas selama"
+            unit="ms"
+            min={0}
+            max={2000}
+            step={50}
+            value={v.debounceMs}
+            onChange={(x) => setV({ ...v, debounceMs: x })}
+            example={!e}
+          />
+        </div>
+        <div className="space-y-4">
+          <div>
+            <div className="mb-1 text-base font-medium">
+              Saat melewati batas
+            </div>
+            <Tabs<"CUE_ONLY" | "CUE_AND_PAUSE">
+              items={[
+                { id: "CUE_ONLY", label: "Peringatan suara" },
+                { id: "CUE_AND_PAUSE", label: "Suara + jeda latihan" },
+              ]}
+              value={v.onBreach}
+              onChange={(onBreach) => setV({ ...v, onBreach })}
+            />
+          </div>
+          <label className="flex min-h-11 items-center gap-3 text-base">
+            <input
+              type="checkbox"
+              className="size-5 accent-(--color-primary)"
+              checked={v.notifyCaregiver}
+              onChange={(x) =>
+                setV({ ...v, notifyCaregiver: x.target.checked })
+              }
+            />
+            Beri tahu pendamping bila terjadi
+          </label>
+          {err && <p className="text-base text-danger">{err}</p>}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button icon={Save} onClick={save} loading={busy} disabled={!dirty}>
+              {e ? `Simpan sebagai versi ${e.version + 1}` : "Tetapkan batas"}
+            </Button>
+            {e && (
+              <span className="text-sm text-muted">
+                Versi {e.version},{" "}
+                {new Date(e.createdAt).toLocaleString("id-ID")}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -172,11 +183,6 @@ export function ProgramPanel({
 
   return (
     <div className="space-y-4">
-      <Alert tone="warning" title="Batas adalah keputusan klinis">
-        Hanya terapis atau tenaga kesehatan yang ditunjuk terapis yang mengatur
-        angka ini, per pasien dan per latihan. Rehat tidak menentukan apa yang
-        aman.
-      </Alert>
       {err && <p className="text-base text-danger">{err}</p>}
       {program.exercises.map((pe) => (
         <Card

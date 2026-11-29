@@ -13,6 +13,8 @@ export interface TabItem<T extends string> {
   icon?: LucideIcon;
   /** Small count bubble (e.g. pending alerts). */
   count?: number;
+  /** Shorter label below xl (with `fill`), so equal-width tabs never cut a word. */
+  short?: string;
 }
 
 export function Tabs<T extends string>({
@@ -20,11 +22,17 @@ export function Tabs<T extends string>({
   value,
   onChange,
   stack,
+  fill,
 }: {
   items: TabItem<T>[];
   value: T;
   onChange: (v: T) => void;
   stack?: boolean;
+  /**
+   * Equal-width tabs across the full row, never a sideways scroll: on phones the icon sits above
+   * a short label, from sm up they sit side by side. Use for 4-7 tabs.
+   */
+  fill?: boolean;
 }) {
   const id = useId();
   const [hover, setHover] = useState<T | null>(null);
@@ -33,13 +41,16 @@ export function Tabs<T extends string>({
       role="tablist"
       onMouseLeave={() => setHover(null)}
       className={cn(
-        "gap-1 rounded-2xl border border-border/60 bg-surface-2 p-1.5",
+        "gap-1 rounded-2xl border border-border/60 bg-surface-2",
+        fill ? "p-1" : "p-1.5",
         stack
           ? "flex flex-col"
-          : "flex max-w-full overflow-x-auto sm:inline-flex",
+          : fill
+            ? "grid auto-cols-fr grid-flow-col"
+            : "flex max-w-full overflow-x-auto sm:inline-flex",
       )}
     >
-      {items.map(({ id: t, label, icon: Icon, count }) => {
+      {items.map(({ id: t, label, icon: Icon, count, short }) => {
         const on = value === t;
         return (
           <motion.button
@@ -54,7 +65,9 @@ export function Tabs<T extends string>({
               "relative flex items-center gap-2 rounded-xl px-3.5 text-base font-semibold transition-colors",
               stack
                 ? "min-h-11 py-1.5 text-left"
-                : "h-11 shrink-0 whitespace-nowrap",
+                : fill
+                  ? "min-h-14 justify-center px-0.5 sm:h-11 sm:min-h-0 sm:px-3"
+                  : "h-11 shrink-0 whitespace-nowrap",
               on ? "text-primary-fg" : "text-muted hover:text-text",
             )}
           >
@@ -72,7 +85,13 @@ export function Tabs<T extends string>({
                 className="absolute inset-0 rounded-xl bg-primary shadow-[0_6px_16px_-6px_var(--color-primary)]"
               />
             )}
-            <span className="relative flex items-center gap-2">
+            <span
+              className={cn(
+                "relative flex items-center gap-2",
+                fill &&
+                  "min-w-0 flex-col gap-0.5 text-[11px] tracking-tight sm:flex-row sm:gap-2 sm:text-base sm:tracking-normal",
+              )}
+            >
               {Icon && (
                 <motion.span
                   animate={
@@ -86,7 +105,16 @@ export function Tabs<T extends string>({
                   <Icon size={18} aria-hidden />
                 </motion.span>
               )}
-              {label}
+              {fill && short ? (
+                <>
+                  <span className="max-w-full truncate xl:hidden">{short}</span>
+                  <span className="hidden truncate xl:inline">{label}</span>
+                </>
+              ) : fill ? (
+                <span className="max-w-full truncate">{label}</span>
+              ) : (
+                label
+              )}
               {!!count && (
                 <motion.span
                   key={count}

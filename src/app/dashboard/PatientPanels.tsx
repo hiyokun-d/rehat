@@ -298,12 +298,19 @@ async function phoneOrigin(): Promise<string> {
 /** Same as MAX_LINK_USES on the server (src/app/api/_domain/care.ts). */
 const MAX_PHONES = 4;
 
-export function LinkPhonePanel({ patientId }: { patientId: string }) {
-  const [link, setLink] = useState<{
-    url: string;
-    code: string;
-    expiresAt: number;
-  } | null>(null);
+// One sign-in QR per patient, shared by the Overview quick-QR and the "Sambung HP" panel, so both
+// show the SAME code and opening a patient again reuses it. Minting is rate-limited (60/hour per
+// therapist, api/patients/[id]/device-link), so a new code is only made when the old one is about
+// to expire. Module memory only: a reload starts fresh, nothing is written to storage (the token is
+// a sign-in key).
+const linkCache = new Map<string, DeviceLink>();
+type DeviceLink = { url: string; code: string; expiresAt: number };
+const FRESH_MS = 60_000; // reuse a cached code while it has at least a minute left
+
+function useDeviceLink(patientId: string, auto: boolean) {
+  const [link, setLink] = useState<DeviceLink | null>(
+    () => linkCache.get(patientId) ?? null,
+  );
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -312,7 +319,7 @@ export function LinkPhonePanel({ patientId }: { patientId: string }) {
     return () => clearInterval(id);
   }, []);
 
-  const make = async () => {
+  const make = useCallback(async () => {
     setBusy(true);
     setErr(null);
     try {
@@ -321,16 +328,92 @@ export function LinkPhonePanel({ patientId }: { patientId: string }) {
         phoneOrigin(),
       ]);
       // Token in the fragment (#), not the query: fragments are never sent to servers or logs.
-      setLink({ url: `${origin}/phone#link=${token}`, code, expiresAt });
+      const l = { url: `${origin}/phone#link=${token}`, code, expiresAt };
+      linkCache.set(patientId, l);
+      setLink(l);
     } catch (x) {
       setErr((x as DashError).message);
     } finally {
       setBusy(false);
     }
-  };
+  }, [patientId]);
+
+  // Auto (Overview): make one when there is none or it is about to expire, but only while the
+  // page is actually visible, so a forgotten background tab does not mint codes all hour.
+  const stale = !link || link.expiresAt - now < FRESH_MS;
+  useEffect(() => {
+    if (!auto || !stale || busy || err) return;
+    if (document.visibilityState !== "visible") return;
+    const cached = linkCache.get(patientId);
+    if (cached && cached.expiresAt - Date.now() >= FRESH_MS) {
+      setLink(cached);
+      return;
+    }
+    make();
+  }, [auto, stale, busy, err, make, patientId]);
+
   const left = link
     ? Math.max(0, Math.round((link.expiresAt - now) / 1000))
     : 0;
+  return { link, left, busy, err, make };
+}
+
+const fmtLeft = (s: number) =>
+  `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+/** Ready-to-scan QR on the patient Overview: nobody has to press "Buat QR" first. */
+export function QuickConnect({ patientId }: { patientId: string }) {
+  const { link, left, busy, err, make } = useDeviceLink(patientId, true);
+  return (
+    <div className="rounded-2xl bg-surface-2 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 font-semibold">
+          <QrIcon size={18} className="text-primary" aria-hidden />
+          Sambungkan HP pasien
+        </span>
+        {link && left > 0 && (
+          <span className="text-xs text-muted tabular-nums">
+            {fmtLeft(left)}
+          </span>
+        )}
+      </div>
+      {link && left > 0 ? (
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          <div className="rounded-xl bg-white p-2">
+            <QrCode value={link.url} size={148} label="QR masuk HP pasien" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-sm text-muted">
+              Pindai dengan kamera HP pasien. Tidak bisa memindai? Ketik kode
+              ini di halaman HP:
+            </p>
+            <div className="font-mono text-2xl font-semibold tracking-widest tabular-nums select-all">
+              {link.code}
+            </div>
+            <p className="text-xs text-muted">
+              Sampai {MAX_PHONES} HP. Jangan difoto atau dikirim ke grup.
+            </p>
+          </div>
+        </div>
+      ) : err ? (
+        <div className="mt-2 space-y-2">
+          <p className="text-sm text-danger">{err}</p>
+          <Button size="sm" variant="secondary" icon={RefreshCw} onClick={make}>
+            Coba lagi
+          </Button>
+        </div>
+      ) : (
+        <div
+          className="mt-3 h-[164px] animate-pulse rounded-xl bg-surface"
+          aria-busy={busy}
+        />
+      )}
+    </div>
+  );
+}
+
+export function LinkPhonePanel({ patientId }: { patientId: string }) {
+  const { link, left, busy, err, make } = useDeviceLink(patientId, false);
 
   return (
     <Card title="Hubungkan HP pasien" icon={QrIcon}>
@@ -356,9 +439,7 @@ export function LinkPhonePanel({ patientId }: { patientId: string }) {
               {link.code}
             </div>
           </div>
-          <p className="text-base tabular-nums">
-            Berlaku {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
-          </p>
+          <p className="text-base tabular-nums">Berlaku {fmtLeft(left)}</p>
           <Button
             variant="secondary"
             icon={RefreshCw}

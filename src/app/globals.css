@@ -674,3 +674,11 @@ html.ecg-scroll::-webkit-scrollbar {
     animation: none;
   }
 }
+
+/* Apple-style glass tab bars (AppNav). Blur is the costliest effect on a cheap phone's GPU, so lite
+   mode gets a solid bar. */
+:root[data-lite] .glass-bar {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-color: var(--color-surface);
+}

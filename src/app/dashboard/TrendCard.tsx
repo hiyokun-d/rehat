@@ -16,9 +16,12 @@ const fmtDay = (t: string) =>
 export function TrendCard({
   t,
   onHistory,
+  title,
 }: {
   t: ExerciseTrend;
   onHistory: () => void;
+  /** Card title; default the exercise name (Reports puts the patient name first). */
+  title?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const pts = t.series;
@@ -56,7 +59,7 @@ export function TrendCard({
   const h = hover != null ? pts[hover] : null;
 
   return (
-    <Card title={t.exercise}>
+    <Card title={title ?? t.exercise}>
       <p className="flex items-start gap-2 text-base font-semibold">
         <Icon size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
         {headline}
@@ -149,10 +152,10 @@ export function TrendCard({
       ) : (
         <p className="mt-3 text-sm text-muted">Grafik muncul setelah 2 sesi.</p>
       )}
-      <p className="h-5 text-sm text-muted">
+      <p className="min-h-5 truncate text-xs text-muted">
         {h
           ? `${fmtDay(h.t)} · puncak ${h.maxDeg.toFixed(1)}°`
-          : "Garis putus biru = median 28 hari. Titik = puncak tiap sesi."}
+          : "Garis putus = median 28 hari · titik = puncak tiap sesi"}
       </p>
 
       <div className="mt-2 grid grid-cols-2 gap-3">
@@ -177,10 +180,6 @@ export function TrendCard({
           <div className="text-xs text-muted">makin dekat 0 makin halus</div>
         </div>
       </div>
-      <p className="mt-2 text-xs text-muted">
-        Deskriptif saja, bukan nilai pemulihan. Keputusan program tetap di
-        terapis.
-      </p>
       <button
         type="button"
         onClick={onHistory}

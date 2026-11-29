@@ -23,13 +23,16 @@ import {
   ShieldAlert,
   SlidersHorizontal,
   Square,
+  UserRound,
   VolumeX,
   Wrench,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PhasePill, RelayPill, SensorPill } from "@/components/ConnectionPills";
+import { EmergencyCall } from "@/components/care/EmergencyCall";
 import { StrokeWarning } from "@/components/care/StrokeWarning";
+import { SwitchView } from "@/components/fx/SwitchView";
 import { LiveChart } from "@/components/LiveChart";
 import { QrScanner } from "@/components/QrScanner";
 import { AngleGauge } from "@/components/rehab/AngleGauge";
@@ -40,6 +43,7 @@ import { RawSampleCard } from "@/components/rehab/RawSampleCard";
 import { RecordingsCard } from "@/components/rehab/RecordingsCard";
 import { SessionHistory } from "@/components/rehab/SessionHistory";
 import { Alert } from "@/components/ui/Alert";
+import { AppNav, NavSpacer } from "@/components/ui/AppNav";
 import { ExampleBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -52,6 +56,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { usePhoneSession } from "@/hooks/usePhoneSession";
 import { useRelay } from "@/hooks/useRelay";
 import { useSessions } from "@/hooks/useSessions";
+import { useUrlTab } from "@/hooks/useUrlTab";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { applyBundle, claimedVersion } from "@/lib/api/bundleCache";
 import { playChime, unlockAudioOnFirstTap } from "@/lib/chime";
@@ -97,6 +102,10 @@ const PLACEMENT_KEY = "placement";
 /** Sessions per relay message: keeps each message well under ~200 KB. */
 const SYNC_CHUNK = 10;
 
+// Start screen sections (29 Nov 2026: one long page was too crowded on a phone).
+const PHONE_TABS = ["train", "history", "account"] as const;
+type PhoneTab = (typeof PHONE_TABS)[number];
+
 export function PhoneApp() {
   useEffect(() => unlockAudioOnFirstTap(), []);
   const [code, setCode] = useState("");
@@ -104,6 +113,7 @@ export function PhoneApp() {
   const [scanning, setScanning] = useState(false);
   const [started, setStarted] = useState(false);
   const [view, setView] = useState<"main" | "history">("main");
+  const [tab, setTab] = useUrlTab<PhoneTab>("tab", PHONE_TABS, "train");
   const [problem, setProblem] = useState<Problem>(null);
   const [noVoice, setNoVoice] = useState(false);
   const [stoppedSick, setStoppedSick] = useState(false);
@@ -366,7 +376,8 @@ export function PhoneApp() {
     </Button>
   );
 
-  if (view === "history") {
+  // While an exercise screen is open, "Riwayat latihan" opens the history as its own page.
+  if (started && view === "history") {
     return (
       <Screen
         title="Riwayat latihan"
@@ -478,169 +489,246 @@ export function PhoneApp() {
         subtitle="Latihan dengan HP sebagai sensor"
         narrow
         standalone
-        right={paired && <RelayPill state={relay.state} />}
+        right={paired ? <RelayPill state={relay.state} /> : undefined}
       >
-        {problem === "insecure" && (
-          <Alert tone="danger" title="Butuh HTTPS">
-            Browser hanya memberi data gerak lewat HTTPS. Buka lewat alamat
-            https://, bukan http://.
-          </Alert>
-        )}
-        {problem === "denied" && (
-          <Alert tone="danger" title="Izin sensor gerak ditolak">
-            iPhone: tutup tab ini, buka lagi, lalu pilih Izinkan. Atau
-            Pengaturan, Safari, Akses Gerak & Orientasi.
-          </Alert>
-        )}
-        {problem === "unsupported" && (
-          <Alert tone="danger" title="Sensor gerak tidak tersedia">
-            Browser ini tidak memberi data gerak. Pakai Chrome (Android) atau
-            Safari (iPhone).
-          </Alert>
-        )}
-        {problem === "ble" && (
-          <Alert tone="warning" title="Sensor Bluetooth tidak tersambung">
-            Perangkat tidak dipilih atau bukan sensor Rehat.
-          </Alert>
-        )}
-
         <LinkSignIn signedIn={signedIn} />
-
-        {(backend.auth.status === "out" ||
-          (signedIn && patientLive.isPatient === false)) && (
-          <Card title="Masuk sebagai pasien" icon={LogIn}>
-            {signedIn && (
-              <p className="mb-2 text-base text-warning">
-                HP ini sedang masuk dengan akun yang bukan akun pasien. Kode di
-                bawah akan menggantinya.
-              </p>
-            )}
-            <p className="mb-3 text-base">
-              Pindai QR dari perawat dengan kamera HP, atau ketik kodenya di
-              sini. Tidak perlu email atau kata sandi.
-            </p>
-            <CodeSignIn signedIn={signedIn} />
-            <p className="mt-3 text-sm text-muted">
-              Belum punya kode? Latihan tetap bisa dicoba tanpa masuk, tapi
-              tidak terkirim ke perawat.
-            </p>
-          </Card>
-        )}
-
         <NurseMessageCard
           message={patientLive.message}
           onClose={patientLive.clearMessage}
           speak={sayNurse}
         />
 
-        {patientLive.isPatient && (
-          <Card title="Tersambung ke perawat" icon={MonitorSmartphone}>
-            <p className="text-base">
-              {patientLive.state === "open"
-                ? patientLive.screens > 0
-                  ? "Perawat sedang memantau. Latihan terlihat langsung di dashboard."
-                  : "Siap. Perawat akan melihat latihan saat membuka dashboard."
-                : patientLive.state === "error"
-                  ? (patientLive.error ?? "Koneksi live gagal.")
-                  : "Menghubungkan..."}
-            </p>
-            <p className="mt-1 text-sm text-muted">
-              Tanpa internet latihan tetap jalan dan sesi dikirim nanti.
-            </p>
-            <div className="mt-3">
-              <HelpButton />
-            </div>
-          </Card>
-        )}
+        <SwitchView value={tab} order={PHONE_TABS}>
+          {tab === "train" && (
+            <div className="space-y-4">
+              {patientLive.isPatient && (
+                <Card title="Tersambung ke perawat" icon={MonitorSmartphone}>
+                  <p className="text-base">
+                    {patientLive.state === "open"
+                      ? patientLive.screens > 0
+                        ? "Perawat sedang memantau. Latihan terlihat langsung di dashboard."
+                        : "Siap. Perawat akan melihat latihan saat membuka dashboard."
+                      : patientLive.state === "error"
+                        ? (patientLive.error ?? "Koneksi live gagal.")
+                        : "Menghubungkan..."}
+                  </p>
+                  <p className="mt-1 text-sm text-muted">
+                    Tanpa internet latihan tetap jalan dan sesi dikirim nanti.
+                  </p>
+                  <div className="mt-3">
+                    <HelpButton />
+                  </div>
+                </Card>
+              )}
+              {problem === "insecure" && (
+                <Alert tone="danger" title="Butuh HTTPS">
+                  Browser hanya memberi data gerak lewat HTTPS. Buka lewat
+                  alamat https://, bukan http://.
+                </Alert>
+              )}
+              {problem === "denied" && (
+                <Alert tone="danger" title="Izin sensor gerak ditolak">
+                  iPhone: tutup tab ini, buka lagi, lalu pilih Izinkan. Atau
+                  Pengaturan, Safari, Akses Gerak & Orientasi.
+                </Alert>
+              )}
+              {problem === "unsupported" && (
+                <Alert tone="danger" title="Sensor gerak tidak tersedia">
+                  Browser ini tidak memberi data gerak. Pakai Chrome (Android)
+                  atau Safari (iPhone).
+                </Alert>
+              )}
+              {problem === "ble" && (
+                <Alert tone="warning" title="Sensor Bluetooth tidak tersambung">
+                  Perangkat tidak dipilih atau bukan sensor Rehat.
+                </Alert>
+              )}
+              {(backend.auth.status === "out" ||
+                (signedIn && patientLive.isPatient === false)) && (
+                <button
+                  type="button"
+                  onClick={() => setTab("account")}
+                  className="flex w-full items-center gap-3 rounded-(--radius-card) bg-primary-soft p-4 text-left"
+                >
+                  <LogIn
+                    size={24}
+                    className="shrink-0 text-primary"
+                    aria-hidden
+                  />
+                  <span className="flex-1">
+                    <span className="block text-lg font-semibold">
+                      Belum masuk
+                    </span>
+                    <span className="block text-sm text-muted">
+                      Pindai QR dari perawat agar latihan terkirim. Ketuk di
+                      sini.
+                    </span>
+                  </span>
+                </button>
+              )}
+              <PlacementPicker value={placement} onChange={changePlacement} />
 
-        <PlacementPicker value={placement} onChange={changePlacement} />
+              <div>
+                <div className="mb-2 text-base font-medium">
+                  Siapa yang memegang HP?
+                </div>
+                <Tabs<Reporter>
+                  items={[
+                    { id: "patient", label: "Pasien" },
+                    { id: "caregiver", label: "Pendamping" },
+                  ]}
+                  value={reporter}
+                  onChange={changeReporter}
+                />
+              </div>
 
-        <div>
-          <div className="mb-2 text-base font-medium">
-            Siapa yang memegang HP?
-          </div>
-          <Tabs<Reporter>
-            items={[
-              { id: "patient", label: "Pasien" },
-              { id: "caregiver", label: "Pendamping" },
-            ]}
-            value={reporter}
-            onChange={changeReporter}
-          />
-        </div>
-
-        <Button size="xl" icon={Play} onClick={begin}>
-          Mulai latihan
-        </Button>
-        <p className="text-base text-muted">
-          Meminta izin sensor gerak dan menyalakan suara. Layar tetap menyala
-          selama latihan.
-        </p>
-        {paired && relay.state === "open" && (
-          <p className="text-base font-medium">Terhubung ke layar lokal.</p>
-        )}
-
-        <StrokeWarning compact />
-
-        {historyButton}
-
-        {signedIn || (hasDemo("patient") && backend.auth.status === "out") ? (
-          <AccountCard
-            auth={backend.auth}
-            pending={backend.pending}
-            onSignIn={backend.signIn}
-            onSignOut={backend.signOut}
-          />
-        ) : (
-          <Disclosure title="Masuk dengan email" icon={LogIn}>
-            <AccountCard
-              auth={backend.auth}
-              pending={backend.pending}
-              onSignIn={backend.signIn}
-              onSignOut={backend.signOut}
-            />
-          </Disclosure>
-        )}
-
-        <Disclosure
-          title="Layar lokal tanpa internet (kode ruang)"
-          icon={MonitorSmartphone}
-          defaultOpen={fromQr || paired}
-        >
-          {pairingCard}
-        </Disclosure>
-
-        <Disclosure title="Sensor di HP ini" icon={Cpu}>
-          <CapabilityList items={caps} />
-        </Disclosure>
-
-        <Disclosure title="Coba tanpa sensor HP" icon={FlaskConical}>
-          <Button
-            variant="secondary"
-            icon={FlaskConical}
-            onClick={synthetic}
-            className="w-full"
-          >
-            Data sintetis (bukan pengukuran)
-          </Button>
-          {canBle && (
-            <div className="space-y-1">
-              <Button
-                variant="secondary"
-                icon={Bluetooth}
-                onClick={beginBle}
-                className="w-full"
-              >
-                Sensor Bluetooth (eksperimen)
+              <Button size="xl" icon={Play} onClick={begin}>
+                Mulai latihan
               </Button>
-              <p className="text-xs text-muted">
-                Untuk sensor ESP32 Tier 1 (belum ada firmware). Tidak bisa di
-                iPhone.
+              <p className="text-base text-muted">
+                Meminta izin sensor gerak dan menyalakan suara. Layar tetap
+                menyala selama latihan.
               </p>
+              {paired && relay.state === "open" && (
+                <p className="text-base font-medium">
+                  Terhubung ke layar lokal.
+                </p>
+              )}
             </div>
           )}
-          <RecordingsCard onReplay={(r) => replay(r)} />
-        </Disclosure>
+          {tab === "history" && (
+            <div className="space-y-4">
+              {paired && (
+                <p className="flex items-center gap-2 text-sm text-muted">
+                  <CloudCheck size={16} aria-hidden />
+                  {linked
+                    ? unsynced
+                      ? `Mengirim ${unsynced} sesi ke laptop...`
+                      : "Semua sesi sudah di laptop."
+                    : "Laptop belum tersambung. Sesi dikirim saat tersambung."}
+                </p>
+              )}
+              {/* Signed in as a patient: the history from every device, from the server. */}
+              {patientLive.isPatient && <MyServerHistory />}
+              <SessionHistory
+                sessions={sessions}
+                side="phone"
+                onChange={saveSession}
+                onDelete={(id) => {
+                  getDb()
+                    .sessions.delete(id)
+                    .catch(() => {});
+                }}
+              />
+            </div>
+          )}
+          {tab === "account" && (
+            <div className="space-y-4">
+              {(backend.auth.status === "out" ||
+                (signedIn && patientLive.isPatient === false)) && (
+                <Card title="Masuk sebagai pasien" icon={LogIn}>
+                  {signedIn && (
+                    <p className="mb-2 text-base text-warning">
+                      HP ini sedang masuk dengan akun yang bukan akun pasien.
+                      Kode di bawah akan menggantinya.
+                    </p>
+                  )}
+                  <p className="mb-3 text-base">
+                    Pindai QR dari perawat dengan kamera HP, atau ketik kodenya
+                    di sini. Tidak perlu email atau kata sandi.
+                  </p>
+                  <CodeSignIn signedIn={signedIn} />
+                  <p className="mt-3 text-sm text-muted">
+                    Belum punya kode? Latihan tetap bisa dicoba tanpa masuk,
+                    tapi tidak terkirim ke perawat.
+                  </p>
+                </Card>
+              )}
+              {signedIn ||
+              (hasDemo("patient") && backend.auth.status === "out") ? (
+                <AccountCard
+                  auth={backend.auth}
+                  pending={backend.pending}
+                  onSignIn={backend.signIn}
+                  onSignOut={backend.signOut}
+                />
+              ) : (
+                <Disclosure title="Masuk dengan email" icon={LogIn}>
+                  <AccountCard
+                    auth={backend.auth}
+                    pending={backend.pending}
+                    onSignIn={backend.signIn}
+                    onSignOut={backend.signOut}
+                  />
+                </Disclosure>
+              )}
+
+              <Disclosure
+                title="Layar lokal tanpa internet (kode ruang)"
+                icon={MonitorSmartphone}
+                defaultOpen={fromQr || paired}
+              >
+                {pairingCard}
+              </Disclosure>
+
+              <Disclosure title="Sensor di HP ini" icon={Cpu}>
+                <CapabilityList items={caps} />
+              </Disclosure>
+
+              <Disclosure title="Coba tanpa sensor HP" icon={FlaskConical}>
+                <Button
+                  variant="secondary"
+                  icon={FlaskConical}
+                  onClick={synthetic}
+                  className="w-full"
+                >
+                  Data sintetis (bukan pengukuran)
+                </Button>
+                {canBle && (
+                  <div className="space-y-1">
+                    <Button
+                      variant="secondary"
+                      icon={Bluetooth}
+                      onClick={beginBle}
+                      className="w-full"
+                    >
+                      Sensor Bluetooth (eksperimen)
+                    </Button>
+                    <p className="text-xs text-muted">
+                      Untuk sensor ESP32 Tier 1 (belum ada firmware). Tidak bisa
+                      di iPhone.
+                    </p>
+                  </div>
+                )}
+                <RecordingsCard onReplay={(r) => replay(r)} />
+              </Disclosure>
+            </div>
+          )}
+        </SwitchView>
+        <NavSpacer bottomOnly={false} />
+        <AppNav<PhoneTab>
+          label="Menu"
+          placement="bottom"
+          narrow
+          value={tab}
+          onChange={setTab}
+          action={
+            <EmergencyCall
+              variant="fab"
+              extra={patientLive.isPatient ? <HelpButton /> : undefined}
+            />
+          }
+          items={[
+            { id: "train", label: "Latihan", icon: Play },
+            {
+              id: "history",
+              label: "Riwayat",
+              icon: History,
+              count: unsynced || undefined,
+            },
+            { id: "account", label: "Akun", icon: UserRound },
+          ]}
+        />
       </Screen>
     );
   }
@@ -699,6 +787,10 @@ export function PhoneApp() {
         <>
           <SensorPill status={s.sensor} />
           {paired && <RelayPill state={relay.state} />}
+          <EmergencyCall
+            variant="icon"
+            extra={patientLive.isPatient ? <HelpButton /> : undefined}
+          />
         </>
       }
     >

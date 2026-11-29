@@ -3,35 +3,52 @@ import {
   ArrowLeft,
   BellRing,
   History,
+  LayoutDashboard,
   LineChart,
   MessageCircle,
-  NotebookPen,
   QrCode,
   ShieldAlert,
+  X,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { RelayPill } from "@/components/ConnectionPills";
 import { Sk } from "@/components/fx/Morph";
 // One patient on the dashboard. Owns the patient's live channel (patient:<id>) so every tab can
 // use it: Live shows the phones, Program tells phones to re-pull limits after a save.
+// Tabs (29 Nov 2026 rework, was 7 tabs that scrolled sideways): Overview · Live · Program ·
+// Riwayat · Alerts · Pesan (messages to the phone + the therapist's notes, one place to write).
+// "Sambung HP" (QR) is an action, so it is a header button that opens the QR panel, not a tab.
 import { SwitchView } from "@/components/fx/SwitchView";
 import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
 import { usePatientRoom } from "@/hooks/usePatientRoom";
 import type { LivePeer } from "@/lib/live/protocol";
-import { api, type DashError, type PatientDetail } from "./_lib/api";
+import {
+  api,
+  type DashError,
+  type OverviewRow,
+  type PatientDetail,
+} from "./_lib/api";
 import { DischargePanel } from "./CareStatus";
-import { LivePanel } from "./LivePanel";
+import { HelpAck } from "./HomeParts";
+import { LivePanel, type PhoneLive } from "./LivePanel";
+import { LiveSummary } from "./LiveSummary";
 import { MessagePanel } from "./MessagePanel";
+import { Days7, FlagList } from "./OverviewParts";
 import {
   AlertsPanel,
   HistoryPanel,
   LinkPhonePanel,
   NotesPanel,
+  QuickConnect,
 } from "./PatientPanels";
 import { ProgramPanel } from "./ProgramPanel";
+import { TrendCard } from "./TrendCard";
 
+/** What callers can ask to open. "notes" and "message" share a tab; "link" opens the QR panel. */
 export type Tab =
+  | "overview"
   | "live"
   | "message"
   | "program"
@@ -39,15 +56,15 @@ export type Tab =
   | "alerts"
   | "notes"
   | "link";
+type Shown = Exclude<Tab, "notes" | "link">;
 
 const TAB_ORDER = [
+  "overview",
   "live",
-  "message",
   "program",
   "history",
   "alerts",
-  "notes",
-  "link",
+  "message",
 ] as const;
 
 export function PatientView({
@@ -56,14 +73,24 @@ export function PatientView({
   onBack,
   onAlertsChanged,
   initialTab = "live",
+  row,
 }: {
   initialTab?: Tab;
+  /** The work-list row (flags, help requests, trends) for the Overview tab. */
+  row?: OverviewRow | null;
   patientId: string;
   me: LivePeer;
   onBack: () => void;
   onAlertsChanged: () => void;
 }) {
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [tab, setTab] = useState<Shown>(
+    initialTab === "notes"
+      ? "message"
+      : initialTab === "link"
+        ? "overview"
+        : initialTab,
+  );
+  const [showLink, setShowLink] = useState(initialTab === "link");
   const [detail, setDetail] = useState<PatientDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -88,9 +115,27 @@ export function PatientView({
         <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={onBack}>
           Pasien
         </Button>
-        <h2 className="flex-1 text-2xl font-semibold">
+        <h2 className="min-w-0 flex-1 truncate text-2xl font-semibold">
           {detail ? detail.patient.displayName : <Sk className="h-8 w-40" />}
         </h2>
+        {detail && (
+          <DischargePanel
+            patientId={patientId}
+            name={detail.patient.displayName}
+            info={detail.patient}
+            onDone={onBack}
+          />
+        )}
+        <Button
+          variant={showLink ? "primary" : "secondary"}
+          size="sm"
+          icon={showLink ? X : QrCode}
+          onClick={() => setShowLink((v) => !v)}
+          aria-expanded={showLink}
+          aria-label="Sambung HP"
+        >
+          <span className="hidden sm:inline">Sambung HP</span>
+        </Button>
         <RelayPill
           state={
             live.state === "open"
@@ -106,6 +151,7 @@ export function PatientView({
       {err && <p className="text-base text-danger">{err}</p>}
       {detail && (
         <DischargePanel
+          as="banner"
           patientId={patientId}
           name={detail.patient.displayName}
           info={detail.patient}
@@ -113,21 +159,49 @@ export function PatientView({
         />
       )}
 
-      <Tabs<Tab>
+      <AnimatePresence initial={false}>
+        {showLink && (
+          <motion.div
+            key="link"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+          >
+            <LinkPhonePanel patientId={patientId} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Tabs<Shown>
+        fill
         items={[
+          { id: "overview", label: "Overview", icon: LayoutDashboard },
           { id: "live", label: "Live", icon: LineChart },
-          { id: "message", label: "Pesan", icon: MessageCircle },
-          { id: "program", label: "Program & batas", icon: ShieldAlert },
+          { id: "program", label: "Program", icon: ShieldAlert },
           { id: "history", label: "Riwayat", icon: History },
-          { id: "alerts", label: "Peringatan", icon: BellRing },
-          { id: "notes", label: "Catatan", icon: NotebookPen },
-          { id: "link", label: "Hubungkan HP", icon: QrCode },
+          {
+            id: "alerts",
+            label: "Alerts",
+            icon: BellRing,
+            count: row?.pendingAlerts,
+          },
+          { id: "message", label: "Pesan", icon: MessageCircle },
         ]}
         value={tab}
         onChange={setTab}
       />
 
       <SwitchView value={tab} order={TAB_ORDER}>
+        {tab === "overview" && (
+          <PatientOverview
+            row={row ?? null}
+            detail={detail}
+            onChanged={onAlertsChanged}
+            onGo={setTab}
+            peers={live.peers}
+            phones={phones}
+          />
+        )}
         {tab === "live" && (
           <LivePanel
             live={live.state}
@@ -151,9 +225,12 @@ export function PatientView({
         {tab === "alerts" && (
           <AlertsPanel patientId={patientId} onChange={onAlertsChanged} />
         )}
-        {tab === "notes" && <NotesPanel patientId={patientId} />}
-        {tab === "link" && <LinkPhonePanel patientId={patientId} />}
-        {tab === "message" && <MessagePanel patientId={patientId} />}
+        {tab === "message" && (
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <MessagePanel patientId={patientId} />
+            <NotesPanel patientId={patientId} />
+          </div>
+        )}
         {tab === "program" && !detail && (
           <div className="space-y-3">
             <Sk className="h-24" />
@@ -161,6 +238,217 @@ export function PatientView({
           </div>
         )}
       </SwitchView>
+    </div>
+  );
+}
+
+/** Overview tab: what needs checking, open help requests, the week, and movement trends. */
+function PatientOverview({
+  row,
+  detail,
+  onChanged,
+  onGo,
+  peers,
+  phones,
+}: {
+  row: OverviewRow | null;
+  detail: PatientDetail | null;
+  onChanged: () => void;
+  onGo: (t: Shown) => void;
+  peers: LivePeer[];
+  phones: Record<string, PhoneLive>;
+}) {
+  const onHistory = () => onGo("history");
+  if (!row)
+    return (
+      <div className="space-y-3">
+        <Sk className="h-32" />
+        <Sk className="h-48" />
+      </div>
+    );
+  const help = row.openHelp[0];
+  return (
+    <div className="space-y-4">
+      {/* One full-width strip: what needs checking | the week. */}
+      <div className="grid gap-4 rounded-(--radius-card) bg-surface p-5 shadow-(--shadow-card) md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+        <div className="min-w-0 space-y-3">
+          <FlagList flags={row.flags} />
+          {help && (
+            <div className="flex flex-wrap items-center gap-3">
+              <HelpAck
+                compact
+                id={help.id}
+                name={row.displayName}
+                at={help.at}
+                onDone={onChanged}
+              />
+              <span className="text-sm text-muted">
+                Permintaan bantuan masih terbuka
+              </span>
+            </div>
+          )}
+        </div>
+        <div className="flex items-end gap-6 border-border md:border-l md:pl-6">
+          <div>
+            <div className="text-xs font-medium uppercase text-muted">
+              7 hari
+            </div>
+            <Days7 days={row.days7} big />
+          </div>
+          <dl className="grid grid-cols-3 gap-4 text-center">
+            <div>
+              <dt className="text-xs text-muted">Sesi</dt>
+              <dd className="text-2xl font-bold tabular-nums">
+                {row.sessions7}
+              </dd>
+              <dd className="text-xs text-muted">lalu {row.sessionsPrev7}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Menit</dt>
+              <dd className="text-2xl font-bold tabular-nums">
+                {row.activeMinutes7}
+              </dd>
+              <dd className="text-xs text-muted">{row.reps7} rep</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Lewat batas</dt>
+              <dd className="text-2xl font-bold tabular-nums">
+                {row.breaches7}
+              </dd>
+              <dd className="text-xs text-muted">lalu {row.breachesPrev7}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+      {/* The limits in force (read-only; edit on Program), then the trends. With 0-1 trends the
+          limits card fills the row instead of leaving it empty. */}
+      <div
+        className={
+          row.trends.length <= 1
+            ? "grid gap-4 md:grid-cols-2"
+            : "grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+        }
+      >
+        <LimitsCard
+          detail={detail}
+          onEdit={() => onGo("program")}
+          patientId={row.id}
+          live={{ peers, phones, onOpenLive: () => onGo("live") }}
+        />
+        {row.trends.map((t) => (
+          <TrendCard key={t.exercise} t={t} onHistory={onHistory} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Current safety envelope per exercise, as set by the therapist. Read-only summary. */
+function LimitsCard({
+  detail,
+  onEdit,
+  patientId,
+  live,
+}: {
+  detail: PatientDetail | null;
+  onEdit: () => void;
+  patientId: string;
+  live: {
+    peers: LivePeer[];
+    phones: Record<string, PhoneLive>;
+    onOpenLive: () => void;
+  };
+}) {
+  // A patient phone in the room: show the live summary; until then (or on request) the QR.
+  const connected = live.peers.some((p) => p.role === "phone");
+  const [wantQr, setWantQr] = useState(false);
+  const list = detail?.program?.exercises ?? [];
+  return (
+    <div className="rounded-(--radius-card) bg-surface p-5 shadow-(--shadow-card)">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold">Batas dari terapis</h3>
+        <Button variant="ghost" size="sm" icon={ShieldAlert} onClick={onEdit}>
+          Ubah
+        </Button>
+      </div>
+      {!detail ? (
+        <Sk className="h-28" />
+      ) : list.length === 0 ? (
+        <p className="text-base text-muted">
+          Belum ada latihan di program. Tambahkan di tab Program.
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {list.map((pe) => {
+            const e = pe.envelope;
+            return (
+              <li key={pe.id} className="rounded-2xl bg-surface-2 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{pe.exercise.name}</span>
+                  <span className="text-xs text-muted">
+                    {e ? `versi ${e.version}` : "belum diatur"}
+                  </span>
+                </div>
+                {e ? (
+                  <>
+                    <dl className="mt-2 grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          ["Sudut", `${e.maxAngleDeg}°`],
+                          ["Kecepatan", `${e.maxVelDegPerS}°/s`],
+                          ["Durasi", `${e.debounceMs} ms`],
+                        ] as const
+                      ).map(([k, v]) => (
+                        <div key={k}>
+                          <dt className="text-xs text-muted">{k}</dt>
+                          <dd className="text-xl font-bold tabular-nums">
+                            {v}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <p className="mt-2 text-sm text-muted">
+                      Saat lewat batas:{" "}
+                      {e.onBreach === "CUE_AND_PAUSE"
+                        ? "suara + jeda latihan"
+                        : "peringatan suara"}
+                      {e.notifyCaregiver ? " · pendamping diberi tahu" : ""}
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-warning">
+                    Pasien belum bisa menyimpan sesi latihan ini sebelum batas
+                    ditetapkan.
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="mt-3">
+        {connected && !wantQr ? (
+          <LiveSummary
+            peers={live.peers}
+            phones={live.phones}
+            onOpenLive={live.onOpenLive}
+            onShowQr={() => setWantQr(true)}
+          />
+        ) : (
+          <>
+            <QuickConnect patientId={patientId} />
+            {connected && (
+              <button
+                type="button"
+                onClick={() => setWantQr(false)}
+                className="mt-2 text-sm font-medium text-primary"
+              >
+                Kembali ke ringkasan live
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

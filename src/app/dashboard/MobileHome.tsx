@@ -1,5 +1,5 @@
 "use client";
-// Nurse on a phone: one scrolling work list, most urgent patient first (src/lib/care/triage.ts).
+// Patient cards (phone "Pasien" section, and the "Perlu dicek" list on Overview): most urgent first (src/lib/care/triage.ts).
 // Each card answers, without opening anything: who, what needs checking, when they last
 // exercised, how the week went, and the latest movement numbers. One tap for the common actions:
 // close a help request, send a message, show the QR to connect phones, open details.
@@ -11,7 +11,6 @@ import {
   HandHelping,
   MessageCircle,
   QrCode,
-  RefreshCw,
   ShieldAlert,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -77,27 +76,21 @@ export function MobileHome({
   rows,
   onOpen,
   onChanged,
-  fetchedAt,
-  fromCache,
+  split = true,
 }: {
   rows: OverviewRow[];
   onOpen: (id: string, tab?: Tab) => void;
   onChanged: () => void;
-  fetchedAt: number | null;
-  fromCache: boolean;
+  /** Headings "Cek dulu" / "Pasien lain". Off when the list is already only urgent patients. */
+  split?: boolean;
 }) {
   // "Cek dulu" = anything high or medium (help, alerts, inactivity, breach rise, cannot-do).
   const urgent = rows.filter((r) => r.flags.some((f) => f.level !== "info"));
   const rest = rows.filter((r) => !urgent.includes(r));
+  if (!split)
+    return <PatientList rows={rows} onOpen={onOpen} onChanged={onChanged} />;
   return (
     <div className="space-y-4">
-      <Summary rows={rows} />
-      <p className="flex items-center gap-1 text-sm text-muted">
-        <RefreshCw size={14} aria-hidden />
-        {fromCache ? "Data tersimpan, " : "Diperbarui "}
-        {fetchedAt ? fmtAgo(new Date(fetchedAt).toISOString()) : "..."}
-        {fromCache ? " (memuat terbaru...)" : " · otomatis tiap 30 detik"}
-      </p>
       {urgent.length > 0 && (
         <h2 className="pt-1 text-lg font-semibold">Cek dulu</h2>
       )}
@@ -255,10 +248,6 @@ function PatientCard({
               </span>
             </li>
           ))}
-          <li className="text-xs text-muted">
-            Puncak sudut sesi terakhir dan arahnya (Theil–Sen, 28 hari). Bukan
-            nilai pemulihan.
-          </li>
         </ul>
       )}
 

@@ -5,7 +5,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Screen } from "@/components/ui/Screen";
 
 // Lab: experiments kept OUT of the main Rehat flow (team decision 28 Nov 2026: focus on Mode 1).
-// Only linked from the small flask button in the dashboard footer. Not a secret (no data here is
+// Moved from /lab on 29 Nov 2026 (a teammate found the old flask button). The only way in now:
+// dashboard Settings, tap the "Tentang" version line 5 times. Not a secret (no data here is
 // sensitive), just out of the way; search engines are told not to index it.
 export const metadata: Metadata = {
   title: "Rehat · Lab",

@@ -11,9 +11,11 @@
 // Many patients at once: each patient has their own live room (patient:<id>), opened only while
 // that patient is open. Nothing from one patient can show up under another.
 import {
-  FlaskConical,
+  BarChart3,
+  LayoutDashboard,
   LogIn,
   LogOut,
+  Settings,
   Smartphone,
   UserPlus,
   Users,
@@ -22,18 +24,21 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signInTherapist, signOutTherapist } from "@/app/screen/_lib/auth";
+import { EmergencyCall } from "@/components/care/EmergencyCall";
 import { HowItWorks } from "@/components/care/HowItWorks";
 import { StrokeWarning } from "@/components/care/StrokeWarning";
-import { AppWindow } from "@/components/fx/AppWindow";
 import { Loader } from "@/components/fx/Loader";
 import { Sk } from "@/components/fx/Morph";
+import { SwitchView } from "@/components/fx/SwitchView";
 import { Toaster, useToast } from "@/components/fx/Toaster";
 import { Alert } from "@/components/ui/Alert";
+import { AppNav, NavSpacer } from "@/components/ui/AppNav";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DemoLogin } from "@/components/ui/DemoLogin";
 import { Screen } from "@/components/ui/Screen";
 import { Tabs } from "@/components/ui/Tabs";
+import { useUrlTab } from "@/hooks/useUrlTab";
 import { deviceLabel, newId } from "@/lib/deviceLabel";
 import type { LivePeer } from "@/lib/live/protocol";
 import { api, type DashError } from "./_lib/api";
@@ -41,11 +46,25 @@ import { clearOverviewCache, useOverview } from "./_lib/useOverview";
 import { useIsDesktop } from "./_lib/useScreen";
 import { ArchiveSection, PATIENTS_CHANGED } from "./CareStatus";
 import { DesktopHome } from "./DesktopHome";
-import { EmergencyOverlay, NotifyPermission } from "./EmergencyOverlay";
-import { AddPatient, Greeting, SearchBox } from "./HomeParts";
-import { PatientView } from "./LazyPatientView";
+import { EmergencyOverlay } from "./EmergencyOverlay";
+import {
+  AddPatient,
+  Greeting,
+  HelpChannelStatus,
+  SearchBox,
+} from "./HomeParts";
 import { MobileHome } from "./MobileHome";
 import type { Tab } from "./PatientView";
+import {
+  OverviewSection,
+  PatientWindow,
+  QuickAddPatient,
+  ReportsSection,
+  SECTIONS,
+  type Section,
+  SettingsSection,
+  Updated,
+} from "./Sections";
 import { watch } from "./watch/store";
 import { WatchLayer } from "./watch/WatchLayer";
 
@@ -296,7 +315,8 @@ function DashboardInner() {
   const [selected, setSelected] = useState<string | null>(null);
   // Where the detail window grows from: the list row, or a watch tile.
   const [originSel, setOriginSel] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("live");
+  const [tab, setTab] = useState<Tab>("overview");
+  const [section, setSection] = useUrlTab<Section>("s", SECTIONS, "overview");
   const [q, setQ] = useState("");
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const isDesktop = useIsDesktop();
@@ -349,7 +369,7 @@ function DashboardInner() {
   const shown = rows.filter((p) =>
     p.displayName.toLowerCase().includes(q.trim().toLowerCase()),
   );
-  const open = useCallback((id: string, t: Tab = "live") => {
+  const open = useCallback((id: string, t: Tab = "overview") => {
     setOriginSel(null);
     setSelected(id);
     setTab(t);
@@ -373,33 +393,31 @@ function DashboardInner() {
     return () => window.removeEventListener(PATIENTS_CHANGED, refresh);
   }, [refresh]);
 
-  const right =
-    auth.kind === "in" ? (
-      <>
-        <NotifyPermission />
-        <span className="hidden text-base text-muted sm:inline">
-          {auth.name}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={LogOut}
-          onClick={async () => {
-            await signOutTherapist();
-            clearOverviewCache();
-            setSelected(null);
-            setAuth({ kind: "out" });
-          }}
-        >
-          Keluar
-        </Button>
-      </>
-    ) : null;
+  const signOut = async () => {
+    await signOutTherapist();
+    clearOverviewCache();
+    setSelected(null);
+    setAuth({ kind: "out" });
+  };
+  const helpWaiting = rows.filter((r) => r.openHelp.length > 0).length;
+  const needCheck = rows.filter((r) =>
+    r.flags.some((f) => f.level !== "info"),
+  ).length;
 
   const created = (id: string) => {
     ov.refresh();
     open(id, "program");
   };
+  // Quick add + emergency call on every section (the call also before sign-in).
+  const right = (
+    <>
+      {auth.kind === "in" && <QuickAddPatient onCreated={created} />}
+      {/* Signed in on a phone the SOS sits beside the bottom bar instead. */}
+      <EmergencyCall
+        className={auth.kind === "in" ? "hidden md:inline-flex" : undefined}
+      />
+    </>
+  );
   const tools = (
     <div className="flex flex-wrap items-start gap-3">
       <AddPatient onCreated={created} />
@@ -470,8 +488,30 @@ function DashboardInner() {
       )}
 
       {auth.kind === "in" && (
-        <div className="space-y-4">
-          {!selected && <Greeting name={auth.name} live={ov.liveState} />}
+        <>
+          <HelpChannelStatus live={ov.liveState} />
+          <AppNav<Section>
+            label="Menu dashboard"
+            value={section}
+            onChange={setSection}
+            action={<EmergencyCall variant="fab" />}
+            items={[
+              {
+                id: "overview",
+                label: "Overview",
+                icon: LayoutDashboard,
+                count: needCheck,
+              },
+              {
+                id: "patients",
+                label: "Pasien",
+                icon: Users,
+                count: helpWaiting,
+              },
+              { id: "reports", label: "Reports", icon: BarChart3 },
+              { id: "settings", label: "Settings", icon: Settings },
+            ]}
+          />
           <AnimatePresence>
             {ov.ping && (
               <EmergencyOverlay
@@ -506,89 +546,94 @@ function DashboardInner() {
           )}
           {ov.rows === null && !ov.error && <HomeSkeleton />}
 
-          {ov.rows && rows.length === 0 && !q && !selected && (
+          {ov.rows && rows.length === 0 && !q && section !== "settings" ? (
             <GettingStarted>
               <AddPatient onCreated={created} defaultOpen />
             </GettingStarted>
-          )}
-          {isDesktop === false &&
-            !(ov.rows && rows.length === 0 && !q && !selected) &&
+          ) : (
             ov.rows && (
               <>
-                {tools}
-                <MobileHome
-                  rows={shown}
-                  onOpen={open}
-                  onChanged={ov.refresh}
-                  fetchedAt={ov.fetchedAt}
-                  fromCache={ov.fromCache}
-                />
-
-                <StrokeWarning compact />
-                <AnimatePresence>
-                  {selected && me && (
-                    <AppWindow
-                      key={selected}
-                      origin={originSel ?? `[data-origin="p-${selected}"]`}
-                      onClose={() => {
-                        setSelected(null);
-                        ov.refresh();
-                      }}
-                      label="Detail pasien"
-                    >
-                      <div className="px-4 pb-6">
-                        <PatientView
-                          key={`${selected}:${tab}`}
-                          patientId={selected}
-                          me={me}
-                          initialTab={tab}
-                          onBack={() => {
-                            setSelected(null);
-                            ov.refresh();
-                          }}
-                          onAlertsChanged={ov.refresh}
-                        />
-                      </div>
-                    </AppWindow>
+                {/* Greeting + freshness on every section (team request). */}
+                <div className="mb-5">
+                  <Greeting
+                    name={auth.name}
+                    right={
+                      <Updated
+                        fetchedAt={ov.fetchedAt}
+                        fromCache={ov.fromCache}
+                      />
+                    }
+                  />
+                </div>
+                <SwitchView value={section} order={SECTIONS}>
+                  {section === "overview" && (
+                    <OverviewSection
+                      name={auth.name}
+                      rows={rows}
+                      onOpen={open}
+                      onChanged={ov.refresh}
+                      goPatients={() => setSection("patients")}
+                      fetchedAt={ov.fetchedAt}
+                      fromCache={ov.fromCache}
+                    />
                   )}
-                </AnimatePresence>
+                  {section === "patients" && (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-end justify-between gap-3">
+                        <h2 className="text-3xl font-bold tracking-tight">
+                          Pasien{" "}
+                          <span className="font-normal text-muted">
+                            {rows.length}
+                          </span>
+                        </h2>
+                      </div>
+                      {tools}
+                      {isDesktop ? (
+                        <DesktopHome
+                          rows={shown}
+                          selected={selected}
+                          onOpen={open}
+                        />
+                      ) : (
+                        <MobileHome
+                          rows={shown}
+                          onOpen={open}
+                          onChanged={ov.refresh}
+                        />
+                      )}
+                      <ArchiveSection me={me} />
+                    </div>
+                  )}
+                  {section === "reports" && (
+                    <ReportsSection
+                      rows={rows}
+                      fetchedAt={ov.fetchedAt}
+                      onOpen={open}
+                    />
+                  )}
+                  {section === "settings" && (
+                    <SettingsSection name={auth.name} onSignOut={signOut} />
+                  )}
+                </SwitchView>
               </>
-            )}
-
-          {isDesktop === true && ov.rows && rows.length > 0 && (
-            <>
-              {tools}
-              <DesktopHome
-                rows={shown}
-                selected={selected}
-                tab={tab}
-                onOpen={open}
-                onClose={() => setSelected(null)}
-                onChanged={ov.refresh}
-                me={me}
-                fetchedAt={ov.fetchedAt}
-                origin={originSel}
-              />
-            </>
+            )
           )}
-        </div>
-      )}
 
-      {auth.kind === "in" && <ArchiveSection me={me} />}
-      <footer className="flex items-center justify-between pt-6 text-sm text-muted">
-        <span />
-        {/* Mode 2 (gesture / sign language) is a lab experiment, kept out of the main flow. */}
-        {auth.kind === "in" && (
-          <Link
-            href="/lab"
-            className="inline-flex items-center gap-1 rounded-lg p-2 text-muted/70 hover:bg-surface-2 hover:text-muted"
-            aria-label="Lab eksperimen"
-            title="Lab eksperimen"
-          >
-            <FlaskConical size={16} aria-hidden />
-          </Link>
-        )}
-      </footer>
+          <PatientWindow
+            row={rows.find((r) => r.id === selected) ?? null}
+            selected={selected}
+            tab={tab}
+            me={me}
+            origin={originSel}
+            onClose={() => {
+              setSelected(null);
+              ov.refresh();
+            }}
+            onChanged={ov.refresh}
+          />
+          <NavSpacer />
+        </>
+      )}
     </Screen>
   );
 }
