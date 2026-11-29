@@ -98,6 +98,34 @@ export function WordReveal({
         ))}
       </span>
     );
+  // Page-load words (hero): a CSS animation, so they start at first paint instead of waiting
+  // for React to hydrate (on a slow phone the headline stayed invisible ~4 s).
+  if (onMount)
+    return (
+      <span className={className}>
+        <span className="sr-only">{text}</span>
+        {words.map((w, i) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: words can repeat; order is fixed
+            key={i}
+            aria-hidden
+            className={cn(
+              "hero-in hero-in--word inline-block whitespace-pre",
+              gradient && "text-gradient-word",
+            )}
+            style={
+              {
+                ...grad(i),
+                "--d": `${delay + i * stagger}s`,
+              } as React.CSSProperties
+            }
+          >
+            {w}
+            {i < words.length - 1 ? " " : ""}
+          </span>
+        ))}
+      </span>
+    );
   const to = { opacity: 1, y: "0em", filter: "blur(0px)" };
   return (
     <span className={className}>
@@ -113,9 +141,8 @@ export function WordReveal({
           )}
           style={grad(i)}
           initial={{ opacity: 0, y: "0.45em", filter: "blur(10px)" }}
-          {...(onMount
-            ? { animate: to }
-            : { whileInView: to, viewport: { once: true, margin: "-8% 0px" } })}
+          whileInView={to}
+          viewport={{ once: true, margin: "-8% 0px" }}
           transition={{ duration: 0.9, ease: EASE, delay: delay + i * stagger }}
         >
           {w}

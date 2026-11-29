@@ -397,7 +397,7 @@ export function DesktopHome({
             onClose={onClose}
             label={`Detail ${sel.displayName}`}
           >
-            <div className="grid grid-cols-[360px_1fr] gap-5 px-5 pb-6">
+            <div className="grid grid-cols-[minmax(300px,360px)_minmax(0,1fr)] gap-5 px-5 pb-6">
               <div className="sticky top-2 max-h-[calc(100vh-5rem)] space-y-4 self-start overflow-y-auto pb-2">
                 <Card title={`Ringkasan ${sel.displayName}`}>
                   <FlagList flags={sel.flags} />

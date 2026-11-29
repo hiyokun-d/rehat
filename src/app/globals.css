@@ -314,7 +314,47 @@ html.ecg-scroll::-webkit-scrollbar {
 :root[data-lite] .lm-spin,
 :root[data-lite] .rehat-mark .rm-disc,
 :root[data-lite] .rehat-mark .rm-pulse {
+  /* biome-ignore lint/complexity/noImportantStyles: must beat each state's own animation rule */
   animation: none !important;
+}
+
+/* The boot splash is hidden after ~1 s but its mark kept animating forever (measured). Let its
+   monitor run 2 loops and stop. */
+.boot-splash .rm-scroll {
+  animation-iteration-count: 2;
+}
+:root[data-lite] .ambient-blob,
+:root[data-lite] .text-gradient {
+  animation: none;
+}
+
+/* Hero entrances (landing/Hero.tsx, kit WordReveal onMount): plain CSS so they start at the
+   first paint, before JS. Same look as the motion versions they replaced. */
+.hero-in {
+  animation: hero-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both;
+}
+.hero-in--word {
+  --y: 0.45em;
+  --blur: 10px;
+}
+.hero-in--rise {
+  --y: 60px;
+  animation-duration: 1.4s;
+}
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--y, 14px)) scale(var(--s, 1));
+    filter: blur(var(--blur, 6px));
+  }
+}
+:root[data-lite] .hero-in {
+  --blur: 0px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-in {
+    animation: none;
+  }
 }
 
 /* Boot splash (app/layout.tsx): plays the mark's intro on every full page load, then lifts by
@@ -404,11 +444,10 @@ html.ecg-scroll::-webkit-scrollbar {
    custom property resolves where it is declared, so the stacks must be re-declared here too. */
 .landing {
   --font-display:
-    var(--font-l-display), var(--font-poppins), ui-sans-serif, sans-serif;
+    var(--font-l-body), var(--font-poppins), ui-sans-serif, sans-serif;
   --font-body:
     var(--font-l-body), var(--font-poppins), ui-sans-serif, sans-serif;
-  --font-mono:
-    var(--font-l-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, "Roboto Mono", Menlo, monospace;
 }
 /* Hide scrollbars on horizontal rails, keep keyboard focus visible. */
 .landing :focus-visible {
@@ -514,7 +553,8 @@ html.ecg-scroll::-webkit-scrollbar {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: text-sheen 9s ease-in-out infinite;
+  /* Twice, then rest: an endless background-position animation repaints the text every frame. */
+  animation: text-sheen 9s ease-in-out 2;
 }
 @keyframes text-sheen {
   50% {

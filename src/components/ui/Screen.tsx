@@ -1,12 +1,5 @@
 "use client";
-import {
-  Check,
-  CircleAlert,
-  Info,
-  LoaderCircle,
-  type LucideIcon,
-  WifiOff,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 // Page shell: animated backdrop, the header that becomes a Dynamic Island, content column.
 import {
   AnimatePresence,
@@ -273,19 +266,13 @@ function useHealth(report: (k: string, i: StatusItem | null) => void) {
   }, [report]);
 }
 
-const ICON: Record<IslandTone, LucideIcon> = {
-  info: Info,
-  busy: LoaderCircle,
-  success: Check,
-  warning: WifiOff,
-  danger: CircleAlert,
-};
-const ICON_BG: Record<IslandTone, string> = {
-  info: "bg-white/15",
-  busy: "bg-teal-500/30 text-teal-200",
-  success: "bg-emerald-500 text-white",
-  warning: "bg-amber-400 text-black",
-  danger: "bg-red-500 text-white",
+/** Island event tone -> the shape the mark takes. */
+const TONE_GLYPH: Record<IslandTone, LiveMarkState> = {
+  info: "info",
+  busy: "loading",
+  success: "ok",
+  warning: "warn",
+  danger: "alert",
 };
 
 function useIslandState() {
@@ -562,7 +549,6 @@ export function Screen({
   });
   const island = expanded || !!ev || (scrolled && !(peek && !hasActs));
   const tone = ev?.tone ?? "info";
-  const Icon = ev?.icon ?? ICON[tone];
   const ctx = useMemo(() => show, [show]);
   const statusBox = useRef<HTMLDivElement>(null);
   const cardBox = useRef<HTMLDivElement>(null);
@@ -862,18 +848,8 @@ export function Screen({
 
   const eventContent = ev && (
     <>
-      <span
-        className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-full",
-          ICON_BG[tone],
-        )}
-      >
-        <Icon
-          size={18}
-          className={tone === "busy" ? "animate-spin" : undefined}
-          aria-hidden
-        />
-      </span>
+      {/* One visual language: every event shows the shapeshifting mark (no separate icons). */}
+      <LiveMark size={32} state={TONE_GLYPH[tone]} react={false} />
       <span className="flex flex-col whitespace-nowrap">
         <span className="text-sm leading-tight font-semibold">{ev.title}</span>
         {ev.sub && (
@@ -903,7 +879,11 @@ export function Screen({
               <div
                 className={cn(
                   // Always on top (above dialogs, overlays and toasts): every state passes through here.
-                  "pointer-events-none fixed inset-x-0 top-3 z-[9999] mx-auto px-3",
+                  // The island (dot / event / activity) is always on top: every state passes
+                  // through it. The full header bar is not the island: it stays under dialogs and
+                  // app windows (z-40) so it never covers them.
+                  "pointer-events-none fixed inset-x-0 top-3 mx-auto px-3",
+                  island ? "z-[9999]" : "z-40",
                   narrow
                     ? "max-w-md"
                     : wide

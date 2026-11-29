@@ -1,6 +1,6 @@
 "use client";
 // Hooks around the pure demo simulation (src/lib/landing/sim.ts).
-import { useReducedMotion } from "motion/react";
+import { useReducedMotionConfig } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { demoSession, frameAt, type SimRun } from "@/lib/landing/sim";
 import { useTier } from "./useCapability";
@@ -11,9 +11,12 @@ export function useDemoSession() {
 
 /**
  * A looping clock over [from, to) of the demo run, ticking only while the element is on screen.
- * Re-renders at ~30 fps (8 fps on weak phones), enough for numbers and an SVG gauge.
- * Changing the range restarts at `from`. Reduced motion: frozen at `frozenAt`.
+ * Re-renders 20 times a second, enough for numbers and an SVG gauge (it eases between values).
+ * Changing the range restarts at `from`. Reduced motion and lite (weak devices): frozen at
+ * `frozenAt`.
  */
+const FRAME_MS = 50;
+
 export function useSimClock(
   run: SimRun,
   {
@@ -22,9 +25,10 @@ export function useSimClock(
     frozenAt = from,
   }: { from?: number; to?: number; frozenAt?: number } = {},
 ) {
-  const reduce = useReducedMotion();
+  // Weak devices (lite) and reduced motion get one still frame: each tick re-renders the whole
+  // phone drawing, which measured as the biggest idle CPU cost on a 6x-throttled phone.
   const tier = useTier();
-  const frameMs = tier === "lite" ? 125 : 33;
+  const reduce = useReducedMotionConfig() || tier === "lite";
   const ref = useRef<HTMLDivElement>(null);
   const [t, setT] = useState(frozenAt);
   useEffect(() => {
@@ -41,7 +45,7 @@ export function useSimClock(
     let lastSet = 0;
     setT(from);
     const loop = (now: number) => {
-      if (now - lastSet > frameMs) {
+      if (now - lastSet > FRAME_MS) {
         lastSet = now;
         elapsed = (now - t0) % span;
         setT(from + elapsed);
@@ -60,6 +64,6 @@ export function useSimClock(
       io.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [reduce, from, to, frozenAt, frameMs]);
+  }, [reduce, from, to, frozenAt]);
   return { ref, t, frame: frameAt(run, t) };
 }

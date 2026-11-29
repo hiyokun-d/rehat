@@ -4,7 +4,8 @@
 // full-width strip. Each card has a small flat animation that shows the rule instead of only
 // saying it. Animations loop slowly and stop for reduced motion (MotionRoot).
 import { CloudUpload, Pause, Signal, Smartphone } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useInView, useReducedMotionConfig } from "motion/react";
+import { useRef } from "react";
 import { cn } from "@/lib/cn";
 import { DEMO_ENVELOPE, ESCALATION, PRINCIPLES } from "@/lib/landing/content";
 import {
@@ -19,13 +20,26 @@ import {
 const LOOP = { repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" } as const;
 
 /**
+ * Endless loops run only while the drawing is on screen, and never in lite / reduced motion.
+ * Before this they ran all the time, offscreen too (measured: a big part of the landing page's
+ * idle CPU on a throttled phone).
+ */
+function useLoop<T extends Element>() {
+  const ref = useRef<T>(null);
+  const seen = useInView(ref, { margin: "80px" });
+  const reduce = useReducedMotionConfig();
+  return [ref, seen && !reduce] as const;
+}
+
+/**
  * Shoulder flexion seen from the side: a seated person, arm hanging down (0°), rising forward
  * (90° = level) and up. A phone is strapped to the upper arm (screen, camera dot, strap) so it
  * is recognisable as a phone. Red line = the therapist's limit; the red wedge = over the limit.
  * Flat SVG, rotate only.
  */
 function LimitArt() {
-  const reduce = useReducedMotion();
+  const [ref, live] = useLoop<SVGSVGElement>();
+  const reduce = !live;
   const lim = DEMO_ENVELOPE.maxAngleDeg;
   const P = { x: 92, y: 110 }; // shoulder
   const L = 84; // arm length
@@ -40,7 +54,7 @@ function LimitArt() {
   const pEnd = pt(165, R);
   const wedgeEnd = pt(165, R + 6);
   return (
-    <svg viewBox="0 0 240 226" className="h-full w-full" aria-hidden>
+    <svg ref={ref} viewBox="0 0 240 226" className="h-full w-full" aria-hidden>
       <title>Lengan dengan HP terikat, naik melewati batas terapis</title>
       {/* over-the-limit zone */}
       <path
@@ -100,7 +114,7 @@ function LimitArt() {
           animate={
             reduce ? { rotate: -60 } : { rotate: [-8, -70, -108, -70, -8] }
           }
-          transition={reduce ? undefined : { duration: 5, ...LOOP }}
+          transition={reduce ? { duration: 0.6 } : { duration: 5, ...LOOP }}
         >
           <line
             x1={0}
@@ -154,13 +168,14 @@ function LimitArt() {
 }
 
 function SignalArt() {
-  const reduce = useReducedMotion();
+  const [ref, live] = useLoop<HTMLDivElement>();
+  const t = live ? { duration: 4, ...LOOP } : { duration: 0.3 };
   return (
-    <div className="flex items-center gap-4" aria-hidden>
+    <div ref={ref} className="flex items-center gap-4" aria-hidden>
       <motion.span
         className="grid size-12 place-items-center rounded-2xl bg-success-soft text-success"
-        animate={reduce ? undefined : { opacity: [1, 1, 0.25, 0.25, 1] }}
-        transition={{ duration: 4, ...LOOP }}
+        animate={live ? { opacity: [1, 1, 0.25, 0.25, 1] } : { opacity: 1 }}
+        transition={t}
       >
         <Signal size={22} />
       </motion.span>
@@ -168,11 +183,11 @@ function SignalArt() {
       <motion.span
         className="grid size-12 place-items-center rounded-2xl bg-warning-soft text-warning"
         animate={
-          reduce
-            ? undefined
-            : { scale: [0.8, 0.8, 1, 1, 0.8], opacity: [0.3, 0.3, 1, 1, 0.3] }
+          live
+            ? { scale: [0.8, 0.8, 1, 1, 0.8], opacity: [0.3, 0.3, 1, 1, 0.3] }
+            : { scale: 1, opacity: 1 }
         }
-        transition={{ duration: 4, ...LOOP }}
+        transition={t}
       >
         <Pause size={22} />
       </motion.span>
@@ -181,16 +196,24 @@ function SignalArt() {
 }
 
 function QueueArt() {
-  const reduce = useReducedMotion();
+  const [ref, live] = useLoop<HTMLDivElement>();
   return (
-    <div className="flex items-center gap-3" aria-hidden>
+    <div ref={ref} className="flex items-center gap-3" aria-hidden>
       <div className="flex gap-1.5">
         {[0, 1, 2].map((i) => (
           <motion.span
             key={i}
             className="h-8 w-5 rounded-md bg-primary"
-            animate={reduce ? undefined : { x: [0, 0, 64], opacity: [1, 1, 0] }}
-            transition={{ duration: 3, delay: i * 0.35, ...LOOP }}
+            animate={
+              live
+                ? { x: [0, 0, 64], opacity: [1, 1, 0] }
+                : { x: 0, opacity: 1 }
+            }
+            transition={
+              live
+                ? { duration: 3, delay: i * 0.35, ...LOOP }
+                : { duration: 0.3 }
+            }
           />
         ))}
       </div>

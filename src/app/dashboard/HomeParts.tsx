@@ -91,8 +91,10 @@ export function StatTile({
         <div
           className={cn(
             "text-sm",
+            // Same colour as the tile's own text (dark on light red in dark mode, white on dark
+            // red in light mode), slightly softer. A fixed white failed contrast in dark mode.
             tone === "danger" || tone === "primary"
-              ? "text-white/85"
+              ? "font-medium opacity-90"
               : "text-muted",
           )}
         >

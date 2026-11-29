@@ -74,47 +74,39 @@ export function Hero() {
         style={reduce ? undefined : { y: textY, opacity: textO }}
         className="mx-auto max-w-5xl text-center"
       >
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: EASE }}
-          className="glass mx-auto inline-flex rounded-full px-4 py-1.5 text-sm font-medium text-muted"
-        >
+        {/* Entrances above the fold are CSS (.hero-in): they run from the first paint, without
+            waiting for JS. With motion they waited for hydration (~4-5 s LCP on a slow phone). */}
+        <div className="hero-in glass mx-auto inline-flex rounded-full px-4 py-1.5 text-sm font-medium text-muted">
           {HERO_COPY.eyebrow}
-        </motion.div>
+        </div>
         <h1 className="mt-6 font-display text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.04em] text-balance sm:text-7xl lg:text-[5.75rem]">
           <WordReveal text={HERO_COPY.titleA} onMount delay={0.15} />
           <br />
           <WordReveal text={HERO_COPY.titleB} onMount delay={0.4} gradient />
         </h1>
-        <motion.p
-          initial={{ opacity: 0, y: 16, filter: "blur(6px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ duration: 1, ease: EASE, delay: 0.75 }}
-          className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl"
+        <p
+          className="hero-in mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl"
+          style={{ "--d": "0.5s" } as React.CSSProperties}
         >
           {HERO_COPY.subtitle}
-        </motion.p>
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, ease: EASE, delay: 0.9 }}
-          className="mt-8 flex justify-center"
+        </p>
+        <div
+          className="hero-in mt-8 flex justify-center"
+          style={{ "--d": "0.65s" } as React.CSSProperties}
         >
           <DeviceCtas center />
-        </motion.div>
+        </div>
       </motion.div>
 
       <div className="relative mx-auto mt-14 max-w-3xl sm:mt-20">
-        <motion.div
-          initial={{ opacity: 0, y: 60, scale: 0.94 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 1.4, ease: EASE, delay: 0.55 }}
+        <div
+          className="hero-in hero-in--rise"
+          style={{ "--d": "0.45s" } as React.CSSProperties}
         >
           <motion.div style={reduce ? undefined : { scale: phoneScale }}>
             <LivePhone />
           </motion.div>
-        </motion.div>
+        </div>
         {/* Floating notes around the phone. Wide screens only: on a phone they would cover it. */}
         <motion.div
           style={reduce ? undefined : { y: chipsY }}

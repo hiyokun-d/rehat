@@ -17,6 +17,25 @@ function hintsSayLow(): boolean {
   );
 }
 
+/**
+ * Raw JS speed: a fixed math loop, best of two runs (the first includes JIT warm-up).
+ * Frame timing alone missed weak devices: an idle page holds 60 fps even on a slow CPU
+ * (verified: 6x CPU throttle in Chrome never switched lite on). Reference points, measured
+ * 29 Nov 2026: Apple M-series ~4 ms, the same with 6x throttle (cheap-Android class) ~20-25 ms.
+ * The 14 ms cut-off is a team ASSUMPTION, to be checked on real budget phones.
+ */
+function cpuMs(): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (let r = 0; r < 2; r++) {
+    const t = performance.now();
+    let x = 0;
+    for (let i = 0; i < 3e6; i++) x += Math.sqrt(i);
+    if (x < 0) console.log(x); // keep the loop from being optimised away
+    best = Math.min(best, performance.now() - t);
+  }
+  return best;
+}
+
 /** Average frame time over ~1 s of animation frames. A phone that cannot hold ~30 fps is weak. */
 function measureFrames(): Promise<number> {
   return new Promise((res) => {
@@ -44,7 +63,12 @@ export async function detectLite(): Promise<boolean> {
     const saved = localStorage.getItem(KEY);
     if (saved === "1" || saved === "0") return saved === "1";
   } catch {}
-  if (hintsSayLow()) return true;
+  if (hintsSayLow() || cpuMs() > 14) {
+    try {
+      localStorage.setItem(KEY, "1");
+    } catch {}
+    return true;
+  }
   if (document.visibilityState !== "visible") return false;
   const ms = await measureFrames();
   const lite = ms > 34;

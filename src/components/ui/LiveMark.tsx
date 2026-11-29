@@ -234,7 +234,11 @@ export function LiveMark({
   useEffect(() => {
     if (!react || reduce) return;
     let t: ReturnType<typeof setTimeout> | undefined;
+    // Ignore the first 1.5 s: page setup (fonts, hiding the native scrollbar for the ECG rail)
+    // fires resize events that are not the person resizing anything.
+    const since = performance.now();
     const on = () => {
+      if (performance.now() - since < 1500) return;
       setResizing(true);
       clearTimeout(t);
       t = setTimeout(() => setResizing(false), 650);

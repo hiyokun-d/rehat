@@ -9,12 +9,11 @@ import { landingFontVars } from "./fonts";
 import { Hero } from "./Hero";
 import { HowItWorks } from "./HowItWorks";
 import { LandingHeader } from "./LandingHeader";
+import { LazyPlayground, LazyTryIt } from "./LazySections";
 import { Outro } from "./Outro";
-import { Playground } from "./Playground";
 import { Principles } from "./Principles";
 import { Roles } from "./Roles";
 import { Statement } from "./Statement";
-import { TryItSection } from "./TryItSection";
 
 export function LandingPage() {
   return (
@@ -28,9 +27,10 @@ export function LandingPage() {
         <Statement />
         <HowItWorks />
         <Principles />
-        <Playground />
+        {/* Code-heavy sections load when the reader gets near (LazySections). */}
+        <LazyPlayground />
         <Roles />
-        <TryItSection />
+        <LazyTryIt />
         <Faq />
       </main>
       <Outro />
