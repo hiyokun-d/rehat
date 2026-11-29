@@ -411,6 +411,7 @@ function DashboardInner() {
               langsung di HP. Perawat melihat siapa yang perlu dibantu dulu.
             </p>
             <HowItWorks />
+            <StrokeWarning compact />
           </div>
           <div className="order-1 space-y-4 lg:order-2">
             <LoginCard onDone={checkAuth} />
@@ -425,7 +426,6 @@ function DashboardInner() {
                 <Smartphone size={20} aria-hidden /> Buka halaman HP
               </Link>
             </Card>
-            <StrokeWarning compact />
           </div>
         </div>
       )}

@@ -363,7 +363,7 @@ export function SensorSection() {
                           <p className="text-sm leading-relaxed text-muted sm:text-base">
                             {s.body}
                           </p>
-                          <div className="mt-2 inline-block rounded-lg bg-ink px-2.5 py-1 font-mono text-xs text-primary-soft sm:text-sm">
+                          <div className="mt-2 inline-block rounded-lg bg-ink px-2.5 py-1 font-mono text-xs text-primary-on-ink sm:text-sm">
                             {s.eq}
                           </div>
                         </motion.div>
@@ -497,7 +497,7 @@ export function SensorSection() {
           </div>
 
           {/* Readout strip: the numbers a phone in this pose reports, and what our filter makes of them. */}
-          <div className="grid grid-cols-4 gap-x-3 gap-y-1 rounded-2xl border border-ink-line bg-ink px-3 py-2 text-primary-fg sm:grid-cols-7 lg:col-span-2 lg:px-5">
+          <div className="grid grid-cols-4 gap-x-3 gap-y-1 rounded-2xl border border-ink-line bg-ink px-3 py-2 text-on-ink sm:grid-cols-7 lg:col-span-2 lg:px-5">
             {[
               ["aₓ", "ax", "m/s²"],
               ["a_y", "ay", "m/s²"],

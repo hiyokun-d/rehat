@@ -148,7 +148,14 @@ export default function World3D({ onReady }: { onReady?: () => void }) {
     });
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0xeef3f2, 4, 22);
+    // The field must fade into the page, and the page colour depends on the OS scheme.
+    // Read the tokens instead of hardcoding a light value (globals.css owns both palettes).
+    const rootStyle = getComputedStyle(document.documentElement);
+    const tokenColor = (name: string, fallback: number) => {
+      const value = rootStyle.getPropertyValue(name).trim();
+      return new THREE.Color(value || fallback);
+    };
+    scene.fog = new THREE.Fog(tokenColor("--color-bg", 0xeef3f2), 4, 22);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
     scene.add(new THREE.HemisphereLight(0xffffff, 0xbcd3cd, 2.2));
     const key = new THREE.DirectionalLight(0xffffff, 2.4);
@@ -186,7 +193,7 @@ export default function World3D({ onReady }: { onReady?: () => void }) {
     const GAP = 4.5; // world units between planes
     for (let i = 0; i < LAYERS; i++) makeLayer(-1.2 - i * GAP, 22, 12.5, 0.62);
     // Resting needles are pale so body text in front stays easy to read; only moving ones gain colour.
-    const ink = new THREE.Color(0xb7c7c2);
+    let ink = tokenColor("--color-needle", 0xb7c7c2);
     const teal = new THREE.Color(0x0f766e);
     const hot = new THREE.Color(0xd9622b);
     const col = new THREE.Color();
@@ -334,6 +341,16 @@ export default function World3D({ onReady }: { onReady?: () => void }) {
     const endPos = new THREE.Vector3();
     const endLook = new THREE.Vector3();
     const fog = scene.fog as THREE.Fog;
+    // The toggle changes the tokens at runtime; refresh the two WebGL colours so the field
+    // keeps fading into the page instead of staying in the palette it was created with.
+    const themeObserver = new MutationObserver(() => {
+      fog.color.copy(tokenColor("--color-bg", 0xeef3f2));
+      ink = tokenColor("--color-needle", 0xb7c7c2);
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
     const TRAVEL = 40; // world units of Z travelled from top to bottom of the page
     const ray = new THREE.Raycaster();
     const plane = new THREE.Plane();
@@ -566,6 +583,7 @@ export default function World3D({ onReady }: { onReady?: () => void }) {
 
     return () => {
       io.disconnect();
+      themeObserver.disconnect();
       disposeCards();
       bgfx.dispose();
       arrive.disconnect();

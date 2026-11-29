@@ -153,7 +153,7 @@ export default function Scene2D({
         x="0"
         y="4"
         textAnchor="middle"
-        className="fill-white font-mono text-[11px]"
+        className="fill-white font-mono text-[11px] tabular-nums"
       >
         0°
       </text>
@@ -252,14 +252,14 @@ export default function Scene2D({
           cy="45"
           rx="30"
           ry="62"
-          fill="var(--color-border)"
+          fill="var(--color-figure)"
           opacity="0.6"
         />
         <circle
           cx="-38"
           cy="-40"
           r="20"
-          fill="var(--color-border)"
+          fill="var(--color-figure)"
           opacity="0.6"
         />
         <g ref={set("piv-s")}>
@@ -290,14 +290,14 @@ export default function Scene2D({
           width="320"
           height="8"
           rx="3"
-          fill="var(--color-border)"
+          fill="var(--color-figure)"
         />
         <ellipse
           cx="-118"
           cy="-50"
           rx="26"
           ry="55"
-          fill="var(--color-border)"
+          fill="var(--color-figure)"
           opacity="0.6"
         />
         <line

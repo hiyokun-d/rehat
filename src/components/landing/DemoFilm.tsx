@@ -165,7 +165,7 @@ export function DemoFilm() {
       style={{ height: "640vh" }}
     >
       <div className="sticky top-0 h-dvh px-2 pt-14 pb-2 sm:px-4 sm:pt-16 sm:pb-4">
-        <div className="relative mx-auto flex h-full max-w-7xl flex-col overflow-hidden rounded-[1.8rem] bg-ink text-primary-fg">
+        <div className="relative mx-auto flex h-full max-w-7xl flex-col overflow-hidden rounded-[1.8rem] bg-ink text-on-ink">
           {/* Title + caption */}
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 pt-4 sm:px-7 sm:pt-6">
             <div className="min-w-0">
@@ -177,7 +177,7 @@ export function DemoFilm() {
               </Heading>
             </div>
             <div className="flex items-center gap-2 font-mono text-[0.68rem] text-white/50">
-              <span className="rounded-full bg-warning-soft/15 px-2 py-0.5 uppercase text-warning-soft">
+              <span className="rounded-full bg-warning-on-ink/15 px-2 py-0.5 uppercase text-warning-on-ink">
                 Contoh · data sintetis
               </span>
               <span className="hidden sm:inline">
@@ -429,7 +429,7 @@ export function DemoFilm() {
                     title="internet putus"
                   />
                   <div
-                    className="absolute inset-y-0 left-0 rounded-full bg-primary-soft"
+                    className="absolute inset-y-0 left-0 rounded-full bg-primary"
                     style={{ width: `${(t / D) * 100}%` }}
                   />
                 </div>
@@ -441,7 +441,7 @@ export function DemoFilm() {
                       e.kind === "breach"
                         ? "size-3 bg-danger ring-2 ring-ink"
                         : e.kind === "lost"
-                          ? "size-3 bg-warning-soft ring-2 ring-ink"
+                          ? "size-3 bg-warning-on-ink ring-2 ring-ink"
                           : e.kind === "rep"
                             ? "h-2.5 w-px bg-white/50"
                             : "size-1.5 bg-white/60",

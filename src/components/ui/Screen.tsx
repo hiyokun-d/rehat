@@ -27,6 +27,7 @@ import {
 } from "react";
 import { Glitch } from "@/components/fx/Glitch";
 import { cine, SHADOW_REST } from "@/components/fx/springs";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/cn";
 
 function Backdrop() {
@@ -437,6 +438,20 @@ export function Screen({
   children: React.ReactNode;
 }) {
   const { scrollY } = useScroll();
+  // The island is translucent white in light mode; follow the theme attribute written by the
+  // inline script / ThemeToggle so it does not become a bright bar over a dark page.
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const sync = () =>
+      setDark(document.documentElement.dataset.theme === "dark");
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, []);
   const [scrolled, setScrolled] = useState(false);
   const [peek, setPeek] = useState(false);
   const { ev, online, show } = useIslandState();
@@ -636,7 +651,9 @@ export function Screen({
             : 46;
   const bg =
     mode === "full"
-      ? "rgba(255,255,255,0.88)"
+      ? dark
+        ? "rgba(23,35,31,0.92)"
+        : "rgba(255,255,255,0.88)"
       : (mode === "event" && ev?.tone === "danger") ||
           (mode === "compact" && actDanger)
         ? "rgb(122,18,12)"
@@ -955,6 +972,7 @@ export function Screen({
                         </button>
                       )}
                       <StatusChip all={all} worst={worstStatus} />
+                      <ThemeToggle />
                       {right}
                     </div>
                   </motion.div>

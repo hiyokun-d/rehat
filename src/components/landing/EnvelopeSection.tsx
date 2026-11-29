@@ -130,7 +130,7 @@ export function EnvelopeSection() {
         <Reveal delay={0.08}>
           <div
             data-tilt
-            className="rounded-[1.6rem] border border-ink-line bg-ink p-4 text-primary-fg sm:p-6"
+            className="rounded-[1.6rem] border border-ink-line bg-ink p-4 text-on-ink sm:p-6"
           >
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
               <Readout

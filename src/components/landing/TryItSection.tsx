@@ -247,7 +247,7 @@ export function TryItSection() {
             ) : (
               <div
                 data-tilt
-                className="mx-auto max-w-sm rounded-[1.6rem] border border-ink-line bg-ink p-5 text-primary-fg"
+                className="mx-auto max-w-sm rounded-[1.6rem] border border-ink-line bg-ink p-5 text-on-ink"
               >
                 <div className="flex items-center justify-between gap-2">
                   <StatusPill tone={ui.tone} label={ui.label} />

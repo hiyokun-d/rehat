@@ -23,7 +23,14 @@ const SHOW: Record<DeviceKind, string> = {
   phone: "flex pointer-fine:hidden",
 };
 
-export function DeviceCtas({ dark = false }: { dark?: boolean }) {
+export function DeviceCtas({
+  dark = false,
+  emphasis = false,
+}: {
+  dark?: boolean;
+  /** Makes the primary CTA pop on a dark page (used by the closing section). */
+  emphasis?: boolean;
+}) {
   return (
     <>
       {(Object.keys(CTA_BY_DEVICE) as DeviceKind[]).map((device) => (
@@ -32,13 +39,15 @@ export function DeviceCtas({ dark = false }: { dark?: boolean }) {
             const it = ITEMS[id];
             const Icon = it.icon;
             const cls = cn(
-              "group inline-flex min-h-14 items-center gap-2 rounded-full px-6 text-base font-semibold transition-colors",
+              "group inline-flex min-h-14 items-center gap-2 rounded-full px-6 text-base font-semibold transition",
               primary
                 ? dark
-                  ? "bg-white text-ink hover:bg-primary-soft"
-                  : "bg-ink text-primary-fg hover:bg-primary-hover"
+                  ? "bg-white text-ink hover:opacity-85"
+                  : emphasis
+                    ? "outro-primary bg-primary text-primary-fg hover:bg-primary-hover"
+                    : "bg-ink text-on-ink hover:bg-ink-2"
                 : dark
-                  ? "border border-white/25 text-primary-fg hover:bg-white/10"
+                  ? "border border-white/25 text-on-ink hover:bg-white/10"
                   : "border border-text/15 bg-surface/70 text-text backdrop-blur hover:bg-surface",
             );
             const inner = (

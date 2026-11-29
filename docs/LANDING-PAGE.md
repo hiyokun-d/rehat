@@ -271,3 +271,41 @@ Setelah tim memilih 1 variasi (atau gabungan elemen terbaiknya), variasi terpili
 - [ ] Tidak ada angka klinis tanpa label `CONTOH · BUKAN NILAI KLINIS`, tidak ada klaim diagnosis/skor pemulihan, tidak ada mention IoT, tidak ada link `/lab`.
 - [ ] Semua link `/dashboard` dan `/phone` bekerja; link *"Kembali ke dashboard"* di `/lab` dan halaman lain tidak salah arah ke landing page.
 - [ ] Uji responsif di **mobile 375px** dan **desktop 1280px**, termasuk `prefers-reduced-motion: reduce`.
+
+---
+
+## 9. Tema terang/gelap, toggle, dan link preview (29 Nov 2026)
+
+Keputusan Abe: dark mode tetap dibuat, dan pengguna diberi tombol untuk memilih tema.
+
+### Tema
+
+- Palet gelap didefinisikan sebagai token di `src/app/globals.css` pada selector `:root[data-theme="dark"]`. Komponen tidak diberi varian gelap satu per satu; mereka tetap memakai `bg-surface`, `text-muted`, `bg-ink`, dan seterusnya.
+- `public/theme-init.js` berjalan sebelum paint, membaca `localStorage["rehat-theme"]`, lalu jatuh ke `prefers-color-scheme` bila belum ada pilihan. Dipasang lewat `<Script strategy="beforeInteractive">` di root layout.
+- `src/components/ui/ThemeToggle.tsx` menulis `data-theme` dan `localStorage`. Letaknya: navbar landing dan slot kanan komponen `Screen`, sehingga `/dashboard`, `/phone`, `/screen`, `/asl`, `/gesture`, dan `/lab` semuanya punya tombol yang sama.
+- Ikon tombol dipilih di CSS (`.theme-icon-light` / `.theme-icon-dark`), bukan di state React, supaya markup server dan client identik.
+- Pasangan warna yang ikut dibalik: `primary`/`primary-fg`, `danger|warning|success` dengan varian `-soft` dan `-fg`. `text-on-ink` sengaja dipisah dari `text-primary-fg` karena panel ink dan tombol primary butuh warna teks yang berlawanan di mode gelap.
+- Palet chart `series-1..3` ikut diterangkan supaya garis tetap terbaca di permukaan gelap.
+- WebGL hero (`world/World3D.tsx`) membaca `--color-bg` dan `--color-needle` dari CSS dan memperbaruinya lewat `MutationObserver` saat tombol ditekan. Tanpa itu, jarum tetap berwarna palet lama setelah toggle.
+
+### Link preview
+
+- `src/app/opengraph-image.tsx` dan `twitter-image.tsx` menghasilkan kartu 1200×630 dari satu renderer di `src/app/_og/og-card.tsx`. Keduanya statis (dibuat saat build), tanpa aset biner dan tanpa permintaan jaringan.
+- `metadataBase` di root layout mengikuti `NEXT_PUBLIC_SITE_URL`, lalu `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`, lalu `http://localhost:3000`. `og:url`, `og:image`, dan `twitter:image` memakai basis ini.
+- `title`, `description`, `openGraph`, dan `twitter` untuk halaman `/` ada di `src/app/page.tsx`. Judul metadata tidak dijadikan template `%s · Rehat` karena halaman sudah menulis judul lengkapnya sendiri.
+
+### Verifikasi
+
+- `bun test` 340 lulus, `bunx tsc --noEmit` bersih, `bunx biome check` bersih, `bun run build` sukses; route `/opengraph-image` dan `/twitter-image` tercetak sebagai static.
+- Toggle diuji lewat CDP: OS gelap tanpa pilihan menghasilkan `data-theme="dark"`; setelah klik, `data-theme="light"` dan `localStorage["rehat-theme"]="light"`.
+- Screenshot gelap diperiksa untuk `/`, `/dashboard`, `/phone`; tidak ada teks gelap di atas permukaan gelap pada kartu utama.
+- Ditemukan dan diperbaiki saat verifikasi: `NoiseArt` membuat string `points` dari `Math.sin`/`cos` tanpa pembulatan, sehingga server dan browser bisa menghasilkan digit terakhir berbeda dan memicu peringatan hydration. Sekarang dibulatkan ke satu desimal.
+
+### Lanjutan 29 Nov 2026, permintaan Abe
+
+- Toggle tema: di mode gelap ikon matahari yang diklik untuk balik ke terang, dan sebaliknya. Tombol di navbar landing diberi jarak tambahan dengan phone dock animasi supaya tidak menempel. Ikon dipilih di CSS; di produksi teruji `sun = block`, `moon = none` saat `data-theme="dark"`.
+- Scroll skew diturunkan dari ±2.5° menjadi ±1° (`src/components/landing/fx/VelocitySkew.tsx`).
+- Label "Atur program + batas / Terapis" di lingkaran `LoopSection` diangkat 12px supaya tidak menimpa simpul lingkaran.
+- Rujukan di balik halaman sekarang tampil satu per satu. Chip bernomor 01 sampai 05 memilih rujukan, tombol "Semua" menampilkan kelima sekaligus. Status "1 / 5" memberi tahu posisi. Teruji lewat CDP: awal 1 item, klik Semua jadi 5, klik chip 03 kembali 1.
+- Audit kontras mode gelap: teks `primary-soft` di atas panel ink diganti `primary-on-ink` (tetap pucet di kedua mode), status `warning-soft` diganti `warning-on-ink`, dan tubuh ilustrasi SVG `Scene2D` memakai `--color-figure` supaya tidak menyatu dengan latar gelap. Demo film: progress bar dan penanda sensor putus ikut diperbaiki.
+- Catatan lingkungan: `bun run build` yang dijalankan bersamaan dengan `next dev` bisa membuat chunk CSS dev stale. Setelah build, dev server perlu dimulai ulang supaya aturan CSS terbaru ikut terpakai.
