@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import { DashboardApp } from "./dashboard/DashboardApp";
+import { LandingPage } from "@/components/landing/LandingPage";
 
-export const metadata: Metadata = { title: "Rehat · Dashboard perawat" };
+export const metadata: Metadata = {
+  title: "Rehat · Latihan lengan di rumah, terpantau terapis",
+  description:
+    "Ponsel pasien sebagai sensor sudut dan kecepatan gerak lengan, terhubung ke dashboard terapis dan perawat.",
+};
 
-/** Landing page = the nurse dashboard. Patients go to /phone (linked from the sign-in screen). */
+/** Public product landing page. Therapist workspace is at /dashboard; patient app at /phone. */
 export default function Home() {
-  return <DashboardApp />;
+  return <LandingPage />;
 }

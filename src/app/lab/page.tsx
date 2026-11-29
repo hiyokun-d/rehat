@@ -48,7 +48,7 @@ export default function LabPage() {
           </Link>
         ))}
       </div>
-      <Link href="/" className="text-base text-primary underline">
+      <Link href="/dashboard" className="text-base text-primary underline">
         Kembali ke dashboard
       </Link>
     </Screen>
