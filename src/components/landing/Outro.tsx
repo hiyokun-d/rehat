@@ -50,9 +50,8 @@ export function Outro() {
           <div className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight">
             <BrandMark size={26} /> <Glitch hover>Rehat</Glitch>
           </div>
-          <div className="max-w-xl space-y-2 text-sm text-muted">
+          <div className="max-w-xl text-sm text-muted">
             <p>{FOOTER_COPY.line}</p>
-            <p className="font-medium text-text">{FOOTER_COPY.disclaimer}</p>
           </div>
         </div>
       </div>

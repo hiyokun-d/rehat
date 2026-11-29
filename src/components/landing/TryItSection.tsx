@@ -179,19 +179,20 @@ export function TryItSection() {
               <Eyebrow>Coba sekarang</Eyebrow>
             </Reveal>
             <Heading className="mt-3">
-              HP di tangan Anda adalah sensornya.
+              Rasakan cara Rehat memantau gerakan.
             </Heading>
             <Reveal delay={0.1}>
               <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">
-                Tanpa instal. Kode yang sama dengan aplikasi pasien berjalan di
-                tab ini: kalibrasi, sudut, batas, aba-aba suara. Kunci layar
-                atau pindah tab, dan lihat latihan dijeda.
+                Coba simulasi langsung menggunakan sensor gerak di HP Anda.
+                Tidak perlu mengunduh aplikasi. Ikuti instruksi di layar dan
+                lihat bagaimana Rehat mendeteksi perubahan sudut serta
+                memberikan peringatan saat gerakan melewati batas.
               </p>
               <ol className="mt-6 space-y-3">
                 {[
-                  "Pegang HP tegak, diam 3 detik.",
-                  "Miringkan perlahan ke depan, seperti lengan terangkat.",
-                  `Lewati ${DEMO_ENVELOPE.maxAngleDeg}° dan tahan: HP bicara.`,
+                  "Pegang HP dalam posisi tegak dan jangan gerakkan selama proses kalibrasi.",
+                  "Miringkan HP perlahan ke depan untuk mensimulasikan gerakan mengangkat lengan.",
+                  "Coba lewati batas sudut yang ditampilkan dan dengarkan respons suara dari Rehat.",
                 ].map((step, i) => (
                   <li key={step} className="flex items-center gap-3">
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft font-mono text-sm font-semibold text-primary">
@@ -201,9 +202,6 @@ export function TryItSection() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-6 text-sm text-muted">
-                Data sensor tidak dikirim ke mana pun.
-              </p>
             </Reveal>
           </div>
 
@@ -221,8 +219,9 @@ export function TryItSection() {
                   Pindai dengan HP
                 </div>
                 <p className="text-sm text-muted">
-                  Sensor gerak hanya ada di HP. Halaman harus dibuka lewat HTTPS
-                  agar browser mengizinkan sensor.
+                  Simulasi menggunakan sensor gerak pada HP. Buka halaman
+                  melalui koneksi HTTPS dan izinkan akses sensor ketika diminta
+                  oleh browser.
                 </p>
               </div>
             ) : (

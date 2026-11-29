@@ -316,73 +316,65 @@ export const PIPELINE_EDGES: readonly (readonly [string, string])[] = [
 export const ESCALATION = [
   {
     level: "L1",
-    title: "Aba-aba",
-    body: "Lewat batas: suara atau getar di HP pasien.",
+    title: "Peringatan",
+    body: "HP memberikan instruksi suara atau getaran ketika gerakan melewati batas yang ditetapkan terapis.",
     status: "Berjalan di prototipe",
   },
   {
     level: "L2",
-    title: "Jeda + peringatan",
-    body: "Latihan dijeda bila terapis memilih aksi itu. Kejadian muncul di dashboard dan bisa ditandai sudah ditangani.",
+    title: "Jeda Latihan",
+    body: "Latihan dijeda jika aturan terapis mengharuskannya. Kejadian dicatat dan ditampilkan pada dashboard agar caregiver dapat memeriksa serta mengonfirmasi penanganannya.",
     status: "Berjalan di prototipe",
   },
   {
     level: "L3",
     title: "Kontak darurat",
-    body: "Tidak ada konfirmasi dalam waktu yang ditentukan: pesan ke kontak darurat.",
-    status: "Rencana",
+    body: "Jika kondisi tertentu memerlukan eskalasi dan tidak ada konfirmasi dalam waktu yang ditentukan, sistem dapat mengirimkan pesan kepada kontak darurat.",
+    status: "Rencana pengembangan",
   },
   {
     level: "L4",
     title: "Layanan darurat",
-    body: "Gejala baru atau memburuk: arahkan ke layanan darurat setempat. Tanpa saran medis otomatis.",
-    status: "Rencana",
+    body: "Jika pasien melaporkan gejala baru atau memburuk, Rehat mengarahkan pasien atau pendamping untuk menghubungi layanan darurat setempat. Rehat tidak memberikan diagnosis maupun saran medis otomatis.",
+    status: "Rencana pengembangan",
   },
 ] as const;
 
 export const ROLES = [
   {
     id: "therapist",
-    title: "Terapis / perawat",
+    title: "Terapis / Perawat",
     href: "/dashboard",
     route: "/dashboard",
     points: [
-      "Daftarkan pasien dan tautkan HP lewat QR atau kode",
-      "Susun program dan batas per latihan, per pasien",
-      "Pantau live di Ruang Pantau, tinjau kejadian dan tren",
-      "Tulis catatan, ubah batas, HP ikut versi baru",
+      "Daftarkan pasien dan hubungkan akun melalui QR atau kode.",
+      "Susun program latihan dan tetapkan batas gerak untuk setiap pasien.",
+      "Pantau aktivitas latihan serta tinjau kejadian yang tercatat.",
+      "Evaluasi perkembangan aktivitas dan sesuaikan program latihan sesuai kebutuhan pasien.",
     ],
   },
   {
     id: "patient",
-    title: "Pasien (dibantu keluarga)",
+    title: "Pasien (dengan pendamping bila diperlukan)",
     href: "/phone",
     route: "/phone",
     points: [
-      "Pindai QR, langsung terhubung ke terapis",
-      "Tombol besar, panduan suara bahasa Indonesia",
-      "Aba-aba dan jeda saat lewat batas",
-      "Tandai selesai, tidak sanggup, atau ditunda tanpa dianggap gagal",
+      "Hubungkan aplikasi dengan akun terapis melalui QR atau kode.",
+      "Lihat jadwal dan panduan latihan dengan tampilan sederhana serta instruksi suara berbahasa Indonesia.",
+      "Terima peringatan dan jeda latihan ketika gerakan melewati batas yang ditetapkan.",
+      "Catat latihan yang selesai, tidak dapat dilakukan, atau ditunda tanpa dianggap sebagai kegagalan.",
     ],
   },
 ] as const;
 
 export const PRINCIPLES = [
   {
-    title: "Batas berasal dari terapis",
-    body: 'Aplikasi tidak menentukan gerakan mana yang aman. Setiap peringatan berbunyi "melewati batas yang diatur terapis".',
+    title: "Hanya menyimpan data yang penting",
+    body: "Server menyimpan ringkasan latihan dan kejadian penting, bukan seluruh data sensor. Dengan begitu, terapis tetap mendapat informasi yang dibutuhkan tanpa menyimpan data yang tidak diperlukan.",
   },
   {
-    title: "Tidak terpantau berarti tidak aman",
-    body: "Sensor berhenti, latihan berhenti. Kami tidak menebak apa yang terjadi saat tidak ada data.",
-  },
-  {
-    title: "Kepatuhan bukan pemulihan",
-    body: "Jumlah sesi selesai dicatat terpisah dari sudut dan kecepatan. Tidak ada skor kesembuhan dan tidak ada diagnosis.",
-  },
-  {
-    title: "Data seminimal mungkin",
-    body: "Server menyimpan ringkasan dan kejadian, bukan aliran sensor mentah.",
+    title: "Kepatuhan latihan bukan ukuran pemulihan",
+    body: "Rehat mencatat aktivitas latihan, seperti jumlah sesi dan repetisi, secara terpisah dari hasil pengukuran gerakan. Data tersebut tidak digunakan untuk menentukan tingkat pemulihan atau memberikan diagnosis.",
   },
 ] as const;
 
@@ -442,45 +434,44 @@ export const REFERENCES = [
 export const FAQ_ITEMS = [
   {
     id: "diagnose",
-    question: "Apakah Rehat mendiagnosis atau menentukan batas gerak sendiri?",
+    question: "Rehat mendiagnosis atau menentukan batas gerak sendiri?",
     answer:
-      "Tidak. Semua batas sudut, kecepatan, jeda deteksi, dan aksi ditetapkan terapis per pasien per latihan. Rehat membantu memantau dan mencatat. Rehat tidak menggantikan dokter atau fisioterapis dan tidak mengubah program secara otomatis.",
+      "Tidak. Batas sudut, kecepatan, dan jeda deteksi ditetapkan oleh terapis, dan dapat berbeda untuk tiap pasien serta tiap latihan. Rehat hanya menjaga batas itu, memberi aba-aba saat dilanggar, dan mencatat hasilnya. Program latihan juga tidak berubah dengan sendirinya.",
   },
   {
     id: "why-phone",
-    question: "Kenapa hanya HP, tanpa alat tambahan?",
+    question: "Kenapa hanya memakai HP, tanpa alat tambahan?",
     answer:
-      "Biaya perangkat Rp 0 dan bisa dipakai di rumah dengan HP yang sudah ada. Cakupannya sengaja dua latihan lengan yang bisa diukur dari kemiringan terhadap gravitasi dan giroskop.",
+      "Karena HP sudah dimiliki pasien, tidak perlu membeli sensor lagi. Yang dibaca hanya kemiringan dan kecepatan putar, dan itu cukup untuk dua latihan lengan di prototipe ini: fleksi bahu dan fleksi siku dengan lengan atas di meja. Rehat tidak mengklaim dapat mengukur gerakan lain.",
   },
   {
     id: "offline",
-    question: "Bagaimana kalau layar mati atau internet putus?",
+    question: "Bagaimana jika layar mati atau internet putus?",
     answer:
-      "Jika sensor berhenti lebih dari 500 ms, latihan dijeda: tidak terpantau berarti tidak aman. Jika hanya internet yang putus, pemantauan dan peringatan tetap jalan di HP, dan ringkasan dikirim saat koneksi kembali.",
+      "Saat sensor berhenti terbaca, latihan langsung dijeda. Tidak terpantau berarti tidak aman, jadi Rehat tidak menebak-nebak. Jika yang putus hanya internet, HP tetap berfungsi dan tetap memberi peringatan. Ringkasan dikirim ke server setelah koneksi kembali.",
   },
   {
     id: "raw",
-    question: "Apakah data mentah sensor disimpan di server?",
+    question: "Apakah data sensor mentah disimpan di server?",
     answer:
-      "Tidak. Server hanya menyimpan ringkasan sesi, kejadian lewat batas, dan catatan terapis.",
+      "Tidak. Yang dikirim ke server hanya ringkasan sesi, kejadian saat batas terlanggar, dan catatan terapis. Data gerak per detik tetap tersimpan di HP.",
   },
   {
     id: "accuracy",
-    question: "Seberapa akurat sudutnya?",
+    question: "Sudut yang ditampilkan seberapa akurat?",
     answer:
-      "Kami mengukurnya sendiri dengan uji terskrip: sensitivity, false alarm rate, rep count accuracy, alert latency, dan angle error. Literatur menunjukkan pengukuran sudut bahu dengan smartphone bisa andal.",
+      "Sampai saat ini kami belum memiliki angka hasil pengukuran sendiri. Rencananya, kami akan mengukurnya dengan uji sederhana: gerakan yang benar dan gerakan yang sengaja melewati batas, lalu dibandingkan dengan video. Angka yang ditampilkan di halaman ini semuanya contoh, bukan hasil pengukuran kami.",
   },
   {
     id: "try",
-    question: "Bagaimana cara mencobanya?",
+    question: "Bisakah mencoba tanpa pasien sungguhan?",
     answer:
-      "Buka /phone dan pilih mode tanpa sensor, atau buka /dashboard untuk masuk sebagai perawat. Simulasi di halaman ini dijalankan lewat kode pemantauan yang sama dengan aplikasi HP.",
+      "Bisa. Cara tercepat adalah mencoba simulasi di halaman ini, yang memakai sensor gerak HP. Untuk melihat sisi terapis, buka /dashboard. Alur latihan aslinya ada di /phone. Angka di halaman ini tetap contoh, bukan batas klinis.",
   },
 ] as const;
 
 export const FOOTER_COPY = {
   line: "Rehat · pemantauan latihan rehabilitasi lengan di rumah dengan sensor ponsel.",
-  disclaimer: "Bukan alat diagnosis. Batas latihan ditentukan terapis.",
 } as const;
 
 /** The example envelope used by every demo on the page, flagged so tests can check it. */
@@ -495,6 +486,6 @@ export const DEMO_ENVELOPE = {
  * it is about doing the exercise safely, within the therapist's limits.
  */
 export const OUTRO = {
-  lines: ["Sedikit demi sedikit,", "asal aman setiap hari."],
-  note: "Batasnya dari terapis. Rehat menjaganya di rumah. Bukan janji pemulihan.",
+  lines: ["Sedikit demi sedikit,", "lebih terarah setiap hari."],
+  note: "Batas gerak ditentukan oleh terapis. Rehat membantu memantau latihan pasien di rumah.",
 } as const;

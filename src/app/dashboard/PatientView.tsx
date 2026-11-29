@@ -94,12 +94,14 @@ export function PatientView({
   const [detail, setDetail] = useState<PatientDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const reload = useCallback(() => {
-    api
-      .patient(patientId)
-      .then(setDetail)
-      .catch((x) => setErr((x as DashError).message));
-  }, [patientId]);
+  const reload = useCallback(
+    () =>
+      api
+        .patient(patientId)
+        .then(setDetail)
+        .catch((x) => setErr((x as DashError).message)),
+    [patientId],
+  );
   useEffect(() => {
     setDetail(null);
     reload();

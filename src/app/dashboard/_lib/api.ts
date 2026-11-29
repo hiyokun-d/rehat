@@ -58,6 +58,7 @@ export interface EnvelopeRow {
   maxAngleDeg: number;
   maxVelDegPerS: number;
   debounceMs: number;
+  pauseSeconds?: number;
   onBreach: "CUE_ONLY" | "CUE_AND_PAUSE";
   notifyCaregiver: boolean;
   createdAt: string;
@@ -159,6 +160,7 @@ export const api = {
     maxAngleDeg: number;
     maxVelDegPerS: number;
     debounceMs: number;
+    pauseSeconds: number;
     onBreach: "CUE_ONLY" | "CUE_AND_PAUSE";
     notifyCaregiver: boolean;
   }) => post<EnvelopeRow>("/api/envelopes", body, "PUT"),

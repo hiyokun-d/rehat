@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { QrCode } from "@/components/ui/QrCode";
+import { Skeleton } from "@/components/ui/Skeleton";
 import {
   type AlertRow,
   api,
@@ -70,7 +71,8 @@ export function HistoryPanel({ patientId }: { patientId: string }) {
     <div className="space-y-4">
       <Card title="Kepatuhan 7 hari terakhir" icon={ClipboardList}>
         <p className="text-3xl font-bold tabular-nums">
-          {week ? week.length : "–"} sesi
+          {week ? week.length : <Skeleton className="inline-block h-9 w-16" />}{" "}
+          sesi
         </p>
         <p className="mt-1 text-sm text-muted">
           Jumlah sesi yang tercatat. Ini bukan indikator pemulihan: pemulihan
@@ -87,6 +89,16 @@ export function HistoryPanel({ patientId }: { patientId: string }) {
         }
       >
         {err && <p className="text-base text-danger">{err}</p>}
+        {!data && !err && (
+          <ul className="space-y-3" aria-label="Memuat riwayat sesi">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="space-y-2 py-2">
+                <Skeleton className="h-5 w-2/5" />
+                <Skeleton className="h-4 w-3/4" />
+              </li>
+            ))}
+          </ul>
+        )}
         {data && data.items.length === 0 && (
           <p className="text-base text-muted">
             Belum ada sesi. Sesi muncul setelah HP pasien selesai latihan dan
@@ -177,6 +189,19 @@ export function AlertsPanel({
         tersinkron.
       </p>
       {err && <p className="text-base text-danger">{err}</p>}
+      {!data && !err && (
+        <ul className="space-y-3" aria-label="Memuat peringatan">
+          {[0, 1].map((i) => (
+            <li
+              key={i}
+              className="space-y-2 rounded-(--radius-control) border border-border p-3"
+            >
+              <Skeleton className="h-5 w-1/3" />
+              <Skeleton className="h-4 w-3/4" />
+            </li>
+          ))}
+        </ul>
+      )}
       {data?.length === 0 && (
         <p className="text-base text-muted">Belum ada peringatan.</p>
       )}

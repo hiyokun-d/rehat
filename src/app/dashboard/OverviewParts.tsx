@@ -10,12 +10,23 @@ import {
   Info,
 } from "lucide-react";
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 import type { ExerciseTrend, Flag } from "@/lib/care/triage";
 import { cn } from "@/lib/cn";
 
 const DAY = ["H-0", "H-1", "H-2", "H-3", "H-4", "H-5", "H-6"];
+const SHADE = [
+  "bg-border/70",
+  "bg-primary/30",
+  "bg-primary/55",
+  "bg-primary/80",
+  "bg-primary",
+];
 
-/** 7 bars, oldest left, today right. Counts sessions (adherence), not recovery. */
+/**
+ * Seven equal squares, today on the right: a small GitHub-style activity heatmap.
+ * Counts sessions (adherence), never recovery. Hover shows the calendar date dd/mm/yyyy.
+ */
 export function Days7({
   days,
   big = false,
@@ -23,29 +34,45 @@ export function Days7({
   days: number[];
   big?: boolean;
 }) {
+  const [dates, setDates] = useState<string[] | null>(null);
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+    const now = new Date();
+    setDates(
+      days.map((_, i) => {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        return fmt.format(d);
+      }),
+    );
+  }, [days]);
   const max = Math.max(1, ...days);
-  const ordered = [...days].reverse();
-  const h = big ? 36 : 22;
+  const level = (n: number) =>
+    n === 0 ? 0 : Math.min(4, Math.ceil((n / max) * 4));
+  const label = (n: number, i: number) => `${dates?.[i] ?? DAY[i]} · ${n} sesi`;
   return (
     <div
-      className="flex items-end gap-0.5"
+      className="flex items-center gap-1"
       role="img"
-      aria-label={`Sesi 7 hari terakhir, dari 6 hari lalu sampai hari ini: ${ordered.join(", ")}`}
+      aria-label={`Sesi 7 hari terakhir, dari 6 hari lalu sampai hari ini: ${days.join(", ")}`}
     >
-      {ordered.map((n, i) => (
+      {days.map((n, i) => (
         <motion.div
           // biome-ignore lint/suspicious/noArrayIndexKey: fixed 7 slots
           key={i}
-          title={`${DAY[6 - i]}: ${n} sesi`}
+          title={label(n, i)}
           className={cn(
-            "origin-bottom rounded-sm",
-            big ? "w-3" : "w-2",
-            n ? "bg-primary" : "bg-border",
+            "rounded-[3px] ring-1 ring-inset ring-black/5",
+            big ? "size-4" : "size-3",
+            SHADE[level(n)],
           )}
-          initial={{ scaleY: 0 }}
-          animate={{ scaleY: 1 }}
-          transition={{ duration: 0.3, delay: i * 0.03, ease: "easeOut" }}
-          style={{ height: n ? Math.max(4, (n / max) * h) : 3 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3, delay: i * 0.03 }}
         />
       ))}
     </div>

@@ -242,6 +242,8 @@ model SafetyEnvelope {
   maxAngleDeg     Float
   maxVelDegPerS   Float
   debounceMs      Int
+  /// Illustrative default. Therapist sets the real pause length per patient per exercise.
+  pauseSeconds    Int          @default(10)
   onBreach        BreachAction
   notifyCaregiver Boolean
   createdAt       DateTime     @default(now())

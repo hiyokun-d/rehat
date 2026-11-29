@@ -135,7 +135,7 @@ export function OverviewSection({
   const urgent = rows.filter((r) => r.flags.some((f) => f.level !== "info"));
   return (
     <div className="space-y-5">
-      <Summary rows={rows} />
+      <Summary rows={rows} onOpen={onOpen} />
       <div className="flex items-end justify-between gap-3 pt-2">
         <h2 className="text-xl font-semibold">Perlu dicek</h2>
         <Button variant="ghost" size="sm" icon={Users} onClick={goPatients}>
@@ -162,7 +162,7 @@ export function OverviewSection({
           </div>
         </Card>
       ) : (
-        <div className="[&>ul]:grid [&>ul]:gap-3 [&>ul]:space-y-0 lg:[&>ul]:grid-cols-2">
+        <div className="[&>ul]:grid [&>ul]:gap-3 [&>ul]:space-y-0 [&>ul>li]:h-full lg:[&>ul]:grid-cols-2">
           <MobileHome
             rows={urgent}
             onOpen={onOpen}
