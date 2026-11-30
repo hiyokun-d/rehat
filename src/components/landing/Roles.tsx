@@ -33,7 +33,9 @@ export function Roles() {
         <Reveal>
           <Eyebrow>Untuk siapa</Eyebrow>
         </Reveal>
-        <Heading className="mt-3 max-w-3xl">Untuk Siapa</Heading>
+        <Heading className="mt-3 max-w-3xl">
+          Terapis pasang batasnya, pasien latihan di rumah
+        </Heading>
         <p className="mt-3 max-w-xl text-lg leading-relaxed text-muted">
           Dua peran, satu proses pemulihan.
         </p>
