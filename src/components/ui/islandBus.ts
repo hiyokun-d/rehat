@@ -5,6 +5,8 @@
 // Why a window event and not React context: context only reaches children of <Screen>, and the
 // Toaster wraps Screen from the outside. A browser event has no tree to respect.
 import type { LucideIcon } from "lucide-react";
+import type { Placement } from "@/lib/live/placement";
+import type { LiveMarkState } from "./LiveMark";
 
 export type IslandTone = "info" | "busy" | "success" | "warning" | "danger";
 export interface IslandEvent {
@@ -12,6 +14,10 @@ export interface IslandEvent {
   icon?: LucideIcon;
   title: string;
   sub?: string;
+  /** Face the R mark shows for this event (default: from the tone). E.g. "lookL" / "lookR". */
+  mark?: LiveMarkState;
+  /** Show a tiny body figure with this segment lit instead of the R (placement picker). */
+  body?: Placement;
   /** How long it stays. 0 = until replaced. Default 2200. */
   ms?: number;
 }

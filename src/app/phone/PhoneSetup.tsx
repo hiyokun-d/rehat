@@ -5,19 +5,11 @@
 //   send to a server, and is removed from the address bar right after use.
 // - PlacementPicker: where this phone is strapped. Several phones on one patient each pick
 //   their own place, so the dashboard can tell them apart.
-import { LogIn, MapPin } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { choiceChip } from "@/components/ui/choice";
-import {
-  normalizePlacement,
-  type Placement,
-  SEGMENTS,
-  type Segment,
-  type Side,
-} from "@/lib/live/placement";
 import { createClient } from "@/lib/supabase/client";
 
 function readLinkToken(): string | null {
@@ -168,71 +160,6 @@ export function LinkSignIn({ signedIn }: { signedIn: boolean }) {
           Masuk sebagai pasien
         </Button>
       )}
-    </Card>
-  );
-}
-
-const LIMB_SEGMENTS: Segment[] = [
-  "upper-arm",
-  "forearm",
-  "hand",
-  "thigh",
-  "shank",
-  "foot",
-];
-const AXIAL_SEGMENTS: Segment[] = ["trunk", "head"];
-
-export function PlacementPicker({
-  value,
-  onChange,
-}: {
-  value: Placement | null;
-  onChange: (p: Placement) => void;
-}) {
-  const side: Side = value?.side && value.side !== "C" ? value.side : "R";
-  const pick = (segment: Segment, s: Side = side) =>
-    onChange(normalizePlacement({ segment, side: s }));
-  const chip = choiceChip;
-  return (
-    <Card title="HP ini dipasang di mana?" icon={MapPin}>
-      <div className="mb-3 grid grid-cols-2 gap-2">
-        {(["L", "R"] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={chip(
-              side === s && !SEGMENTS[value?.segment ?? "forearm"].axial,
-            )}
-            onClick={() =>
-              pick(
-                value && !SEGMENTS[value.segment].axial
-                  ? value.segment
-                  : "upper-arm",
-                s,
-              )
-            }
-          >
-            Sisi {s === "L" ? "kiri" : "kanan"}
-          </button>
-        ))}
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        {[...LIMB_SEGMENTS, ...AXIAL_SEGMENTS].map((seg) => (
-          <button
-            key={seg}
-            type="button"
-            aria-pressed={value?.segment === seg}
-            className={chip(value?.segment === seg)}
-            onClick={() => pick(seg)}
-          >
-            {SEGMENTS[seg].label}
-          </button>
-        ))}
-      </div>
-      <p className="mt-3 text-sm text-muted">
-        Boleh pakai beberapa HP sekaligus, satu HP per posisi. Yang udah dites
-        tim baru bicep dan forearm.
-      </p>
     </Card>
   );
 }

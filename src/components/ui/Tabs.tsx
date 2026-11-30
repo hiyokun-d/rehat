@@ -35,6 +35,9 @@ export function Tabs<T extends string>({
   fill?: boolean;
 }) {
   const id = useId();
+  // Only crowded rows (4+ tabs) shrink to icon-over-small-label on phones. With 2-3 tabs there is
+  // room for a normal label, and the tiny 11px text looked broken (e.g. "Mobile | IoT").
+  const dense = fill && items.length > 3;
   const [hover, setHover] = useState<T | null>(null);
   return (
     <div
@@ -65,9 +68,11 @@ export function Tabs<T extends string>({
               "relative flex items-center gap-2 rounded-xl px-3.5 text-base font-semibold transition-colors",
               stack
                 ? "min-h-11 py-1.5 text-left"
-                : fill
+                : dense
                   ? "min-h-14 justify-center px-0.5 sm:h-11 sm:min-h-0 sm:px-3"
-                  : "h-11 shrink-0 whitespace-nowrap",
+                  : fill
+                    ? "h-12 justify-center px-3"
+                    : "h-11 shrink-0 whitespace-nowrap",
               on ? "text-primary-fg" : "text-muted hover:text-text",
             )}
           >
@@ -88,7 +93,7 @@ export function Tabs<T extends string>({
             <span
               className={cn(
                 "relative flex items-center gap-2",
-                fill &&
+                dense &&
                   "min-w-0 flex-col gap-0.5 text-[11px] tracking-tight sm:flex-row sm:gap-2 sm:text-base sm:tracking-normal",
               )}
             >
@@ -111,7 +116,7 @@ export function Tabs<T extends string>({
                   <span className="hidden truncate xl:inline">{label}</span>
                 </>
               ) : fill ? (
-                <span className="max-w-full truncate">{label}</span>
+                <span className="min-w-0 max-w-full truncate">{label}</span>
               ) : (
                 label
               )}

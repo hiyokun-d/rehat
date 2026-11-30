@@ -20,6 +20,7 @@ import {
 } from "react";
 import { Glitch } from "@/components/fx/Glitch";
 import { cine, SHADOW_REST } from "@/components/fx/springs";
+import { BodyGlyph } from "@/components/rehab/BodyGlyph";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/cn";
 import { useDynamicFavicon } from "@/lib/favicon";
@@ -406,7 +407,11 @@ export function Screen({
   islandAt?: IslandPlacement;
   /** The page keeps working without server/laptop (phone): connection problems shown calmly. */
   standalone?: boolean;
-  /** Status pills moved out of the header into a bottom-right dock (phone). */
+  /**
+   * Phone pages: hides the header status chip. The bottom-right dock dot was removed (team, 30 Nov);
+   * problems still show in the island, and sensor loss pauses with its own alert. Kept as a prop
+   * so callers do not change.
+   */
   dock?: React.ReactNode;
   /** Full-width for dense desktop tables (nurse dashboard on a laptop). */
   wide?: boolean;
@@ -862,7 +867,25 @@ export function Screen({
   const eventContent = ev && (
     <>
       {/* One visual language: every event shows the mark, its face coloured by the tone. */}
-      <LiveMark size={32} state={TONE_GLYPH[tone]} react={false} onDark />
+      {ev?.body ? (
+        // Shapeshift: the R turns into a little body with the picked segment lit.
+        <motion.span
+          key={`${ev.body.segment}-${ev.body.side}`}
+          className="flex text-white"
+          initial={{ scale: 0.4, opacity: 0, rotate: -25 }}
+          animate={{ scale: 1, opacity: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 420, damping: 22 }}
+        >
+          <BodyGlyph value={ev.body} size={34} />
+        </motion.span>
+      ) : (
+        <LiveMark
+          size={32}
+          state={ev?.mark ?? TONE_GLYPH[tone]}
+          react={false}
+          onDark
+        />
+      )}
       <span className="flex flex-col whitespace-nowrap">
         <span className="text-sm leading-tight font-semibold">{ev.title}</span>
         {ev.sub && (
@@ -1106,18 +1129,6 @@ export function Screen({
               >
                 {children}
               </motion.div>
-              {dock && (
-                <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-end px-3">
-                  <div className="pointer-events-auto max-w-[calc(100vw-1.5rem)]">
-                    <StatusChip
-                      all={all}
-                      worst={worstStatus}
-                      dock
-                      extra={dock}
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           </PlaceCtx.Provider>
         </IslandCtx.Provider>

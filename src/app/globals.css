@@ -185,6 +185,17 @@ body {
 .rehat-mark--resize .rm-eye {
   animation: rm-glance 0.65s ease-in-out infinite;
 }
+/* lookL / lookR: eyes glance to one side and stay there (island, after picking a side). */
+.rehat-mark--lookL .rm-eye,
+.rehat-mark--lookR .rm-eye {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rehat-mark--lookL .rm-eye {
+  transform: translateX(-9px);
+}
+.rehat-mark--lookR .rm-eye {
+  transform: translateX(9px);
+}
 /* live: the leg breathes while an activity is running. */
 .rehat-mark--live .rm-leg {
   animation: rm-breathe 1.4s ease-in-out infinite;

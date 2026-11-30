@@ -28,7 +28,9 @@ export type LiveMarkState =
   | "alert"
   | "info"
   | "pause"
-  | "play";
+  | "play"
+  | "lookL" // eyes glance left (e.g. "Forearm kiri" picked)
+  | "lookR";
 
 /** LiveMark state -> the CSS animation class (see .rehat-mark--* in globals.css). */
 const CSS_STATE: Record<LiveMarkState, string> = {
@@ -44,6 +46,8 @@ const CSS_STATE: Record<LiveMarkState, string> = {
   pause: "still",
   play: "still",
   flat: "flat",
+  lookL: "lookL",
+  lookR: "lookR",
 };
 
 export function LiveMark({
