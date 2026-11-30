@@ -100,11 +100,11 @@ export function SessionHistory({
   if (sessions.length === 0)
     return (
       <Card title="Riwayat latihan" icon={History}>
-        <p className="text-base">Belum ada sesi tersimpan.</p>
+        <p className="text-base">Belum ada sesi.</p>
         <p className="mt-1 text-sm text-muted">
           {side === "phone"
-            ? "Setiap latihan yang selesai (tombol Selesai) disimpan di HP ini, juga tanpa internet."
-            : "Sesi muncul di sini saat HP tersambung, atau impor file riwayat dari HP."}
+            ? "Tiap latihan yang selesai (tombol Selesai) disimpan di HP ini, tanpa internet juga bisa."
+            : "Sesi muncul di sini pas HP nyambung, atau impor file riwayat dari HP."}
         </p>
         {onImport && <ImportButton onFile={importFile} />}
       </Card>
@@ -167,8 +167,8 @@ export function SessionHistory({
             ariaLabel={`Sudut puncak dari ${shown.length} sesi ${EXERCISES[ex].name}`}
           />
           <p className="mt-2 text-xs text-muted">
-            Sudut terukur sensor HP, belum divalidasi. Bukan ukuran pemulihan:
-            terapis yang menilai. Merah = ada kejadian melewati batas sudut.
+            Sudut dari sensor HP, belum divalidasi. Bukan ukuran pemulihan, yang
+            menilai itu terapis. Merah = ada yang lewat batas sudut.
           </p>
         </Card>
 
@@ -239,7 +239,7 @@ export function SessionHistory({
         />
       ) : (
         <div className="hidden items-center justify-center rounded-(--radius-card) border-2 border-dashed border-border p-8 text-muted lg:flex">
-          Pilih sesi untuk melihat grafiknya.
+          Pilih sesi buat lihat grafiknya.
         </div>
       )}
     </div>
@@ -251,7 +251,7 @@ function SyncIcon({ synced }: { synced: boolean }) {
     <CloudCheck
       size={20}
       className="shrink-0 text-success"
-      aria-label="Sudah terkirim ke laptop"
+      aria-label="Udah terkirim ke laptop"
     />
   ) : (
     <CloudOff
@@ -339,7 +339,7 @@ function SessionDetail({
           />
           <Stat label="Waktu aktif" value={mmss(s.activeMs)} />
           <Stat
-            label="Melewati batas"
+            label="Lewat batas"
             value={s.breaches.length}
             tone={s.breaches.length ? "danger" : "default"}
           />
@@ -373,10 +373,7 @@ function SessionDetail({
       <QualityCard reps={s.repList} />
 
       {s.breaches.length > 0 && (
-        <Card
-          title="Kejadian melewati batas yang diatur terapis"
-          icon={OctagonAlert}
-        >
+        <Card title="Lewat batas dari terapis" icon={OctagonAlert}>
           <ul className="divide-y divide-border text-sm tabular-nums">
             {s.breaches.map((b) => (
               <li
@@ -439,7 +436,7 @@ function SessionDetail({
             <span className="mb-1.5 block text-sm text-muted">
               {side === "phone"
                 ? "Catatan (misal: bahu terasa kaku)"
-                : "Catatan terapis (hanya di laptop ini)"}
+                : "Catatan terapis (cuma di laptop ini)"}
             </span>
             <textarea
               value={note}
@@ -462,7 +459,7 @@ function SessionDetail({
           <dd className="text-right tabular-nums">
             {s.maxVelDegS.toFixed(0)}°/s
           </dd>
-          <dt className="text-muted">Jeda (sensor terputus)</dt>
+          <dt className="text-muted">Jeda (sensor putus)</dt>
           <dd className="text-right tabular-nums">{s.pauses}×</dd>
           {batteryUsed !== null && (
             <>
@@ -505,7 +502,7 @@ function SessionDetail({
                 confirmDelete ? onDelete() : setConfirmDelete(true)
               }
             >
-              {confirmDelete ? "Ketuk lagi untuk menghapus" : "Hapus"}
+              {confirmDelete ? "Ketuk lagi buat hapus" : "Hapus"}
             </Button>
           )}
         </div>

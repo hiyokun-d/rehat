@@ -11,7 +11,7 @@ export async function POST() {
   try {
     const patient = await requireRole(Role.PATIENT);
     if (!allowAttempt(`help:${patient.id}`, 20))
-      return json({ error: "Permintaan sudah terkirim. Tunggu perawat." }, 429);
+      return json({ error: "Udah terkirim. Tunggu perawat ya." }, 429);
     return json(
       await requestHelp(prisma, patient, (staffId, payload) =>
         serverBroadcast(staffTopic(staffId), { type: "help", payload }),

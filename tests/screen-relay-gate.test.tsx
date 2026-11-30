@@ -56,7 +56,7 @@ describe("/screen live relay: not signed in (local fallback)", () => {
   test("the local-mode label is shown and explains why live is missing", () => {
     const html = renderToStaticMarkup(<LocalModeNotice />);
     expect(html).toContain("Mode lokal: belum masuk sebagai terapis");
-    expect(html).toContain("tiket");
+    expect(html).toContain("butuh login terapis");
     expect(html).toContain("Riwayat");
   });
 });

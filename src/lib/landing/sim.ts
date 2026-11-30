@@ -362,7 +362,7 @@ export function runPipeline(
       events.push({
         t: s.t,
         kind: "resumed",
-        label: "Pasien menekan Lanjutkan",
+        label: "Pasien pencet Lanjutkan",
       });
     }
 

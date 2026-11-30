@@ -23,14 +23,14 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
         : init?.headers,
     });
   } catch {
-    throw new DashError(0, "Tidak ada koneksi ke server.");
+    throw new DashError(0, "Nggak bisa nyambung ke server.");
   }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
   if (!res.ok)
     throw new DashError(
       res.status,
-      (body as { error?: string }).error ?? "Terjadi kesalahan.",
+      (body as { error?: string }).error ?? "Ada yang error.",
     );
   return body as T;
 }

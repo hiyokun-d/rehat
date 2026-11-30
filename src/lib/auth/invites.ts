@@ -18,7 +18,7 @@ export const INVITE_TTL_MS = 48 * 60 * 60 * 1000;
 const TOKEN_BYTES = 32;
 
 /** One message for unknown, expired, used and malformed tokens, so status is not leaked. */
-export const INVALID_INVITE = "Undangan tidak valid atau sudah tidak berlaku.";
+export const INVALID_INVITE = "Undangannya nggak valid atau udah kedaluwarsa.";
 
 export const createInviteSchema = z.strictObject({ patientId: z.uuid() });
 export const acceptInviteSchema = z.strictObject({
@@ -50,7 +50,7 @@ export async function createInvite(
     },
     select: { id: true },
   });
-  if (!patient) throw new HttpError(404, "Pasien tidak ditemukan.");
+  if (!patient) throw new HttpError(404, "Pasien nggak ketemu.");
 
   const token = generateToken();
   const expiresAt = new Date(now.getTime() + INVITE_TTL_MS);
@@ -98,7 +98,8 @@ export async function acceptInvite(
         where: { id: caregiver.id, role: Role.PATIENT, therapistId: null },
         data: { role: Role.CAREGIVER },
       });
-      if (count === 0) throw new HttpError(403, "Akses ditolak.");
+      if (count === 0)
+        throw new HttpError(403, "Kamu nggak punya akses ke sini.");
     }
 
     // Single statement: two concurrent requests cannot both match the same row.
@@ -160,7 +161,7 @@ export async function consentToLink(
         consentedById: actor.id,
       },
     });
-    if (count === 0) throw new HttpError(404, "Tautan tidak ditemukan.");
+    if (count === 0) throw new HttpError(404, "Link nggak ketemu.");
 
     const link = await tx.careLink.findUnique({
       where: { id: careLinkId },
@@ -200,7 +201,7 @@ export async function revokeLink(
       !link ||
       (link.patientId !== actor.id && link.caregiverId !== actor.id)
     ) {
-      throw new HttpError(403, "Akses ditolak.");
+      throw new HttpError(403, "Kamu nggak punya akses ke sini.");
     }
 
     const { count } = await tx.careLink.updateMany({
@@ -210,7 +211,7 @@ export async function revokeLink(
       },
       data: { status: CareLinkStatus.REVOKED, revokedAt: now, tokenHash: null },
     });
-    if (count === 0) throw new HttpError(409, "Tautan sudah dicabut.");
+    if (count === 0) throw new HttpError(409, "Link ini udah dicabut.");
 
     await tx.auditLog.create({
       data: {

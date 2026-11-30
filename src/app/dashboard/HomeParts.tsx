@@ -128,8 +128,8 @@ export function HelpChannelStatus({ live }: { live: "open" | string }) {
     report(
       "live",
       on
-        ? { level: "ok", label: "Siaga bantuan aktif" }
-        : { level: "warn", label: "Siaga bantuan menyambung" },
+        ? { level: "ok", label: "Siaga bantuan on" }
+        : { level: "warn", label: "Siaga bantuan nyambung…" },
     );
     return () => report("live", null);
   }, [on, report]);
@@ -247,7 +247,7 @@ export function AddPatient({
               try {
                 island({
                   tone: "busy",
-                  title: "Menambah pasien",
+                  title: "Nambah pasien",
                   sub: nm,
                   ms: 0,
                 });
@@ -338,7 +338,7 @@ export function AddPatient({
               </Button>
             </div>
             <p className="text-sm text-muted">
-              Pasien tidak perlu email. HP-nya disambung lewat QR atau kode.
+              Pasien nggak perlu email. HP-nya disambung lewat QR atau kode.
             </p>
             {err && (
               <p role="alert" className="text-base text-danger">
@@ -490,7 +490,7 @@ export function HelpAck({
             island({
               tone: "success",
               icon: HandHelping,
-              title: "Bantuan ditangani",
+              title: "Bantuan beres",
               sub: name,
             });
             setTimeout(onDone, 700);
@@ -498,7 +498,7 @@ export function HelpAck({
           .catch(() => {})
       }
     >
-      {compact ? "Tandai ditangani" : `Tutup permintaan bantuan ${fmtDate(at)}`}
+      {compact ? "Tandai beres" : `Tutup permintaan bantuan ${fmtDate(at)}`}
     </Button>
   );
 }

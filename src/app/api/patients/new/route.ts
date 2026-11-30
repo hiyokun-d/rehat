@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const therapist = await requireRole(Role.THERAPIST);
     if (!allowAttempt(`patient-new:${therapist.id}`, 30))
       return json(
-        { error: "Terlalu banyak permintaan. Coba lagi nanti." },
+        { error: "Kebanyakan permintaan. Tunggu sebentar, lalu coba lagi." },
         429,
       );
     const input = await parseBody(request, newPatientSchema);

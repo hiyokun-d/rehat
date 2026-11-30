@@ -27,7 +27,7 @@ import { registerPatient } from "../patients/register";
 
 type Db = typeof prisma;
 
-const NOT_FOUND = "Pasien tidak ditemukan.";
+const NOT_FOUND = "Pasien nggak ketemu.";
 
 export const ownedPatient = (therapist: Profile) => ({
   role: Role.PATIENT,
@@ -251,7 +251,7 @@ export async function ackAlert(
     where: { id: alertId, deletedAt: null, patient: ownedPatient(therapist) },
     select: { id: true, patientId: true, status: true },
   });
-  if (!alert) throw new HttpError(404, "Peringatan tidak ditemukan.");
+  if (!alert) throw new HttpError(404, "Peringatan nggak ketemu.");
   const status = input.falseAlarm ? "FALSE_ALARM" : "ACKNOWLEDGED";
   return db.$transaction(async (tx) => {
     const row = await tx.alert.update({
@@ -315,8 +315,7 @@ export async function createPatientAccount(
     email_confirm: true,
     app_metadata: { created_by: "rehat-dashboard" },
   });
-  if (error || !data.user)
-    throw new HttpError(502, "Akun pasien gagal dibuat.");
+  if (error || !data.user) throw new HttpError(502, "Gagal bikin akun pasien.");
   const { patient } = await registerPatient(db, therapist, {
     authUserId: data.user.id,
     displayName: input.displayName,
@@ -340,7 +339,7 @@ export const MAX_LINK_USES = 4;
 
 function linkKey(): Buffer {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret) throw new HttpError(500, "Server belum dikonfigurasi.");
+  if (!secret) throw new HttpError(500, "Server belum di-setup.");
   return createHash("sha256").update(`rehat/device-link/v1|${secret}`).digest();
 }
 
@@ -438,7 +437,7 @@ export const claimSchema = z
   })
   .refine((x) => !!x.token !== !!x.code, { message: "token atau code" });
 
-const BAD_LINK = "Kode tidak berlaku. Minta kode baru ke perawat.";
+const BAD_LINK = "Kodenya udah nggak berlaku. Minta kode baru ke perawat.";
 
 /** Code -> the same claims a QR token carries, from the mint row. Null if unknown/expired. */
 async function claimsFromCode(
@@ -512,7 +511,7 @@ export async function claimDeviceLink(
     email: u.user.email,
   });
   const hash = data?.properties?.hashed_token;
-  if (error || !hash) throw new HttpError(502, "Gagal masuk. Coba lagi.");
+  if (error || !hash) throw new HttpError(502, "Gagal masuk. Coba lagi ya.");
   // The browser exchanges this once with supabase.auth.verifyOtp; it is never logged.
   return { tokenHash: hash };
 }
@@ -636,7 +635,7 @@ export async function requestHelp(
   push: (staffId: string, payload: Record<string, unknown>) => Promise<unknown>,
 ) {
   if (patient.role !== Role.PATIENT || !patient.therapistId)
-    throw new HttpError(409, "Akun ini belum terhubung ke perawat.");
+    throw new HttpError(409, "Akun ini belum nyambung ke perawat.");
   const row = await db.auditLog.create({
     data: {
       actorId: patient.id,
@@ -697,7 +696,7 @@ export async function ackHelp(db: Db, therapist: Profile, requestId: string) {
     where: { id: requestId, action: "help.request" },
     select: { id: true, patientId: true },
   });
-  if (!req?.patientId) throw new HttpError(404, "Permintaan tidak ditemukan.");
+  if (!req?.patientId) throw new HttpError(404, "Permintaan nggak ketemu.");
   await requireOwned(db, therapist, req.patientId);
   await db.auditLog.create({
     data: {
@@ -768,7 +767,7 @@ export const signupSchema = z.strictObject({
 });
 
 export const SIGNUP_FAILED =
-  "Pendaftaran gagal. Email mungkin sudah terdaftar; coba masuk atau pakai email lain.";
+  "Gagal daftar. Mungkin email ini udah dipakai, coba masuk atau pakai email lain.";
 
 export async function signupStaff(
   db: Db,

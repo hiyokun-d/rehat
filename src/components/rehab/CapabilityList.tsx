@@ -8,7 +8,7 @@ const STATUS: Record<
   { icon: typeof CircleCheck; label: string; cls: string }
 > = {
   yes: { icon: CircleCheck, label: "Ada", cls: "text-success" },
-  no: { icon: CircleMinus, label: "Tidak ada", cls: "text-muted" },
+  no: { icon: CircleMinus, label: "Nggak ada", cls: "text-muted" },
   flag: { icon: Flag, label: "Perlu flag", cls: "text-warning" },
 };
 

@@ -56,7 +56,7 @@ export function QrScanner({
         setError(
           e.name === "NotAllowedError"
             ? "Izin kamera ditolak."
-            : "Kamera tidak bisa dibuka.",
+            : "Kamera nggak bisa dibuka.",
         ),
       );
     return () => {

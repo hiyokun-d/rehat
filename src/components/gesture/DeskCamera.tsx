@@ -122,7 +122,7 @@ export function DeskCamera({ gyro }: { gyro: React.RefObject<TimedValue[]> }) {
   return (
     <div className="space-y-3">
       {camera.error && (
-        <Alert tone="danger" title="Kamera laptop tidak bisa dipakai">
+        <Alert tone="danger" title="Kamera laptop nggak bisa dipakai">
           {camera.error === "busy"
             ? "Kamera dipakai aplikasi lain."
             : "Izinkan kamera untuk situs ini."}
@@ -166,7 +166,7 @@ export function DeskCamera({ gyro }: { gyro: React.RefObject<TimedValue[]> }) {
         <div className="absolute top-2 left-2 flex flex-wrap gap-1">
           <Badge>
             {tracker.status === "loading"
-              ? "Memuat model..."
+              ? "Lagi muat model…"
               : `${tracker.fps} FPS ${tracker.delegate ?? ""}`}
           </Badge>
           {Object.entries(match).map(([k, v]) => (

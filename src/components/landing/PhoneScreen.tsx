@@ -61,7 +61,7 @@ function IslandView({ island }: { island: Island }) {
                 <span className="min-w-0">
                   <span className="block font-semibold">“{island.text}”</span>
                   <span className="block text-white/60">
-                    Melewati batas yang diatur terapis
+                    Lewat batas dari terapis
                   </span>
                 </span>
               </>
@@ -168,7 +168,7 @@ export function PhoneScreen({
     return (
       <div className={cn("glass rounded-[1.6rem] p-3", className)}>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold">Fleksi bahu</span>
+          <span className="text-sm font-semibold">Angkat lengan</span>
           <StatusPill
             tone={PHASE_UI[frame.phase].tone}
             label={PHASE_UI[frame.phase].label}
@@ -233,7 +233,7 @@ export function PhoneScreen({
           <div>
             <div className="text-[0.7rem] text-muted">Latihan hari ini</div>
             <div className="font-display text-lg font-semibold tracking-tight">
-              Fleksi bahu
+              Angkat lengan
             </div>
           </div>
           <span className="text-[0.7rem] text-muted">lengan kanan</span>

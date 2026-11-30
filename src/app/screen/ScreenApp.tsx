@@ -222,13 +222,13 @@ export function ScreenApp() {
               key="paused"
               tone="danger"
               big
-              title="Latihan dijeda: sensor tidak terpantau"
+              title="Latihan dijeda: sensor nggak terpantau"
             >
               {noPhone
                 ? "HP terputus dari server."
                 : stale
-                  ? "Data dari HP berhenti masuk (jaringan atau HP tidur)."
-                  : "HP melaporkan sensor terputus."}
+                  ? "Data dari HP berhenti (internet putus atau HP tidur)."
+                  : "HP bilang sensornya putus."}
             </Alert>
           )}
           {received && (
@@ -257,7 +257,7 @@ export function ScreenApp() {
           { id: "live", label: "Live", icon: LineChart },
           { id: "history", label: "Riwayat", icon: History },
           { id: "validate", label: "Validasi", icon: Ruler },
-          { id: "raw", label: "Data Awal", icon: Activity },
+          { id: "raw", label: "Data mentah", icon: Activity },
         ]}
         value={tab}
         onChange={setTab}
@@ -299,10 +299,10 @@ export function ScreenApp() {
                 label="Grafik sudut 10 detik terakhir"
               />
               <p className="mt-2 text-sm text-muted">
-                Garis putus-putus merah = sudut maksimum yang diatur terapis.
+                Garis putus-putus merah = sudut maks dari terapis.
               </p>
             </Card>
-            <Card title="Kejadian melewati batas">
+            <Card title="Lewat batas">
               {breaches.length === 0 ? (
                 <p className="text-base text-muted">Belum ada.</p>
               ) : (
@@ -312,7 +312,7 @@ export function ScreenApp() {
                       <Alert
                         key={`${b.kind}-${b.t}`}
                         tone="danger"
-                        title={`Melewati batas yang diatur terapis: ${b.kind === "angle" ? "sudut" : "kecepatan"}`}
+                        title={`Lewat batas dari terapis: ${b.kind === "angle" ? "sudut" : "kecepatan"}`}
                       >
                         {b.value.toFixed(0)}
                         {b.kind === "angle" ? "°" : "°/s"} (batas {b.limit}),
@@ -380,9 +380,9 @@ export function ScreenApp() {
               minRange={2}
             />
             <p className="text-xs text-muted">
-              Sumbu mengikuti HP (x kanan, y atas, z keluar layar). Hanya sudut
-              dan kecepatan putar yang dipakai untuk batas. Akselerasi tidak
-              diintegrasi menjadi jarak (drift).
+              Sumbu ikut HP (x kanan, y atas, z keluar layar). Yang dipakai buat
+              batas cuma sudut dan kecepatan putar. Akselerasi nggak diubah jadi
+              jarak (bakal drift).
             </p>
           </Card>
           <RawSampleCard
@@ -398,7 +398,7 @@ export function ScreenApp() {
               ["Tanda gyro (dipelajari)", String(phone?.gyroSign ?? "–")],
               [
                 "Suara Indonesia di HP",
-                info ? (info.hasIndonesianVoice ? "ada" : "tidak ada") : "–",
+                info ? (info.hasIndonesianVoice ? "ada" : "nggak ada") : "–",
               ],
               ["Perangkat", info?.userAgent ?? "–"],
               ...(phone ? extrasRows(phone.extras, phone.lostPackets) : []),

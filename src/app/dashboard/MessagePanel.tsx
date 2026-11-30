@@ -10,10 +10,10 @@ import { useIsland } from "@/components/ui/Screen";
 import { api, type DashError } from "./_lib/api";
 
 export const PRESETS = [
-  "Saya sudah lihat. Saya akan menghubungi sebentar lagi.",
-  "Istirahat dulu ya. Lanjutkan latihan besok.",
-  "Tolong pasang HP lebih kencang di lengan, lalu mulai lagi.",
-  "Latihan hari ini sudah tercatat. Terima kasih.",
+  "Udah saya lihat. Sebentar lagi saya hubungi ya.",
+  "Istirahat dulu ya. Lanjut latihan besok.",
+  "Pasang HP-nya lebih kencang di lengan, lalu mulai lagi ya.",
+  "Latihan hari ini udah tercatat. Makasih ya.",
 ];
 
 export function MessagePanel({
@@ -34,18 +34,18 @@ export function MessagePanel({
     setBusy(true);
     setNote(null);
     try {
-      island({ tone: "busy", title: "Mengirim pesan", ms: 0 });
+      island({ tone: "busy", title: "Ngirim pesan", ms: 0 });
       const r = await api.message(patientId, msg);
       island(
         r.delivered
           ? { tone: "success", title: "Pesan terkirim", sub: msg.slice(0, 40) }
-          : { tone: "warning", title: "Tercatat, belum terkirim live" },
+          : { tone: "warning", title: "Tercatat, tapi belum terkirim live" },
       );
       setNote({
         ok: true,
         text: r.delivered
-          ? "Terkirim. Muncul di HP pasien yang sedang membuka Rehat."
-          : "Tercatat, tapi gagal dikirim live. Coba lagi.",
+          ? "Terkirim. Muncul di HP pasien yang lagi buka Rehat."
+          : "Tercatat, tapi gagal dikirim live. Coba lagi ya.",
       });
       setText("");
     } catch (x) {
@@ -99,8 +99,8 @@ export function MessagePanel({
         </p>
       )}
       <p className="text-sm text-muted">
-        Pesan dibacakan di HP pasien dan tercatat. Bukan untuk saran medis
-        darurat: untuk darurat arahkan ke 119.
+        Pesan dibacakan di HP pasien dan tercatat. Jangan dipakai buat saran
+        medis darurat, arahkan ke 119.
       </p>
     </div>
   );

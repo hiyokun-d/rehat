@@ -38,11 +38,11 @@ export function ValidationPanel({
     const app = readApp();
     const refDeg = Number(ref);
     if (!app)
-      return setMsg("Belum ada sudut: hubungkan HP dan kalibrasi dulu.");
+      return setMsg("Belum ada sudut. Sambungin HP dan kalibrasi dulu.");
     if (!Number.isFinite(refDeg) || ref === "")
       return setMsg("Isi sudut dari busur dulu.");
     if (app.velDegS > STILL_DEG_S)
-      return setMsg("Lengan masih bergerak. Tahan diam lalu catat lagi.");
+      return setMsg("Lengan masih gerak. Tahan diam, lalu catat lagi.");
     await getDb().validations.add({
       createdAt: new Date().toISOString(),
       exercise,
@@ -66,12 +66,9 @@ export function ValidationPanel({
       <Card title="Catat satu pengukuran" icon={Ruler}>
         <ol className="mb-4 list-decimal space-y-1 pl-5 text-sm text-muted">
           <li>Kalibrasi di HP pada posisi awal (sudut 0).</li>
-          <li>Gerakkan ke suatu sudut lalu tahan diam.</li>
-          <li>
-            Ukur sudut segmen dari posisi awal dengan busur / aplikasi
-            goniometer.
-          </li>
-          <li>Ketik angkanya, tekan Catat. Ulangi di beberapa sudut.</li>
+          <li>Gerakin ke satu sudut, lalu tahan diam.</li>
+          <li>Ukur sudutnya dari posisi awal pakai busur / app goniometer.</li>
+          <li>Ketik angkanya, pencet Catat. Ulangi di beberapa sudut.</li>
         </ol>
         <div className="flex gap-2">
           <input
@@ -90,8 +87,8 @@ export function ValidationPanel({
         </div>
         {msg && <p className="mt-2 text-sm text-warning">{msg}</p>}
         <p className="mt-4 text-xs text-muted">
-          Ini galat pengukuran tim pada orang sehat, bukan akurasi klinis, dan
-          tidak membuktikan apa pun untuk pasien stroke.
+          Ini error ukur tim di orang sehat, bukan akurasi klinis, dan nggak
+          membuktikan apa-apa buat pasien stroke.
         </p>
       </Card>
 
@@ -121,7 +118,7 @@ export function ValidationPanel({
       >
         <div className="mb-4 grid grid-cols-4 gap-3">
           <Stat label="n" value={n} />
-          <Stat label="Galat rata2 |e|" value={mae.toFixed(1)} unit="°" />
+          <Stat label="Galat rata-rata |e|" value={mae.toFixed(1)} unit="°" />
           <Stat label="Bias" value={bias.toFixed(1)} unit="°" />
           <Stat label="Galat maks" value={maxAbs.toFixed(1)} unit="°" />
         </div>

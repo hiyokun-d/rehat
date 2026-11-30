@@ -108,7 +108,7 @@ export function Principles() {
         <Reveal>
           <Eyebrow>Prinsip</Eyebrow>
         </Reveal>
-        <Heading className="mt-3">Peringatan diberikan secara bertahap</Heading>
+        <Heading className="mt-3">Peringatannya bertahap</Heading>
       </div>
 
       <div className="mt-14 grid gap-4 sm:mt-20 md:grid-cols-2">

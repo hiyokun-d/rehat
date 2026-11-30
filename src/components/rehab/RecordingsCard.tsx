@@ -86,14 +86,10 @@ export function RecordingsCard({
       }
     >
       {recording && (
-        <p className="mb-2 text-base font-medium text-danger">
-          Merekam sampel...
-        </p>
+        <p className="mb-2 text-base font-medium text-danger">Lagi merekam…</p>
       )}
       {rows.length === 0 && (
-        <p className="text-base text-muted">
-          Belum ada rekaman di perangkat ini.
-        </p>
+        <p className="text-base text-muted">Belum ada rekaman di HP ini.</p>
       )}
       <ul className="divide-y divide-border">
         {rows.map((r) => (

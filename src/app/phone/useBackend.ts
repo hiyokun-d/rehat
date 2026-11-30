@@ -150,7 +150,7 @@ export function useBackend() {
   }, [userId, flush]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    if (!supabase.current) return "Login belum tersedia.";
+    if (!supabase.current) return "Login belum bisa dipakai.";
     try {
       const { error } = await supabase.current.auth.signInWithPassword({
         email,
@@ -158,7 +158,7 @@ export function useBackend() {
       });
       return error ? "Email atau kata sandi salah." : null;
     } catch {
-      return "Tidak ada koneksi ke server.";
+      return "Nggak bisa nyambung ke server.";
     }
   }, []);
 

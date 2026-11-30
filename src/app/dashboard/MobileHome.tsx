@@ -38,7 +38,7 @@ const SUMMARY_TITLE: Record<SummaryKey, string> = {
 
 function summaryDetail(key: SummaryKey, r: OverviewRow): string {
   if (key === "help")
-    return `${r.openHelp.length} permintaan bantuan belum ditangani`;
+    return `${r.openHelp.length} minta bantuan, belum dibalas`;
   if (key === "alerts")
     return `${r.pendingAlerts} peringatan batas belum dicek`;
   if (key === "quiet")
@@ -79,7 +79,7 @@ export function Summary({
           sub={
             groups.help.length
               ? "Buka pasiennya sekarang"
-              : "Tidak ada yang menunggu"
+              : "Nggak ada yang nunggu"
           }
           tone={groups.help.length ? "danger" : undefined}
           pulse={groups.help.length > 0}
@@ -99,7 +99,7 @@ export function Summary({
           icon={CalendarX}
           value={groups.quiet.length}
           label="3+ hari tanpa latihan"
-          sub="hubungi untuk menanyakan kabar"
+          sub="hubungi, tanya kabarnya"
           tone={groups.quiet.length ? "warning" : undefined}
           onClick={() => openTile("quiet")}
         />
@@ -127,7 +127,7 @@ export function Summary({
       >
         {picked.length === 0 ? (
           <p className="px-3 py-4 text-base text-muted">
-            Tidak ada pasien dalam kategori ini.
+            Nggak ada pasien di sini.
           </p>
         ) : (
           <ul className="space-y-2">
@@ -296,7 +296,7 @@ function PatientCard({
                 .catch(() => {})
             }
           >
-            Sudah saya tangani
+            Udah saya tangani
           </Button>
         </motion.div>
       )}

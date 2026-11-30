@@ -48,9 +48,9 @@ export function UnsupportedBody() {
         <span className="mo" />
         <span className="x">!</span>
       </div>
-      <h1>Browser ini terlalu lama</h1>
+      <h1>Browser ini udah terlalu lama</h1>
       <div className="ar">&#x21bb;</div>
-      <p>Perbarui Chrome atau Firefox,</p>
+      <p>Update Chrome atau Firefox,</p>
       <p>atau buka di HP lain.</p>
     </div>
   );

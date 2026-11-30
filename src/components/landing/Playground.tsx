@@ -124,15 +124,14 @@ export function Playground() {
           <Reveal>
             <Eyebrow>Coba jadi terapis</Eyebrow>
           </Reveal>
-          <Heading className="mt-3">Atur Batasnya, Lihat Responsnya</Heading>
+          <Heading className="mt-3">Atur batasnya, lihat reaksinya</Heading>
         </div>
         <Reveal delay={0.1}>
           <p className="text-lg leading-relaxed text-muted">
-            Gerakan yang sama bisa menghasilkan respons berbeda, tergantung
-            batas yang ditetapkan terapis. Coba ubah batas sudut, kecepatan, dan
-            jeda deteksi. Rehat akan memeriksa ulang rekaman gerakan yang sama
-            menggunakan aturan pemeriksaan di HP. Angka sepenuhnya ditentukan
-            oleh Anda, bukan oleh aplikasi.
+            Gerakan yang sama bisa dapat respons beda, tergantung batas dari
+            terapis. Coba geser batas sudut, kecepatan, dan jeda deteksi. Rehat
+            bakal ngecek ulang rekaman yang sama pakai aturan yang sama kayak di
+            HP. Angkanya kamu yang atur, bukan app-nya.
           </p>
         </Reveal>
       </div>
@@ -149,7 +148,7 @@ export function Playground() {
                   danger: run.summary.breaches > 0,
                 },
                 { label: "Lewat sudut", value: run.summary.angleBreaches },
-                { label: "Terlalu cepat", value: run.summary.velocityBreaches },
+                { label: "Kecepetan", value: run.summary.velocityBreaches },
                 { label: "Repetisi", value: run.summary.reps },
               ].map((s) => (
                 <div key={s.label}>
@@ -310,7 +309,7 @@ export function Playground() {
               ]}
             />
             <p className="max-w-sm text-sm text-muted">
-              Area kuning = latihan dijeda atau tidak terpantau.
+              Area kuning = latihan dijeda atau nggak terpantau.
             </p>
           </div>
 
@@ -325,7 +324,7 @@ export function Playground() {
                   exit={{ opacity: 0 }}
                   className="rounded-2xl bg-success-soft px-4 py-3 text-sm font-medium text-success"
                 >
-                  Tidak ada kejadian dengan batas ini.
+                  Nggak ada yang lewat batas ini.
                 </motion.li>
               )}
               {breaches.slice(0, 4).map((b) => (

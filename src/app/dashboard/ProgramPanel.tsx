@@ -52,8 +52,7 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
     <div className="space-y-4">
       {!e && (
         <Alert tone="warning" title="Belum ada batas">
-          Pasien belum bisa menyimpan sesi latihan ini ke server sebelum batas
-          ditetapkan.
+          Pasien belum bisa kirim sesi ini sebelum batasnya diisi.
         </Alert>
       )}
       <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -101,9 +100,7 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
         </div>
         <div className="space-y-4">
           <div>
-            <div className="mb-1 text-base font-medium">
-              Saat melewati batas
-            </div>
+            <div className="mb-1 text-base font-medium">Kalau lewat batas</div>
             <Tabs<"CUE_ONLY" | "CUE_AND_PAUSE">
               items={[
                 { id: "CUE_ONLY", label: "Peringatan suara" },
@@ -122,12 +119,12 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
                 setV({ ...v, notifyCaregiver: x.target.checked })
               }
             />
-            Beri tahu pendamping bila terjadi
+            Kabari pendamping kalau terjadi
           </label>
           {err && <p className="text-base text-danger">{err}</p>}
           <div className="flex flex-wrap items-center gap-3">
             <Button icon={Save} onClick={save} loading={busy} disabled={!dirty}>
-              {e ? `Simpan sebagai versi ${e.version + 1}` : "Tetapkan batas"}
+              {e ? `Simpan sebagai versi ${e.version + 1}` : "Simpan batas"}
             </Button>
             {e && (
               <span className="text-sm text-muted">
@@ -178,7 +175,7 @@ export function ProgramPanel({
     return (
       <Card title="Program latihan" icon={ShieldAlert}>
         <p className="mb-3 text-base text-muted">
-          Pasien ini belum punya program aktif.
+          Pasien ini belum punya program.
         </p>
         {err && <p className="mb-2 text-base text-danger">{err}</p>}
         <Button
@@ -190,7 +187,7 @@ export function ProgramPanel({
             )
           }
         >
-          Buat program
+          Bikin program
         </Button>
       </Card>
     );
@@ -234,7 +231,7 @@ export function ProgramPanel({
               <p className="text-base tabular-nums">
                 {pe.envelope
                   ? `Sudut maks ${pe.envelope.maxAngleDeg}° · kecepatan maks ${pe.envelope.maxVelDegPerS}°/s · ${pe.envelope.onBreach === "CUE_AND_PAUSE" ? "jeda" : "suara saja"}`
-                  : "Batas belum ditetapkan."}
+                  : "Batas belum diisi."}
               </p>
               <Button
                 variant="secondary"
@@ -275,7 +272,7 @@ export function ProgramPanel({
                     );
                     setOpen(created.id);
                     setNotice(
-                      "Latihan ditambahkan. Tetapkan batasnya sebelum pasien menyimpan sesi.",
+                      "Latihan ditambah. Isi batasnya dulu sebelum pasien mulai.",
                     );
                     return created;
                   })
@@ -289,7 +286,7 @@ export function ProgramPanel({
       )}
       {program.exercises.length === 0 && addable.length === 0 && (
         <p className="text-base text-muted">
-          Katalog latihan kosong. Jalankan seed katalog (docs/DEMO.md).
+          Katalog latihan masih kosong. Jalankan seed katalog (docs/DEMO.md).
         </p>
       )}
       <ExampleBadge />

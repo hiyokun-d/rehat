@@ -99,7 +99,7 @@ export function LiveInfo({
         </div>
         <p className="mt-1 text-sm text-muted">
           {velTone === "danger"
-            ? "Lebih cepat dari batas terapis. Pelan-pelan."
+            ? "Kecepetan dari batas terapis. Pelan-pelan ya."
             : "Batas kecepatan dari terapis."}
         </p>
       </div>
@@ -135,9 +135,9 @@ export function LiveInfo({
               <Wifi size={15} aria-hidden />
             )}
             {nurse === "watching"
-              ? "Perawat sedang melihat"
+              ? "Perawat lagi lihat"
               : nurse === "ready"
-                ? "Tersambung ke perawat"
+                ? "Nyambung ke perawat"
                 : "Offline · latihan tetap jalan"}
           </span>
         )}

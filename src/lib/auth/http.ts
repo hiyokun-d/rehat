@@ -23,10 +23,10 @@ export function json(body: unknown, status = 200, headers?: HeadersInit) {
 export function jsonError(err: unknown) {
   if (err instanceof HttpError) return json({ error: err.message }, err.status);
   if (err instanceof ZodError) {
-    return json({ error: "Permintaan tidak valid." }, 400);
+    return json({ error: "Permintaannya nggak valid." }, 400);
   }
   console.error("route error:", err instanceof Error ? err.name : "unknown");
-  return json({ error: "Terjadi kesalahan pada server." }, 500);
+  return json({ error: "Server lagi error. Coba lagi sebentar." }, 500);
 }
 
 /** Reads and validates a JSON body at the route boundary. Throws ZodError when invalid. */

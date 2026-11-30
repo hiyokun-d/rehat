@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   applicationName: "Rehat",
   title: "Rehat",
   description:
-    "Rehabilitasi stroke di rumah: HP sebagai sensor gerak, batas gerak ditetapkan terapis.",
+    "Latihan stroke di rumah: HP jadi sensor gerak, batasnya dari terapis.",
   // og:title / og:description are set per page (app/page.tsx); these fields are shared.
   openGraph: {
     type: "website",

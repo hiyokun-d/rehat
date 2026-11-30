@@ -487,7 +487,7 @@ export function AslApp({ embedded = false }: { embedded?: boolean } = {}) {
         {localCam && (
           <Badge>
             {asl.status === "loading"
-              ? "Memuat model (~15 MB)..."
+              ? "Lagi muat model (~15 MB)…"
               : `${fps} FPS`}
           </Badge>
         )}
@@ -506,7 +506,7 @@ export function AslApp({ embedded = false }: { embedded?: boolean } = {}) {
       {!localCam && !mirroring && !demoActive && (
         <div className="absolute inset-0 grid place-items-center p-6 text-center text-surface">
           {role === "viewer"
-            ? "Menunggu kamera laptop... (atau mulai kamera HP ini)"
+            ? "Nunggu kamera laptop… (atau nyalain kamera HP ini)"
             : "Kamera belum menyala"}
         </div>
       )}
@@ -548,10 +548,10 @@ export function AslApp({ embedded = false }: { embedded?: boolean } = {}) {
         {/* Left: the camera stage + captions (big on desktop). */}
         <div className="space-y-4">
           {camera.error && (
-            <Alert tone="danger" title="Kamera tidak bisa dipakai">
+            <Alert tone="danger" title="Kamera nggak bisa dipakai">
               {camera.error === "denied"
                 ? "Izinkan kamera untuk situs ini."
-                : "Kamera sedang dipakai atau tidak ada."}
+                : "Kamera lagi dipakai atau nggak ada."}
             </Alert>
           )}
           {asl.status === "error" && (
@@ -672,7 +672,7 @@ export function AslApp({ embedded = false }: { embedded?: boolean } = {}) {
                 />
               ) : (
                 <p className="text-sm">
-                  Belum ada gerak dari HP. Sekarang memakai cara biasa: turunkan
+                  Belum ada gerak dari HP. Sekarang pakai cara biasa: turunin
                   tangan.
                 </p>
               )}
@@ -721,7 +721,7 @@ export function AslApp({ embedded = false }: { embedded?: boolean } = {}) {
                       </span>
                     </>
                   ) : (
-                    "Tidak cukup yakin, tidak diucapkan"
+                    "Kurang yakin, nggak diucapkan"
                   )}
                   <span className="ml-2 text-sm text-muted">
                     {last.handFrames} frame tangan, model {last.ms.toFixed(1)}{" "}
@@ -816,14 +816,13 @@ export function AslApp({ embedded = false }: { embedded?: boolean } = {}) {
             icon={MessageSquarePlus}
           >
             <p className="mb-3 text-sm text-muted">
-              Model tidak mengenal kata-kata ini (mis. saya, kamu, nama, teman).
+              Model nggak kenal kata-kata ini (misal saya, kamu, nama, teman).
               Rekam tiap kata {RECORD_TARGET}x dengan gayamu sendiri; minimal{" "}
-              {MIN_SAMPLES}x supaya dipakai. Hanya mengenali kamu, bukan orang
-              lain.
+              {MIN_SAMPLES}x biar dipakai. Cuma ngenalin kamu, bukan orang lain.
             </p>
             <label className="mb-3 block">
               <span className="mb-1 block font-medium">
-                Nama kamu (untuk "nama saya ...")
+                Nama kamu (buat "nama saya …")
               </span>
               <input
                 value={userName}
@@ -838,7 +837,7 @@ export function AslApp({ embedded = false }: { embedded?: boolean } = {}) {
             </label>
             {!localCam && (
               <p className="mb-2 text-sm">
-                Nyalakan kamera di perangkat ini untuk merekam.
+                Nyalain kamera di perangkat ini buat merekam.
               </p>
             )}
             <ul className="max-h-96 space-y-2 overflow-y-auto">

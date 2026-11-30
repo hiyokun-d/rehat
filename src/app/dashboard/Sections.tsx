@@ -109,7 +109,7 @@ export function Updated({
     <p className="flex items-center gap-1.5 text-sm text-muted">
       <RefreshCw size={14} aria-hidden />
       {fromCache ? "Data tersimpan, " : "Diperbarui "}
-      {fetchedAt ? fmtAgo(new Date(fetchedAt).toISOString()) : "..."}
+      {fetchedAt ? fmtAgo(new Date(fetchedAt).toISOString()) : "…"}
       {fromCache ? " (memuat terbaru...)" : " · otomatis tiap 30 detik"}
     </p>
   );
@@ -152,11 +152,11 @@ export function OverviewSection({
             />
             <div>
               <div className="text-lg font-semibold">
-                Tidak ada yang perlu dicek
+                Nggak ada yang perlu dicek
               </div>
               <div className="text-base text-muted">
-                Tidak ada permintaan bantuan, peringatan batas, atau pasien yang
-                lama tidak latihan.
+                Nggak ada yang minta bantuan, lewat batas, atau lama nggak
+                latihan.
               </div>
             </div>
           </div>
@@ -193,7 +193,7 @@ export function ReportsSection({
             Weekly <span className="font-normal text-muted">report</span>
           </h2>
           <p className="mt-1 text-base text-muted">
-            7 hari terakhir dibanding minggu lalu, semua pasien.
+            7 hari terakhir vs minggu lalu, semua pasien.
           </p>
         </div>
       </div>
@@ -229,7 +229,7 @@ export function ReportsSection({
       {cards.length === 0 ? (
         <Card>
           <p className="text-base text-muted">
-            Belum ada sesi terukur. Tren muncul setelah pasien latihan dengan
+            Belum ada sesi terukur. Tren muncul setelah pasien latihan pakai
             sensor.
           </p>
         </Card>
@@ -348,12 +348,12 @@ function NotificationsCard() {
     <Card title="Notifikasi" icon={perm === "granted" ? Bell : BellOff}>
       <p className="text-base">
         {perm === "granted"
-          ? "Aktif. Permintaan bantuan pasien muncul sebagai notifikasi browser."
+          ? "Aktif. Kalau pasien minta bantuan, muncul notifikasi di browser."
           : perm === "denied"
-            ? "Diblokir di browser. Izinkan lewat ikon gembok di kolom alamat."
+            ? "Diblokir browser. Izinkan lewat ikon gembok di kolom alamat."
             : perm === "none"
-              ? "Browser ini tidak mendukung notifikasi."
-              : "Belum aktif. Permintaan bantuan hanya terlihat saat dashboard terbuka."}
+              ? "Browser ini nggak bisa notifikasi."
+              : "Belum aktif. Permintaan bantuan cuma kelihatan pas dashboard kebuka."}
       </p>
       {perm === "default" && (
         <Button

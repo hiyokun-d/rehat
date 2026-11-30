@@ -37,7 +37,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      aria-label="Ganti tema terang atau gelap"
+      aria-label="Ganti tema terang/gelap"
       title="Ganti tema terang/gelap"
       onClick={(e) => {
         const root = document.documentElement;

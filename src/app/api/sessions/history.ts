@@ -18,8 +18,8 @@ import type { prisma } from "@/lib/prisma";
 
 type Db = typeof prisma;
 
-const PATIENT_NOT_FOUND = "Pasien tidak ditemukan.";
-const SESSION_NOT_FOUND = "Sesi tidak ditemukan.";
+const PATIENT_NOT_FOUND = "Pasien nggak ketemu.";
+const SESSION_NOT_FOUND = "Sesi nggak ketemu.";
 
 export const MAX_LIMIT = 50;
 export const DEFAULT_LIMIT = 20;
@@ -162,7 +162,7 @@ export async function listOwnSessions(
   query: z.infer<typeof ownSessionsQuerySchema>,
 ) {
   if (patient.role !== Role.PATIENT)
-    throw new HttpError(403, "Hanya untuk akun pasien.");
+    throw new HttpError(403, "Cuma buat akun pasien.");
   const rows = await db.rehabSession.findMany({
     where: { deletedAt: null, patientId: patient.id },
     orderBy: [{ startedAt: "desc" }, { id: "desc" }],

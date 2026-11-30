@@ -20,7 +20,10 @@ export async function POST(request: Request) {
     const reporter = await requireRole(Role.PATIENT, Role.CAREGIVER);
 
     if (!allowAttempt(`sync:${reporter.id}`, SYNC_POSTS_PER_HOUR)) {
-      throw new HttpError(429, "Terlalu banyak permintaan. Coba lagi nanti.");
+      throw new HttpError(
+        429,
+        "Kebanyakan permintaan. Tunggu sebentar, lalu coba lagi.",
+      );
     }
 
     const body = await parseBody(request, syncBatchSchema);

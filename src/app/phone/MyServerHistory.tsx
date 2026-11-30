@@ -29,7 +29,7 @@ interface OwnSession {
 const STATUS: Record<OwnSession["status"], { label: string; cls: string }> = {
   COMPLETED: { label: "Selesai", cls: "bg-success-soft text-success" },
   // Not a failure (AGENTS.md): neutral colours, plain words.
-  CANNOT_DO: { label: "Tidak sanggup", cls: "bg-surface-2 text-muted" },
+  CANNOT_DO: { label: "Nggak sanggup", cls: "bg-surface-2 text-muted" },
   POSTPONED: { label: "Ditunda", cls: "bg-surface-2 text-muted" },
 };
 
@@ -72,19 +72,19 @@ export function MyServerHistory() {
   return (
     <Card title="Riwayat di server (semua HP)" icon={CloudDownload}>
       <p className="mb-3 text-base text-muted">
-        Sesi yang sudah terkirim, dari HP mana pun. Perawat Anda melihat data
-        yang sama.
+        Sesi yang udah terkirim, dari HP mana aja. Perawat kamu lihat data yang
+        sama.
       </p>
 
       {state === "loading" && items.length === 0 && (
         <div className="flex items-center gap-3 py-6 text-muted">
-          <RehatMark size={36} state="fast" /> Mengambil riwayat…
+          <RehatMark size={36} state="fast" /> Memuat riwayat…
         </div>
       )}
       {state === "error" && (
         <div className="flex flex-wrap items-center gap-3 py-2">
           <span className="text-base text-muted">
-            Tidak bisa mengambil riwayat. Mungkin sedang offline.
+            Riwayat nggak bisa dibuka. Mungkin lagi offline.
           </span>
           <Button
             variant="secondary"
@@ -190,7 +190,7 @@ export function MyServerHistory() {
         </div>
       )}
       <p className="mt-3 text-sm text-muted">
-        "Lewat batas" mengikuti batas yang diatur terapis Anda.
+        "Lewat batas" artinya lewat batas dari terapis kamu.
       </p>
     </Card>
   );

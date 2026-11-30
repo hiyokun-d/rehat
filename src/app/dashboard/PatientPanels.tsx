@@ -30,7 +30,7 @@ import {
 
 const STATUS_LABEL = {
   COMPLETED: "Selesai",
-  CANNOT_DO: "Tidak bisa",
+  CANNOT_DO: "Nggak bisa",
   POSTPONED: "Ditunda",
 } as const;
 
@@ -75,8 +75,8 @@ export function HistoryPanel({ patientId }: { patientId: string }) {
           sesi
         </p>
         <p className="mt-1 text-sm text-muted">
-          Jumlah sesi yang tercatat. Ini bukan indikator pemulihan: pemulihan
-          dinilai terapis, bukan dari angka ini.
+          Jumlah sesi yang tercatat. Ini bukan tanda pemulihan, yang nilai
+          pemulihan itu terapis.
         </p>
       </Card>
       <Card
@@ -101,8 +101,8 @@ export function HistoryPanel({ patientId }: { patientId: string }) {
         )}
         {data && data.items.length === 0 && (
           <p className="text-base text-muted">
-            Belum ada sesi. Sesi muncul setelah HP pasien selesai latihan dan
-            tersambung internet.
+            Belum ada sesi. Sesi muncul setelah pasien selesai latihan dan
+            HP-nya online.
           </p>
         )}
         <ul className="divide-y divide-border">
@@ -142,9 +142,9 @@ export function HistoryPanel({ patientId }: { patientId: string }) {
               {open === s.id && (
                 <div className="mt-2 rounded-(--radius-control) bg-surface-2 p-3 text-sm">
                   {!breaches[s.id] ? (
-                    "Memuat..."
+                    "Memuat…"
                   ) : breaches[s.id].length === 0 ? (
-                    "Tidak ada kejadian melewati batas."
+                    "Belum pernah lewat batas."
                   ) : (
                     <ul className="space-y-1 tabular-nums">
                       {breaches[s.id].map((b) => (
@@ -185,8 +185,7 @@ export function AlertsPanel({
   return (
     <Card title="Peringatan keamanan" icon={BellRing}>
       <p className="mb-3 text-sm text-muted">
-        Muncul saat sesi dengan kejadian melewati batas yang diatur terapis
-        tersinkron.
+        Muncul kalau ada sesi yang lewat batas dari terapis.
       </p>
       {err && <p className="text-base text-danger">{err}</p>}
       {!data && !err && (
@@ -225,14 +224,14 @@ export function AlertsPanel({
                 {a.status === "PENDING"
                   ? `Belum ditangani · ${a.level}`
                   : a.status === "FALSE_ALARM"
-                    ? "Alarm keliru"
+                    ? "Alarm salah"
                     : "Sudah dilihat"}
               </Badge>
             </div>
             {a.breachEvent && (
               <p className="mt-1 text-sm tabular-nums">
                 {a.breachEvent.kind === "ANGLE" ? "Sudut" : "Kecepatan"}{" "}
-                {a.breachEvent.value.toFixed(0)} melewati batas{" "}
+                {a.breachEvent.value.toFixed(0)} lewat batas{" "}
                 {a.breachEvent.limit}, selama {a.breachEvent.heldMs} ms
               </p>
             )}
@@ -247,7 +246,7 @@ export function AlertsPanel({
                   icon={ThumbsDown}
                   onClick={() => act(a, true)}
                 >
-                  Alarm ini keliru
+                  Alarm ini salah
                 </Button>
               </div>
             )}
@@ -285,7 +284,7 @@ export function NotesPanel({ patientId }: { patientId: string }) {
           onChange={(e) => setText(e.target.value)}
           maxLength={2000}
           rows={3}
-          placeholder="Mis. latihan siku lancar, minta terapis cek nyeri bahu."
+          placeholder="Misal: latihan siku lancar, minta terapis cek nyeri bahu."
           className="w-full rounded-(--radius-control) border-2 border-border bg-surface p-3 text-base focus:border-primary focus:outline-none"
         />
         <Button type="submit" loading={busy} disabled={!text.trim()}>
@@ -409,8 +408,8 @@ export function QuickConnect({ patientId }: { patientId: string }) {
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm text-muted">
-              Pindai dengan kamera HP pasien. Tidak bisa memindai? Ketik kode
-              ini di halaman HP:
+              Scan pakai kamera HP pasien. Nggak bisa scan? Ketik kode ini di
+              halaman HP:
             </p>
             <div className="font-mono text-2xl font-semibold tracking-widest tabular-nums select-all">
               {link.code}
@@ -443,16 +442,16 @@ export function LinkPhonePanel({ patientId }: { patientId: string }) {
   return (
     <Card title="Hubungkan HP pasien" icon={QrIcon}>
       <ol className="mb-4 list-decimal space-y-1 pl-5 text-base">
-        <li>Buat QR, lalu pindai dengan kamera HP pasien.</li>
+        <li>Bikin QR, lalu scan pakai kamera HP pasien.</li>
         <li>
-          Kamera tidak bisa memindai? Buka halaman HP Rehat dan ketik kode di
-          bawah QR.
+          Kamera nggak bisa scan? Buka halaman HP Rehat dan ketik kode di bawah
+          QR.
         </li>
-        <li>Pilih letak HP di tubuh (lengan atas, lengan bawah, ...).</li>
+        <li>Pilih HP dipasang di mana (bicep, forearm, dll.).</li>
       </ol>
       <p className="mb-3 text-sm text-muted">
-        Satu QR atau kode bisa dipakai sampai {MAX_PHONES} HP pasien yang sama
-        (misalnya lengan atas + lengan bawah), berlaku 10 menit.
+        Satu QR atau kode bisa dipakai buat {MAX_PHONES} HP pasien yang sama
+        (misal bicep + forearm), berlaku 10 menit.
       </p>
       {err && <p className="mb-2 text-base text-danger">{err}</p>}
       {link && left > 0 ? (
@@ -471,19 +470,18 @@ export function LinkPhonePanel({ patientId }: { patientId: string }) {
             onClick={make}
             loading={busy}
           >
-            Buat QR baru
+            Bikin QR baru
           </Button>
         </div>
       ) : (
         <Button icon={QrIcon} onClick={make} loading={busy} size="xl">
-          {link ? "QR kedaluwarsa, buat lagi" : "Buat QR"}
+          {link ? "QR udah kedaluwarsa, bikin lagi" : "Bikin QR"}
         </Button>
       )}
       <div className="mt-4">
         <Alert tone="info" title="Keamanan">
-          QR dan kode ini sama dengan kunci masuk pasien. Jangan difoto atau
-          dikirim ke grup. Bila bocor, biarkan kedaluwarsa (10 menit) dan buat
-          yang baru.
+          QR dan kode ini = kunci masuk pasien. Jangan difoto atau dikirim ke
+          grup. Kalau bocor, tunggu kedaluwarsa (10 menit) lalu bikin yang baru.
         </Alert>
       </div>
     </Card>

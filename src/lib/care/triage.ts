@@ -181,7 +181,7 @@ export function overview(p: PatientFacts, now = Date.now()): PatientOverview {
     flags.push({
       code: "alert",
       level: "high",
-      text: `${p.pendingAlerts} peringatan batas belum ditangani`,
+      text: `${p.pendingAlerts} peringatan batas belum dicek`,
     });
   if (!last)
     flags.push({
@@ -199,14 +199,14 @@ export function overview(p: PatientFacts, now = Date.now()): PatientOverview {
     flags.push({
       code: "breach-rise",
       level: "medium",
-      text: `Melewati batas ${breaches7}x minggu ini (minggu lalu ${breachesPrev7})`,
+      text: `Lewat batas ${breaches7}x minggu ini (minggu lalu ${breachesPrev7})`,
     });
   const cannot7 = last7.filter((s) => s.status === "CANNOT_DO").length;
   if (cannot7 >= CANNOT_DO_FLAG)
     flags.push({
       code: "cannot-do",
       level: "medium",
-      text: `${cannot7}x "tidak bisa" minggu ini`,
+      text: `${cannot7}x "nggak bisa" minggu ini`,
     });
   for (const t of trends)
     if (

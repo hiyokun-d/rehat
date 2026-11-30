@@ -12,12 +12,12 @@ export const EXERCISES: Record<
   { name: string; placement: string }
 > = {
   "shoulder-flexion": {
-    name: "Fleksi bahu",
+    name: "Angkat lengan (fleksi bahu)",
     placement:
       "HP di sisi luar lengan atas, layar menghadap keluar, bagian atas HP ke arah bahu.",
   },
   "elbow-flexion": {
-    name: "Fleksi siku (lengan atas di meja)",
+    name: "Tekuk siku di meja (fleksi siku)",
     placement:
       "Lengan atas bersandar di meja. HP di lengan bawah, layar menghadap keluar.",
   },

@@ -8,9 +8,9 @@
 import { LogIn, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { choiceChip } from "@/components/ui/choice";
 import {
   normalizePlacement,
   type Placement,
@@ -150,12 +150,12 @@ export function LinkSignIn({ signedIn }: { signedIn: boolean }) {
   return (
     <Card title="QR dari perawat" icon={LogIn}>
       <p className="mb-3 text-lg">
-        HP ini akan masuk sebagai pasien. Latihan dan batas dari terapis
-        tersambung otomatis.
+        HP ini bakal masuk sebagai pasien. Latihan dan batas dari terapis
+        langsung nyambung.
       </p>
       {signedIn && (
         <p className="mb-3 text-base text-muted">
-          Akun yang sekarang masuk di HP ini akan diganti.
+          Akun yang lagi masuk di HP ini bakal diganti.
         </p>
       )}
       {err && (
@@ -192,12 +192,7 @@ export function PlacementPicker({
   const side: Side = value?.side && value.side !== "C" ? value.side : "R";
   const pick = (segment: Segment, s: Side = side) =>
     onChange(normalizePlacement({ segment, side: s }));
-  const chip = (active: boolean) =>
-    `min-h-12 rounded-(--radius-control) border-2 px-3 text-base font-medium transition-colors ${
-      active
-        ? "border-primary bg-primary-soft text-text"
-        : "border-border bg-surface text-muted hover:text-text"
-    }`;
+  const chip = choiceChip;
   return (
     <Card title="HP ini dipasang di mana?" icon={MapPin}>
       <div className="mb-3 grid grid-cols-2 gap-2">
@@ -231,18 +226,12 @@ export function PlacementPicker({
             onClick={() => pick(seg)}
           >
             {SEGMENTS[seg].label}
-            {SEGMENTS[seg].experimental && (
-              <span className="ml-1 align-middle">
-                <Badge tone="warning">eksp.</Badge>
-              </span>
-            )}
           </button>
         ))}
       </div>
       <p className="mt-3 text-sm text-muted">
-        Latihan yang sudah diuji tim: lengan atas (fleksi bahu) dan lengan bawah
-        (fleksi siku). Letak lain masih eksperimen. Beberapa HP boleh dipakai
-        bersamaan, satu HP per letak.
+        Boleh pakai beberapa HP sekaligus, satu HP per posisi. Yang udah dites
+        tim baru bicep dan forearm.
       </p>
     </Card>
   );

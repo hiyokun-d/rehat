@@ -8,9 +8,8 @@ import { Alert } from "@/components/ui/Alert";
 export function LocalModeNotice() {
   return (
     <Alert tone="info" title="Mode lokal: belum masuk sebagai terapis">
-      Sambungan live ke HP butuh login terapis (relay mewajibkan tiket sekali
-      pakai). Riwayat yang tersimpan di laptop ini tetap bisa dibuka di tab
-      Riwayat. Masuk di sana untuk riwayat dari server dan live dari HP.
+      Live dari HP butuh login terapis. Riwayat di laptop ini tetap bisa dibuka
+      di tab Riwayat. Masuk di sana buat lihat riwayat server dan live dari HP.
     </Alert>
   );
 }

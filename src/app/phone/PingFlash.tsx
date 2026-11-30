@@ -12,8 +12,8 @@ export const PING_EVENT = "rehat:ping";
 type Kind = "chime" | "call" | "find";
 
 const TEXT: Record<Kind, { title: string; icon: typeof BellRing }> = {
-  chime: { title: "Perawat membunyikan HP ini", icon: BellRing },
-  call: { title: "Perawat memanggil. Silakan lihat HP.", icon: PhoneCall },
+  chime: { title: "Perawat bunyiin HP ini", icon: BellRing },
+  call: { title: "Perawat manggil. Cek HP kamu ya.", icon: PhoneCall },
   find: { title: "HP ini di sini", icon: Smartphone },
 };
 
@@ -64,8 +64,8 @@ export function PingFlash() {
           <span className="text-3xl font-bold leading-tight">{m.title}</span>
           {ping.muted && (
             <span className="max-w-xs text-lg opacity-90">
-              Suara belum aktif. Ketuk layar sekali agar panggilan berikutnya
-              berbunyi.
+              Suara belum aktif. Ketuk layar sekali biar panggilan berikutnya
+              bunyi.
             </span>
           )}
           <span className="text-base opacity-75">Ketuk untuk menutup</span>

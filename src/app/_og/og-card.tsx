@@ -7,7 +7,7 @@ import type { ReactElement } from "react";
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
 export const OG_ALT =
-  "Rehat: latihan lengan di rumah, tetap dalam batas yang ditetapkan terapis.";
+  "Rehat: latihan lengan di rumah, tetap dalam batas dari terapis.";
 
 const INK = "#0b1f1c";
 const INK_2 = "#12302c";
@@ -16,15 +16,13 @@ const MUTED = "#a9c4bd";
 const TEAL = "#5eead4";
 const ACCENT = "#d9622b";
 
-// Same mark as components/ui/Screen.tsx (rounded blob + pulse line), as a data URI so satori
-// renders it without needing SVG element support.
-const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#2a78d6"/>
-</linearGradient></defs>
-<path fill="url(#g)" d="M50,6 C76,6 94,24 94,50 C94,76 76,94 50,94 C24,94 6,76 6,50 C6,24 24,6 50,6 Z"/>
-<path d="M24 52 L38 52 L45 36 L55 66 L62 52 L76 52" fill="none" stroke="#ffffff"
-stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+// The R logo (same drawing as components/ui/RehatMark.tsx), white body on the dark card, as a
+// data URI so satori renders it without needing SVG element support.
+const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="387 113.5 260 260">
+<path d="M438 338 L438 210 A87.5 65 0 0 1 613 210 L613 228 Q613 262 580 284" fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="498" y="193" width="16" height="49" rx="8" fill="#2fb39a"/>
+<rect x="534" y="193" width="16" height="49" rx="8" fill="#2fb39a"/>
+<path d="M528 290 L574 340" stroke="#2fb39a" stroke-width="40" stroke-linecap="round"/>
 </svg>`;
 
 const MARK = `data:image/svg+xml,${encodeURIComponent(MARK_SVG)}`;
@@ -103,7 +101,7 @@ export function renderOgCard(): ReactElement {
             color: TEAL,
           }}
         >
-          Rehabilitasi lengan pasca-stroke di rumah
+          Latihan lengan pasca-stroke di rumah
         </div>
         <div
           style={{
@@ -117,7 +115,7 @@ export function renderOgCard(): ReactElement {
         >
           <span>Latihan di rumah,&nbsp;</span>
           <span style={{ color: TEAL }}>tetap dalam batas</span>
-          <span>&nbsp;yang ditetapkan terapis.</span>
+          <span>&nbsp;dari terapis.</span>
         </div>
       </div>
 

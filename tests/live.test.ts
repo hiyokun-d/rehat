@@ -122,7 +122,7 @@ describe("placement", () => {
       side: "R",
     });
     expect(placementLabel({ segment: "forearm", side: "L" })).toBe(
-      "Lengan bawah kiri",
+      "Forearm kiri",
     );
   });
   test("rejects junk", () => {

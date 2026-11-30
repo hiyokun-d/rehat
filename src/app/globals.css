@@ -18,6 +18,7 @@
   --color-muted: #3a4642;
 
   --color-primary: #0f766e;
+  --logo-body: #13224a;
   --color-primary-hover: #115e59;
   --color-primary-fg: #ffffff;
   /* Text on an ink/hero fill. Separate from primary-fg because dark mode lightens primary and
@@ -85,6 +86,7 @@
   --color-muted: #a3b7b1;
 
   --color-primary: #5eead4;
+  --logo-body: #ffffff;
   --color-primary-hover: #2dd4bf;
   --color-primary-fg: #04231f;
   --color-on-ink: #f6f4ee;
@@ -151,85 +153,122 @@ body {
   mix-blend-mode: screen;
 }
 
-/* Rehat mark (components/ui/RehatMark.tsx): an ECG monitor inside the logo. The waveform tile
-   scrolls right-to-left by exactly one tile width (56 user units = 56px in SVG space), so the
-   loop is seamless. Brand colours stay fixed in both themes so the white line keeps contrast. */
+/* Rehat mark (components/ui/RehatMark.tsx + LiveMark.tsx): the letter R. Only the face (two
+   eyes + leg) moves; the R stays put. Transforms are in the SVG's own units (viewBox around the
+   R, centre 517 243.5), eyes scale around their own centre (fill-box). */
 .rehat-mark {
   overflow: visible;
 }
-.rehat-mark .rm-disc {
-  transform-origin: 50px 50px;
-  transition: filter 0.4s ease;
+.rehat-mark .rm-all {
+  transform-origin: 517px 243.5px;
 }
-.rehat-mark .rm-scroll,
-.live-mark .rm-scroll {
-  animation: rm-scroll var(--rm-speed, 1s) linear infinite;
+.rehat-mark .rm-eye,
+.rehat-mark .rm-leg {
+  transform-box: fill-box;
+  transform-origin: center;
 }
-.rehat-mark .rm-static {
-  display: none;
+.rehat-mark .rm-body {
+  transition: opacity 0.35s ease;
 }
-/* State change: the new waveform arrives with a short blur cross-fade. */
-.rehat-mark .rm-swap {
-  transform-origin: 50px 50px;
-  animation: rm-swap 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+/* calm: a blink every few seconds (both eyes together). */
+.rehat-mark--calm .rm-eye {
+  animation: rm-blink 4.2s ease-in-out infinite;
 }
-/* One-shot layer, then the calm monitor (intro 0.75 s, beat 0.7 s = one tall beat). */
-.rehat-mark .rm-first {
-  animation: rm-hide 0.15s ease 0.7s forwards;
+/* fast: eyes hop one after the other (loading / busy). */
+.rehat-mark--fast .rm-eye {
+  animation: rm-hop 0.6s ease-in-out infinite;
 }
-.rehat-mark .rm-then {
-  opacity: 0;
-  animation: rm-show 0.2s ease 0.7s forwards;
+.rehat-mark--fast .rm-eye-r {
+  animation-delay: 0.15s;
 }
-.rehat-mark .rm-then .rm-scroll {
-  animation: rm-scroll var(--rm-speed, 1s) linear infinite;
+/* resize: eyes glance left and right. */
+.rehat-mark--resize .rm-eye {
+  animation: rm-glance 0.65s ease-in-out infinite;
 }
-.rehat-mark--intro .rm-first {
-  animation-delay: 0.75s;
+/* live: the leg breathes while an activity is running. */
+.rehat-mark--live .rm-leg {
+  animation: rm-breathe 1.4s ease-in-out infinite;
 }
-.rehat-mark--intro .rm-then {
-  animation-delay: 0.75s;
-}
-.rehat-mark .rm-draw {
+/* intro: the R draws itself, then the face pops in. */
+.rehat-mark--intro .rm-body {
   stroke-dasharray: 100;
-  animation: rm-draw 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+  animation: rm-draw 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
 }
-.rehat-mark--intro .rm-draw {
-  animation:
-    rm-draw 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both,
-    rm-hide 0.15s ease 0.75s forwards;
+.rehat-mark--intro .rm-eye {
+  animation: rm-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both;
 }
-.rehat-mark--intro .rm-disc {
-  animation: rm-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+.rehat-mark--intro .rm-eye-r {
+  animation-delay: 0.47s;
 }
-.rehat-mark--beat .rm-disc,
-.rehat-mark--ok .rm-disc {
+.rehat-mark--intro .rm-leg {
+  stroke-dasharray: 100;
+  animation: rm-draw 0.3s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+}
+/* beat / ok: one pop. alert: keeps pulsing + a small shake. */
+.rehat-mark--beat .rm-all,
+.rehat-mark--ok .rm-all {
   animation: rm-bounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.rehat-mark--alert .rm-disc {
-  animation: rm-bounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+.rehat-mark--alert .rm-all {
+  animation: rm-shake 0.6s ease-in-out infinite;
 }
-.rehat-mark--flat .rm-disc {
-  filter: saturate(0.2) brightness(0.85);
+/* Tap / key press reaction (LiveMark adds .rm-wink for ~0.4 s): blink + small leg kick, the R
+   stays still. Placed after the state rules so it wins for that moment. */
+.rehat-mark.rm-wink .rm-eye {
+  animation: rm-wink 0.38s ease-in-out;
 }
-@keyframes rm-scroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-56px);
-  }
+.rehat-mark.rm-wink .rm-leg {
+  transform-origin: 0% 0%;
+  animation: rm-kick 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-@keyframes rm-swap {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-    filter: blur(2px);
+@keyframes rm-wink {
+  45% {
+    transform: scaleY(0.12);
   }
 }
-@keyframes rm-pop {
-  from {
-    transform: scale(0);
+@keyframes rm-kick {
+  45% {
+    transform: rotate(-14deg);
+  }
+}
+/* flat: eyes closed, R faded. */
+.rehat-mark--flat .rm-eye {
+  transform: scaleY(0.18);
+}
+.rehat-mark--flat .rm-body {
+  opacity: 0.45;
+}
+@keyframes rm-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes rm-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-14px);
+  }
+}
+@keyframes rm-glance {
+  0%,
+  100% {
+    transform: translateX(-7px);
+  }
+  50% {
+    transform: translateX(7px);
+  }
+}
+@keyframes rm-breathe {
+  50% {
+    opacity: 0.45;
   }
 }
 @keyframes rm-draw {
@@ -240,46 +279,33 @@ body {
     stroke-dashoffset: 0;
   }
 }
+@keyframes rm-pop {
+  from {
+    transform: scale(0);
+  }
+}
 @keyframes rm-bounce {
   40% {
     transform: scale(1.12);
   }
 }
-@keyframes rm-hide {
-  to {
-    opacity: 0;
+@keyframes rm-shake {
+  0%,
+  100% {
+    transform: translateX(0) scale(1);
   }
-}
-@keyframes rm-show {
-  to {
-    opacity: 1;
+  25% {
+    transform: translateX(-8px) scale(1.06);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rehat-mark .rm-live {
-    display: none;
-  }
-  .rehat-mark .rm-static {
-    display: inline;
-  }
-  .rehat-mark .rm-disc {
-    animation: none;
-  }
-}
-
-/* LiveMark loading arc: spins around the disc centre. */
-.live-mark .lm-spin {
-  transform-origin: 50px 50px;
-  animation: lm-spin 0.9s linear infinite;
-}
-@keyframes lm-spin {
-  to {
-    transform: rotate(360deg);
+  75% {
+    transform: translateX(8px) scale(1.06);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live-mark .lm-spin,
-  .live-mark .rm-scroll {
+  .rehat-mark .rm-all,
+  .rehat-mark .rm-eye,
+  .rehat-mark .rm-leg,
+  .rehat-mark .rm-body {
     animation: none;
   }
 }
@@ -309,18 +335,16 @@ html.ecg-scroll {
 html.ecg-scroll::-webkit-scrollbar {
   display: none;
 }
-/* Weak devices (lite) and reduced motion: the marks stop moving (no endless repaints). */
-:root[data-lite] .rm-scroll,
-:root[data-lite] .lm-spin,
-:root[data-lite] .rehat-mark .rm-disc,
-:root[data-lite] .rehat-mark .rm-pulse {
+/* Weak devices (lite): the marks stop moving (no endless repaints). The boot splash lifts after
+   ~1 s, so its mark gets 2 blinks at most. */
+:root[data-lite] .rehat-mark .rm-all,
+:root[data-lite] .rehat-mark .rm-eye,
+:root[data-lite] .rehat-mark .rm-leg,
+:root[data-lite] .rehat-mark.rm-wink .rm-eye {
   /* biome-ignore lint/complexity/noImportantStyles: must beat each state's own animation rule */
   animation: none !important;
 }
-
-/* The boot splash is hidden after ~1 s but its mark kept animating forever (measured). Let its
-   monitor run 2 loops and stop. */
-.boot-splash .rm-scroll {
+.boot-splash .rehat-mark .rm-eye {
   animation-iteration-count: 2;
 }
 :root[data-lite] .ambient-blob,

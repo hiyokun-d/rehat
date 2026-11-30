@@ -377,7 +377,7 @@ function LimitsCard({
         <Sk className="h-28" />
       ) : list.length === 0 ? (
         <p className="text-base text-muted">
-          Belum ada latihan di program. Tambahkan di tab Program.
+          Program masih kosong. Tambahin latihan di tab Program.
         </p>
       ) : (
         <ul className="space-y-3">
@@ -419,8 +419,7 @@ function LimitsCard({
                   </>
                 ) : (
                   <p className="mt-1 text-sm text-warning">
-                    Pasien belum bisa menyimpan sesi latihan ini sebelum batas
-                    ditetapkan.
+                    Pasien belum bisa simpan sesi ini sebelum batasnya diisi.
                   </p>
                 )}
               </li>

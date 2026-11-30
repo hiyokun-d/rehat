@@ -79,12 +79,12 @@ export async function requireUser(
   deps: GuardDeps = defaultDeps,
 ): Promise<Profile> {
   const user = await deps.getUser();
-  if (!user) throw new HttpError(401, "Silakan masuk terlebih dahulu.");
+  if (!user) throw new HttpError(401, "Masuk dulu ya.");
   const profile =
     (await deps.findProfile(user.id)) ??
     (await deps.ensureProfile?.(user.id)) ??
     null;
-  if (!profile) throw new HttpError(403, "Akses ditolak.");
+  if (!profile) throw new HttpError(403, "Kamu nggak punya akses ke sini.");
   return profile;
 }
 
@@ -99,7 +99,7 @@ export async function requireRoleWith(
 ): Promise<Profile> {
   const profile = await requireUser(deps);
   if (!roles.includes(profile.role)) {
-    throw new HttpError(403, "Akses ditolak.");
+    throw new HttpError(403, "Kamu nggak punya akses ke sini.");
   }
   return profile;
 }

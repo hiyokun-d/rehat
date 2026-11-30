@@ -18,8 +18,8 @@ const prisma = new PrismaClient({
 });
 
 const CATALOG = [
-  { slug: "shoulder-flexion", name: "Fleksi bahu" },
-  { slug: "elbow-flexion", name: "Fleksi siku (lengan atas di meja)" },
+  { slug: "shoulder-flexion", name: "Angkat lengan (fleksi bahu)" },
+  { slug: "elbow-flexion", name: "Tekuk siku di meja (fleksi siku)" },
 ];
 
 // contoh, bukan nilai klinis: the therapist sets real limits per patient and per exercise.
@@ -44,7 +44,7 @@ async function main() {
   for (const item of CATALOG) {
     const row = await prisma.exercise.upsert({
       where: { slug: item.slug },
-      update: {},
+      update: { name: item.name },
       create: item,
     });
     catalog.set(row.slug, row.id);

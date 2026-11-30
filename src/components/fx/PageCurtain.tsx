@@ -13,7 +13,7 @@ export const CURTAIN_MS = 520;
 
 const NAMES: Record<string, string> = {
   "/dashboard": "Dashboard perawat",
-  "/phone": "Aplikasi pasien",
+  "/phone": "App pasien",
   "/": "Rehat",
 };
 

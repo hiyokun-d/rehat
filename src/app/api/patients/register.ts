@@ -13,7 +13,7 @@ export const registerPatientSchema = z.strictObject({
   displayName: z.string().trim().min(1).max(80).optional(),
 });
 
-const CANNOT_REGISTER = "Pengguna tidak dapat didaftarkan.";
+const CANNOT_REGISTER = "Pengguna gagal didaftarkan.";
 // Prisma FK violation: no auth.users row for this id (once the first migration adds the FK).
 const FK_VIOLATION = "P2003";
 
@@ -90,7 +90,7 @@ export async function registerPatient(
     });
   } catch (err) {
     if ((err as { code?: string }).code === FK_VIOLATION) {
-      throw new HttpError(404, "Pengguna tidak ditemukan.");
+      throw new HttpError(404, "Pengguna nggak ketemu.");
     }
     throw err;
   }

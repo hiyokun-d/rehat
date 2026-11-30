@@ -31,7 +31,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PhasePill, RelayPill, SensorPill } from "@/components/ConnectionPills";
 import { EmergencyCall } from "@/components/care/EmergencyCall";
-import { StrokeWarning } from "@/components/care/StrokeWarning";
 import { SwitchView } from "@/components/fx/SwitchView";
 import { LiveChart } from "@/components/LiveChart";
 import { QrScanner } from "@/components/QrScanner";
@@ -124,6 +123,13 @@ export function PhoneApp() {
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [sensorMode, setSensorMode] = useState<"phone" | "iot">("phone");
+  // Team request (30 Nov): the Akun tab only shows what a patient needs. Local LAN screen,
+  // sensor capability list and the no-sensor tools (synthetic data, BLE, replay) stay reachable
+  // with /phone?dev=1 (demo + testing). Read after mount so server and client HTML match.
+  const [devTools, setDevTools] = useState(false);
+  useEffect(() => {
+    setDevTools(new URLSearchParams(window.location.search).has("dev"));
+  }, []);
   const allSessions = useSessions();
   const backend = useBackend();
   const signedIn = backend.auth.status === "in";
@@ -183,7 +189,7 @@ export function PhoneApp() {
       window.dispatchEvent(new CustomEvent(PING_EVENT, { detail: kind }));
       playChime(kind === "find" ? 4 : 2);
       vibrateCue();
-      if (kind === "call") speak("Perawat memanggil. Silakan lihat HP.");
+      if (kind === "call") speak("Perawat manggil. Cek HP kamu ya.");
       if (kind === "find") speak("HP ini di sini.");
     },
   });
@@ -383,7 +389,7 @@ export function PhoneApp() {
     return (
       <Screen
         title="Riwayat latihan"
-        subtitle="Tersimpan di HP ini. Bisa dilihat tanpa internet."
+        subtitle="Tersimpan di HP ini. Bisa dibuka tanpa internet."
         narrow
         standalone
         right={
@@ -397,9 +403,9 @@ export function PhoneApp() {
             <CloudCheck size={16} aria-hidden />
             {linked
               ? unsynced
-                ? `Mengirim ${unsynced} sesi ke laptop...`
-                : "Semua sesi sudah di laptop."
-              : "Laptop belum tersambung. Sesi dikirim saat tersambung."}
+                ? `Ngirim ${unsynced} sesi ke laptop…`
+                : "Semua sesi udah di laptop."
+              : "Laptop belum nyambung. Sesi dikirim pas udah nyambung."}
           </p>
         )}
         {/* Signed in as a patient: the history from every device, from the server. */}
@@ -429,7 +435,7 @@ export function PhoneApp() {
             <div className="text-sm text-muted">
               {unsynced
                 ? `${unsynced} sesi belum terkirim`
-                : "Riwayat sudah terkirim ke laptop"}
+                : "Riwayat udah terkirim ke laptop"}
             </div>
           </div>
           <Button
@@ -455,7 +461,7 @@ export function PhoneApp() {
               icon={ScanLine}
               onClick={() => setScanning(true)}
             >
-              Pindai QR di laptop
+              Scan QR di laptop
             </Button>
           )}
           <CodeInput
@@ -464,19 +470,19 @@ export function PhoneApp() {
             onChange={setCode}
           />
           <p className="text-base text-muted">
-            Kosongkan untuk latihan hanya dengan HP ini.
+            Kosongin aja kalau latihan cuma pakai HP ini.
           </p>
           {paired && relay.state !== "open" && (
             <p className="text-sm text-muted">
               {signedIn
-                ? "Menghubungkan..."
-                : "Masuk dulu untuk tersambung ke layar terapis. Latihan di HP ini tetap jalan."}
+                ? "Nyambung…"
+                : "Masuk dulu biar nyambung ke layar terapis. Latihan di HP ini tetap jalan."}
             </p>
           )}
           {relay.error && <p className="text-sm text-danger">{relay.error}</p>}
           {!canScan && (
             <p className="text-sm text-muted">
-              iPhone: buka aplikasi Kamera dan arahkan ke QR di laptop.
+              iPhone: buka app Kamera, arahkan ke QR di laptop.
             </p>
           )}
         </div>
@@ -490,8 +496,8 @@ export function PhoneApp() {
         title={sensorMode === "iot" ? "Sensor IoT" : "Rehat"}
         subtitle={
           sensorMode === "iot"
-            ? "Tier 1, pemasangan dan status perangkat"
-            : "Latihan dengan HP sebagai sensor"
+            ? "Tier 1, pasang dan cek perangkat"
+            : "Latihan pakai HP sebagai sensor"
         }
         narrow
         standalone
@@ -514,11 +520,11 @@ export function PhoneApp() {
           {tab === "train" && (
             <div className="space-y-5">
               <div>
-                <div className="mb-2 text-base font-medium">Sumber gerak</div>
+                <div className="mb-2 text-base font-medium">Sumber sensor</div>
                 <Tabs<"phone" | "iot">
                   fill
                   items={[
-                    { id: "phone", label: "HP" },
+                    { id: "phone", label: "Mobile" },
                     { id: "iot", label: "IoT" },
                   ]}
                   value={sensorMode}
@@ -526,18 +532,18 @@ export function PhoneApp() {
                 />
               </div>
               {patientLive.isPatient && (
-                <Card title="Tersambung ke perawat" icon={MonitorSmartphone}>
+                <Card title="Nyambung ke perawat" icon={MonitorSmartphone}>
                   <p className="text-base">
                     {patientLive.state === "open"
                       ? patientLive.screens > 0
-                        ? "Perawat sedang memantau. Latihan terlihat langsung di dashboard."
-                        : "Siap. Perawat akan melihat latihan saat membuka dashboard."
+                        ? "Perawat lagi mantau. Latihanmu langsung kelihatan di dashboard."
+                        : "Siap. Perawat bisa lihat latihanmu pas buka dashboard."
                       : patientLive.state === "error"
-                        ? (patientLive.error ?? "Koneksi live gagal.")
-                        : "Menghubungkan..."}
+                        ? (patientLive.error ?? "Live gagal nyambung.")
+                        : "Nyambung…"}
                   </p>
                   <p className="mt-1 text-sm text-muted">
-                    Tanpa internet latihan tetap jalan dan sesi dikirim nanti.
+                    Tanpa internet latihan tetap jalan, sesinya dikirim nanti.
                   </p>
                   <div className="mt-3">
                     <HelpButton />
@@ -546,25 +552,25 @@ export function PhoneApp() {
               )}
               {problem === "insecure" && (
                 <Alert tone="danger" title="Butuh HTTPS">
-                  Browser hanya memberi data gerak lewat HTTPS. Buka lewat
-                  alamat https://, bukan http://.
+                  Browser cuma kasih data gerak lewat HTTPS. Buka pakai
+                  https://, bukan http://.
                 </Alert>
               )}
               {problem === "denied" && (
                 <Alert tone="danger" title="Izin sensor gerak ditolak">
                   iPhone: tutup tab ini, buka lagi, lalu pilih Izinkan. Atau
-                  Pengaturan, Safari, Akses Gerak & Orientasi.
+                  buka Pengaturan › Safari › Akses Gerak & Orientasi.
                 </Alert>
               )}
               {problem === "unsupported" && (
-                <Alert tone="danger" title="Sensor gerak tidak tersedia">
-                  Browser ini tidak memberi data gerak. Pakai Chrome (Android)
+                <Alert tone="danger" title="Sensor gerak nggak ada">
+                  Browser ini nggak kasih data gerak. Pakai Chrome (Android)
                   atau Safari (iPhone).
                 </Alert>
               )}
               {problem === "ble" && (
-                <Alert tone="warning" title="Sensor Bluetooth tidak tersambung">
-                  Perangkat tidak dipilih atau bukan sensor Rehat.
+                <Alert tone="warning" title="Sensor Bluetooth nggak nyambung">
+                  Perangkatnya belum dipilih, atau bukan sensor Rehat.
                 </Alert>
               )}
               {sensorMode === "phone" &&
@@ -579,7 +585,7 @@ export function PhoneApp() {
                     }
                   >
                     <p className="text-sm text-muted">
-                      Pindai QR dari perawat atau ketik kodenya agar latihan
+                      Scan QR dari perawat atau ketik kodenya biar latihanmu
                       terkirim.
                     </p>
                     <CodeSignIn signedIn={signedIn} />
@@ -600,7 +606,7 @@ export function PhoneApp() {
                   />
                   <div>
                     <div className="mb-2 text-base font-medium">
-                      Siapa yang memegang HP?
+                      Siapa yang pegang HP?
                     </div>
                     <Tabs<Reporter>
                       items={[
@@ -613,7 +619,12 @@ export function PhoneApp() {
                   </div>
                 </>
               ) : (
-                <IoTPage onBack={() => setSensorMode("phone")} />
+                <IoTPage
+                  onStart={synthetic}
+                  emergencyExtra={
+                    patientLive.isPatient ? <HelpButton /> : undefined
+                  }
+                />
               )}
 
               {sensorMode === "phone" && (
@@ -622,14 +633,14 @@ export function PhoneApp() {
                     Mulai latihan
                   </Button>
                   <p className="text-base text-muted">
-                    Meminta izin sensor gerak dan menyalakan suara. Layar tetap
-                    menyala selama latihan.
+                    Nanti diminta izin sensor gerak dan suara. Layar tetap nyala
+                    selama latihan.
                   </p>
                 </>
               )}
               {paired && relay.state === "open" && (
                 <p className="text-base font-medium">
-                  Terhubung ke layar lokal.
+                  Nyambung ke layar lokal.
                 </p>
               )}
             </div>
@@ -641,9 +652,9 @@ export function PhoneApp() {
                   <CloudCheck size={16} aria-hidden />
                   {linked
                     ? unsynced
-                      ? `Mengirim ${unsynced} sesi ke laptop...`
-                      : "Semua sesi sudah di laptop."
-                    : "Laptop belum tersambung. Sesi dikirim saat tersambung."}
+                      ? `Ngirim ${unsynced} sesi ke laptop…`
+                      : "Semua sesi udah di laptop."
+                    : "Laptop belum nyambung. Sesi dikirim pas udah nyambung."}
                 </p>
               )}
               {/* Signed in as a patient: the history from every device, from the server. */}
@@ -667,18 +678,18 @@ export function PhoneApp() {
                 <Card title="Masuk sebagai pasien" icon={LogIn}>
                   {signedIn && (
                     <p className="mb-2 text-base text-warning">
-                      HP ini sedang masuk dengan akun yang bukan akun pasien.
-                      Kode di bawah akan menggantinya.
+                      HP ini lagi masuk pakai akun yang bukan pasien. Kode di
+                      bawah bakal gantiin akun itu.
                     </p>
                   )}
                   <p className="mb-3 text-base">
-                    Pindai QR dari perawat dengan kamera HP, atau ketik kodenya
-                    di sini. Tidak perlu email atau kata sandi.
+                    Scan QR dari perawat pakai kamera HP, atau ketik kodenya di
+                    sini. Nggak perlu email atau password.
                   </p>
                   <CodeSignIn signedIn={signedIn} />
                   <p className="mt-3 text-sm text-muted">
-                    Belum punya kode? Latihan tetap bisa dicoba tanpa masuk,
-                    tapi tidak terkirim ke perawat.
+                    Belum punya kode? Kamu tetap bisa coba latihan, tapi
+                    hasilnya nggak terkirim ke perawat.
                   </p>
                 </Card>
               )}
@@ -701,45 +712,51 @@ export function PhoneApp() {
                 </Disclosure>
               )}
 
-              <Disclosure
-                title="Layar lokal tanpa internet"
-                icon={MonitorSmartphone}
-                defaultOpen={fromQr || paired}
-              >
-                {pairingCard}
-              </Disclosure>
-
-              <Disclosure title="Sensor di HP ini" icon={Cpu}>
-                <CapabilityList items={caps} />
-              </Disclosure>
-
-              <Disclosure title="Coba tanpa sensor HP" icon={FlaskConical}>
-                <Button
-                  variant="secondary"
-                  icon={FlaskConical}
-                  onClick={synthetic}
-                  className="w-full"
+              {(devTools || fromQr || paired) && (
+                <Disclosure
+                  title="Layar lokal tanpa internet"
+                  icon={MonitorSmartphone}
+                  defaultOpen={fromQr || paired}
                 >
-                  Data sintetis (bukan pengukuran)
-                </Button>
-                {canBle && (
-                  <div className="space-y-1">
+                  {pairingCard}
+                </Disclosure>
+              )}
+
+              {devTools && (
+                <>
+                  <Disclosure title="Sensor di HP ini" icon={Cpu}>
+                    <CapabilityList items={caps} />
+                  </Disclosure>
+
+                  <Disclosure title="Coba tanpa sensor HP" icon={FlaskConical}>
                     <Button
                       variant="secondary"
-                      icon={Bluetooth}
-                      onClick={beginBle}
+                      icon={FlaskConical}
+                      onClick={synthetic}
                       className="w-full"
                     >
-                      Sensor Bluetooth (eksperimen)
+                      Data buatan (bukan pengukuran)
                     </Button>
-                    <p className="text-xs text-muted">
-                      Untuk sensor ESP32 Tier 1 (belum ada firmware). Tidak bisa
-                      di iPhone.
-                    </p>
-                  </div>
-                )}
-                <RecordingsCard onReplay={(r) => replay(r)} />
-              </Disclosure>
+                    {canBle && (
+                      <div className="space-y-1">
+                        <Button
+                          variant="secondary"
+                          icon={Bluetooth}
+                          onClick={beginBle}
+                          className="w-full"
+                        >
+                          Sensor Bluetooth (eksperimen)
+                        </Button>
+                        <p className="text-xs text-muted">
+                          Buat sensor ESP32 Tier 1 (firmware belum ada). Nggak
+                          bisa di iPhone.
+                        </p>
+                      </div>
+                    )}
+                    <RecordingsCard onReplay={(r) => replay(r)} />
+                  </Disclosure>
+                </>
+              )}
             </div>
           )}
         </SwitchView>
@@ -814,7 +831,9 @@ export function PhoneApp() {
         placement && s.sourceKind === "phone"
           ? `HP di ${placementLabel(placement)}`
           : s.sourceKind === "replay"
-            ? "Memutar rekaman, bukan sensor langsung"
+            ? sensorMode === "iot"
+              ? "Sensor IoT (simulasi)"
+              : "Lagi muter rekaman, bukan sensor langsung"
             : s.sourceKind === "ble"
               ? "Sensor Bluetooth (eksperimen)"
               : undefined
@@ -842,11 +861,11 @@ export function PhoneApp() {
       {noVoice && (
         <Alert
           tone="warning"
-          title="Suara bahasa Indonesia tidak ada"
+          title="Suara bahasa Indonesia nggak ada"
           icon={VolumeX}
         >
-          Peringatan memakai suara bawaan. Android: pasang data suara Indonesia
-          di pengaturan Text-to-speech.
+          Peringatan pakai suara bawaan. Android: download suara Indonesia di
+          pengaturan Text-to-speech.
         </Alert>
       )}
 
@@ -909,8 +928,8 @@ export function PhoneApp() {
           {s.calibration && !s.calibration.ok && phase === "idle" && (
             <Alert key="calib-fail" tone="warning" title="Kalibrasi gagal">
               {s.calibration.reason === "moved"
-                ? `Dalam 10 detik tidak ada 3 detik yang cukup tenang (goyang ${s.calibration.spreadDeg.toFixed(1)}°). Sandarkan lengan lalu ulangi.`
-                : "Data sensor terlalu sedikit. Ulangi."}
+                ? `Lengan belum bisa diam 3 detik (goyang ${s.calibration.spreadDeg.toFixed(1)}°). Sandarkan lengan, lalu ulangi.`
+                : "Data sensornya kurang. Ulangi ya."}
             </Alert>
           )}
         </AnimatePresence>
@@ -920,10 +939,10 @@ export function PhoneApp() {
         <Alert tone="success" title="Sesi tersimpan di HP ini">
           {saved.reps} repetisi, sudut puncak {saved.maxAngleDeg.toFixed(0)}°.{" "}
           {saved.syncedAt
-            ? "Sudah terkirim ke laptop."
+            ? "Udah terkirim ke laptop."
             : linked
-              ? "Mengirim ke laptop..."
-              : "Akan dikirim saat laptop tersambung."}
+              ? "Ngirim ke laptop…"
+              : "Dikirim pas laptop nyambung."}
         </Alert>
       )}
 
@@ -931,7 +950,7 @@ export function PhoneApp() {
         <>
           {stoppedSick && (
             <Alert tone="info" title="Latihan dihentikan">
-              Beri tahu pendamping atau terapis kamu.
+              Kabari pendamping atau terapis kamu ya.
             </Alert>
           )}
           <p className="text-lg">{ex.placement}</p>
@@ -965,8 +984,7 @@ export function PhoneApp() {
             )}
             <PlacementPicker value={placement} onChange={changePlacement} />
             <p className="mt-2 text-sm text-muted">
-              Ganti letak HP sebelum kalibrasi. Batas latihan tetap dari
-              terapis.
+              Ganti posisi HP sebelum kalibrasi. Batasnya tetap dari terapis.
             </p>
             <div className="mt-4 grid gap-2">
               <Button
@@ -983,8 +1001,8 @@ export function PhoneApp() {
               )}
               {signedIn && backend.pending > 0 && (
                 <p className="text-sm text-muted">
-                  {backend.pending} sesi belum terkirim. Tetap tersimpan di HP
-                  ini dan dikirim saat akun ini masuk lagi.
+                  {backend.pending} sesi belum terkirim. Tetap aman di HP ini
+                  dan dikirim pas akun ini masuk lagi.
                 </p>
               )}
             </div>
@@ -994,9 +1012,9 @@ export function PhoneApp() {
       )}
       {phase === "calibrating" && (
         <div className="space-y-2" aria-live="polite">
-          <p className="text-xl font-semibold">Tahan di posisi awal...</p>
+          <p className="text-xl font-semibold">Tahan di posisi awal…</p>
           <p className="text-base text-muted">
-            Goyang sedikit tidak apa-apa. Bila lengan bergerak jelas, bar mulai
+            Goyang dikit nggak apa-apa. Kalau lengannya gerak, bar-nya mulai
             lagi dari awal.
           </p>
           <div className="h-4 overflow-hidden rounded-full bg-surface-2">
@@ -1013,7 +1031,7 @@ export function PhoneApp() {
             Selesai dan simpan
           </Button>
           <Button variant="ghost" icon={Crosshair} onClick={recalibrate}>
-            Kalibrasi ulang (hitungan mulai dari 0)
+            Kalibrasi ulang (hitungan balik ke 0)
           </Button>
           <Button size="xl" variant="danger" icon={OctagonX} onClick={stopSick}>
             Berhenti, saya sakit
@@ -1023,9 +1041,9 @@ export function PhoneApp() {
       {phase === "paused" && (
         <>
           <div className="sticky top-2 z-10">
-            <Alert tone="danger" big title="Sensor terputus, latihan dijeda">
-              Tidak terpantau berarti tidak aman. Pastikan layar menyala dan
-              halaman ini terbuka, lalu lanjutkan.
+            <Alert tone="danger" big title="Sensor putus, latihan dijeda">
+              Nggak terpantau = nggak aman. Pastikan layar nyala dan halaman ini
+              kebuka, lalu lanjut.
             </Alert>
           </div>
           <Button
@@ -1059,7 +1077,12 @@ export function PhoneApp() {
         speak={sayNurse}
       />
       {patientLive.isPatient && phase !== "calibrating" && <HelpButton />}
-      {phase !== "calibrating" && <StrokeWarning compact />}
+      {phase !== "calibrating" && (
+        <EmergencyCall
+          variant="block"
+          extra={patientLive.isPatient ? <HelpButton /> : undefined}
+        />
+      )}
 
       {screenOwnsConfig ? (
         <Card title="Batas dari layar terapis" icon={ShieldAlert}>
@@ -1078,14 +1101,14 @@ export function PhoneApp() {
             {s.config.envelope.maxVelDegPerS}°/s · versi {serverVersion}
           </p>
           <p className="mt-1 text-sm text-muted">
-            Sesi dengan batas ini dikirim ke server.
+            Sesi pakai batas ini dikirim ke server.
           </p>
         </Card>
       ) : (
         phase !== "calibrating" && (
           <Disclosure title="Atur latihan & batas" icon={ShieldAlert}>
             {signedIn && (
-              <p className="text-sm text-muted">Mode lokal, tidak dikirim.</p>
+              <p className="text-sm text-muted">Mode lokal, nggak dikirim.</p>
             )}
             <EnvelopeCard config={s.config} onChange={changeConfig} />
           </Disclosure>

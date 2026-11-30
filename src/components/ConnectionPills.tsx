@@ -6,11 +6,11 @@ import type { SensorStatus } from "@/lib/sensor/types";
 import { StatusPill, type StatusTone } from "./ui/StatusPill";
 
 const relayPill: Record<RelayState, [StatusTone, string]> = {
-  off: ["idle", "Tidak terhubung"],
-  connecting: ["busy", "Menghubungkan"],
-  open: ["ok", "Terhubung"],
-  closed: ["warn", "Menyambung ulang"],
-  error: ["danger", "Gagal terhubung"],
+  off: ["idle", "Offline"],
+  connecting: ["busy", "Nyambung…"],
+  open: ["ok", "Online"],
+  closed: ["warn", "Nyambung lagi…"],
+  error: ["danger", "Gagal nyambung"],
 };
 
 export function RelayPill({
@@ -46,18 +46,13 @@ export function SensorPill({
 }) {
   if (status === "ok")
     return (
-      <StatusPill
-        tone="ok"
-        label="Sensor aktif"
-        icon={Smartphone}
-        dock={dock}
-      />
+      <StatusPill tone="ok" label="Sensor on" icon={Smartphone} dock={dock} />
     );
   if (status === "lost")
     return (
       <StatusPill
         tone="danger"
-        label="Sensor terputus"
+        label="Sensor putus"
         icon={Unplug}
         dock={dock}
       />
@@ -66,20 +61,20 @@ export function SensorPill({
     return (
       <StatusPill
         tone="danger"
-        label="Data dari HP terhenti"
+        label="Data HP berhenti"
         icon={Unplug}
         dock={dock}
       />
     );
   return (
-    <StatusPill tone="idle" label="Sensor mati" icon={Smartphone} dock={dock} />
+    <StatusPill tone="idle" label="Sensor off" icon={Smartphone} dock={dock} />
   );
 }
 
 const phasePill: Record<Phase, [StatusTone, string]> = {
   idle: ["idle", "Belum mulai"],
   calibrating: ["busy", "Kalibrasi"],
-  running: ["ok", "Latihan berjalan"],
+  running: ["ok", "Lagi latihan"],
   paused: ["danger", "Dijeda"],
 };
 

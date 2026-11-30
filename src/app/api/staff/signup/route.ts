@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       );
     if (!allowAttempt(`signup:${clientIp(request)}`, 5))
       return json(
-        { error: "Terlalu banyak pendaftaran. Coba lagi nanti." },
+        { error: "Kebanyakan pendaftaran. Tunggu sebentar, lalu coba lagi." },
         429,
       );
     const parsed = signupSchema.safeParse(
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       return json(
         {
           error:
-            "Lengkapi nama, email, kata sandi (minimal 10 karakter), dan centang pernyataan.",
+            "Isi nama, email, password (minimal 10 karakter), lalu centang pernyataannya.",
         },
         400,
       );

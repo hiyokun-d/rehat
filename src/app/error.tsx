@@ -23,7 +23,7 @@ export default function ErrorPage({
     <ErrorView
       code="500"
       icon={TriangleAlert}
-      title="Ada yang salah di halaman ini"
+      title="Waduh, halaman ini error"
       action={
         <button
           type="button"
@@ -35,8 +35,8 @@ export default function ErrorPage({
       }
     >
       <p>
-        Latihan yang sudah tersimpan di HP tidak hilang dan akan dikirim saat
-        koneksi pulih. Bila sedang latihan, berhenti dulu dan istirahat.
+        Latihan yang udah tersimpan di HP aman, nanti dikirim pas internet
+        balik. Kalau lagi latihan, berhenti dulu dan istirahat.
       </p>
       {digest && <p className="mt-2 text-sm">Kode: {digest}</p>}
     </ErrorView>

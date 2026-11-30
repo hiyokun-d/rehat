@@ -39,7 +39,7 @@ export type JoinResult =
 const NO_ROOM: JoinResult = {
   ok: false,
   code: "no-room",
-  message: "Kode ruang tidak ditemukan. Cek kode di layar laptop.",
+  message: "Kode ruang nggak ketemu. Cek lagi kode di layar laptop.",
 };
 
 export class Rooms {

@@ -172,7 +172,7 @@ export function TraceChart({
         {marks.length > 0 && (
           <span className="flex items-center gap-1.5">
             <span aria-hidden className="inline-block h-3 w-0.5 bg-danger/40" />
-            Melewati batas
+            Lewat batas
           </span>
         )}
       </p>

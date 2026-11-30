@@ -16,7 +16,7 @@ export function explainResult(
     if (r.reason === "too-far" && best)
       out.push(
         `Paling mirip "${best.word}" (jarak ${best.distance.toFixed(2)}), tapi batasnya ${cfg.maxDistance.toFixed(2)}. ` +
-          "Gerakan ini berbeda dari rekamanmu: ulangi dengan kecepatan dan posisi tangan yang sama seperti saat merekam.",
+          "Gerakan ini beda dari rekamanmu. Ulangi dengan kecepatan dan posisi tangan yang sama kayak pas merekam.",
       );
     if (r.reason === "ambiguous" && best && second) {
       const margin = (second.distance - best.distance) / second.distance;

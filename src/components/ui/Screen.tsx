@@ -22,6 +22,7 @@ import { Glitch } from "@/components/fx/Glitch";
 import { cine, SHADOW_REST } from "@/components/fx/springs";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/cn";
+import { useDynamicFavicon } from "@/lib/favicon";
 import { TransitionLink } from "../fx/TransitionLink";
 import {
   type IslandEvent,
@@ -74,19 +75,24 @@ function Backdrop() {
 }
 
 /**
- * The brand mark everywhere in the apps. A thin wrapper over RehatMark so the heartbeat can
- * say what is going on (see RehatMark for the states). Default: calm pulse.
+ * The brand mark everywhere in the apps: the R logo, whose face says what is going on (see
+ * LiveMark for the states). Default: calm, blinking now and then.
  */
 export function BrandMark({
   size = 40,
   state = "calm",
   beatKey,
+  onDark,
 }: {
   size?: number;
   state?: LiveMarkState;
   beatKey?: string | number;
+  /** Always-dark surface (the island): white R. */
+  onDark?: boolean;
 }) {
-  return <LiveMark size={size} state={state} pulseKey={beatKey} />;
+  return (
+    <LiveMark size={size} state={state} pulseKey={beatKey} onDark={onDark} />
+  );
 }
 
 // ---- Dynamic Island events -------------------------------------------------------------
@@ -241,14 +247,17 @@ function useHealth(report: (k: string, i: StatusItem | null) => void) {
         report(
           "server",
           b.db === "ok"
-            ? { level: "ok", label: "Server normal" }
+            ? { level: "ok", label: "Online" }
             : b.db === "slow"
-              ? { level: "warn", label: "Server lambat" }
-              : { level: "down", label: "Database tidak terjangkau" },
+              ? { level: "warn", label: "Koneksi lambat" }
+              : { level: "down", label: "Server lagi gangguan" },
         );
       } catch {
         if (alive)
-          report("server", { level: "down", label: "Server tidak terjangkau" });
+          report("server", {
+            level: "down",
+            label: "Server offline",
+          });
       } finally {
         clearTimeout(t);
       }
@@ -509,13 +518,13 @@ export function Screen({
             label:
               i.label === "Offline"
                 ? "Offline · latihan tetap jalan"
-                : "Server jauh · data dikirim nanti",
+                : "Server offline · dikirim nanti",
           }
         : i,
   );
   const worstStatus = all.reduce<StatusItem>(
     (a, b) => (RANK[b.level] > RANK[a.level] ? b : a),
-    { level: "ok", label: "Semua normal" },
+    { level: "ok", label: "Online" },
   );
   const problem = worstStatus.level !== "ok";
   // Announce changes of the worst status once (not every poll).
@@ -531,7 +540,7 @@ export function Screen({
         lastWorst.current = k;
         if (worstStatus.level === "ok") {
           if (announcedProblem.current)
-            show({ tone: "success", title: "Semua normal lagi", ms: 1800 });
+            show({ tone: "success", title: "Online lagi", ms: 1800 });
           announcedProblem.current = false;
         } else {
           announcedProblem.current = true;
@@ -662,11 +671,11 @@ export function Screen({
     const t = setTimeout(() => setBeating(null), (ev?.ms ?? 2200) + 900);
     return () => clearTimeout(t);
   }, [beatKey]);
-  // The line shapeshifts into whatever matters most right now (LiveMark): danger -> red "!";
-  // down -> flatline; busy -> spinning arc; just succeeded -> check; warning -> amber "!";
-  // info -> "i"; a live activity running -> broadcast ((•)); degraded network -> fast ECG;
-  // otherwise the calm ECG. Every new event also makes it beat once (beatKey), and resizing the
-  // window turns it into <-> (handled inside LiveMark).
+  // The R's face shows whatever matters most right now (LiveMark): danger -> red + shake;
+  // down -> grey, eyes closed; busy -> eyes hop; just succeeded -> green pop; warning -> amber;
+  // a live activity running -> leg breathes; degraded network -> eyes hop; otherwise calm
+  // blinking. Every new event also squeezes it once (beatKey), and resizing the window makes
+  // the eyes glance left and right (handled inside LiveMark).
   const markState: LiveMarkState =
     actDanger || ev?.tone === "danger" || beating === "danger"
       ? "alert"
@@ -685,6 +694,8 @@ export function Screen({
                   : worstStatus.level === "warn"
                     ? "fast"
                     : "calm";
+  // The browser-tab icon follows the same state (src/lib/favicon.ts).
+  useDynamicFavicon(markState);
 
   const compactContent = (
     <span
@@ -709,7 +720,7 @@ export function Screen({
               : { duration: 1.2, repeat: Number.POSITIVE_INFINITY }
           }
         />
-        <BrandMark size={32} state={markState} beatKey={beatKey} />
+        <BrandMark size={32} state={markState} beatKey={beatKey} onDark />
       </span>
       {problem && (
         <span
@@ -747,7 +758,7 @@ export function Screen({
       style={{ width: cardW }}
     >
       <div className="flex items-center gap-2">
-        <BrandMark size={26} />
+        <BrandMark size={26} onDark />
         <span className="flex-1 text-sm font-semibold">
           Live · {actList.length} pasien dipantau
         </span>
@@ -826,22 +837,21 @@ export function Screen({
         </div>
       ))}
       <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-white/10 pt-2">
-        {(all.length
-          ? all
-          : [{ level: "ok" as const, label: "Semua normal" }]
-        ).map((i) => (
-          <span
-            key={i.label}
-            className="inline-flex items-center gap-1.5 text-[11px] text-white/70"
-          >
+        {(all.length ? all : [{ level: "ok" as const, label: "Online" }]).map(
+          (i) => (
             <span
-              className="size-1.5 rounded-full"
-              style={{ background: STATUS_RING[i.level] }}
-              aria-hidden
-            />
-            {i.label}
-          </span>
-        ))}
+              key={i.label}
+              className="inline-flex items-center gap-1.5 text-[11px] text-white/70"
+            >
+              <span
+                className="size-1.5 rounded-full"
+                style={{ background: STATUS_RING[i.level] }}
+                aria-hidden
+              />
+              {i.label}
+            </span>
+          ),
+        )}
       </div>
       <p className="text-[10px] leading-snug text-white/40">
         Warna dan cincin = sudut dibanding batas dari terapis.
@@ -851,8 +861,8 @@ export function Screen({
 
   const eventContent = ev && (
     <>
-      {/* One visual language: every event shows the shapeshifting mark (no separate icons). */}
-      <LiveMark size={32} state={TONE_GLYPH[tone]} react={false} />
+      {/* One visual language: every event shows the mark, its face coloured by the tone. */}
+      <LiveMark size={32} state={TONE_GLYPH[tone]} react={false} onDark />
       <span className="flex flex-col whitespace-nowrap">
         <span className="text-sm leading-tight font-semibold">{ev.title}</span>
         {ev.sub && (
@@ -1131,7 +1141,7 @@ function StatusChip({
   const [open, setOpen] = useState(false);
   const items = all.length
     ? all
-    : [{ level: "ok" as const, label: "Menunggu cek server" }];
+    : [{ level: "ok" as const, label: "Ngecek koneksi…" }];
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: hover only previews; the button toggles
     <span
@@ -1143,7 +1153,7 @@ function StatusChip({
         type="button"
         onClick={() => setOpen((v) => !v)}
         onBlur={() => setOpen(false)}
-        aria-label={`${worst.label}. Klik untuk rincian status`}
+        aria-label={`${worst.label}. Ketuk buat lihat detail`}
         title={worst.label}
         aria-expanded={open}
         className={cn(

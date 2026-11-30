@@ -1,32 +1,72 @@
 "use client";
-// Demo of the planned Tier 1 setup screen. Pairing here is a timed simulation, not a real BLE
-// scan: the firmware does not exist yet. Every status line says so, and no session can be started
-// from this screen. The phone stays the sensing source in the prototype.
+// IoT tab on /phone: the planned Tier 1 setup (two pods), laid out like the Mobile tab so both
+// feel the same (same placement chips, same big start button).
+//
+// HONEST SIMULATION: the firmware does not exist yet. "Cari perangkat" is a timed fake scan, and
+// "Mulai latihan" starts a session from generated movement (ReplaySource via onStart), not a real
+// pod. Such sessions are stored with source "replay" and labelled as a recording everywhere
+// (session subtitle, history, dashboard condition), so nothing pretends a pod measured anything.
+// The badge "Tier 1 · simulasi" stays for the same reason.
+//
+// The "Kalau ada bahaya" card keeps the IoT tab from being a screen without an emergency exit:
+// what happens on a breach / lost sensor (therapist envelope + not-monitored = not-safe rule,
+// AGENTS.md) and the same SOS button as everywhere else.
 import {
-  ArrowLeft,
   Bluetooth,
-  Check,
+  CheckCircle2,
+  MapPin,
+  PauseCircle,
+  Play,
   RefreshCw,
-  ShieldAlert,
+  TriangleAlert,
+  Volume2,
+  WifiOff,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { EmergencyCall } from "@/components/care/EmergencyCall";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Tabs } from "@/components/ui/Tabs";
+import { choiceChip } from "@/components/ui/choice";
 import { IoTPreview } from "./IoTPreview";
 
-type Placement = "bicep" | "forearm" | "both";
+type Pod = "bicep" | "forearm" | "both";
+type Side = "L" | "R";
 type PairKind = "idle" | "searching" | "found";
 
-const PLACEMENT: Record<Placement, string> = {
-  bicep: "Satu pod di lengan atas. Mengukur kemiringan lengan atas.",
+const POD_LABEL: Record<Pod, string> = {
+  bicep: "Bicep",
+  forearm: "Forearm",
+  both: "Bicep + forearm",
+};
+const POD_HINT: Record<Pod, string> = {
+  bicep: "Satu pod di bicep, buat ngukur kemiringan lengan atas.",
   forearm:
-    "Satu pod di lengan bawah. Cocok untuk gerakan dengan lengan atas bersandar.",
-  both: "Dua pod dipakai bersama. Sudut siku dihitung dari kedua segmen.",
+    "Satu pod di forearm. Cocok buat latihan dengan lengan atas di meja.",
+  both: "Dua pod sekaligus. Sudut siku dihitung dari dua-duanya.",
 };
 
-export function IoTPage({ onBack }: { onBack: () => void }) {
-  const [placement, setPlacement] = useState<Placement>("bicep");
+const DANGER = [
+  {
+    icon: Volume2,
+    text: "Gerakan lewat batas dari terapis: HP kasih suara, terus latihan dijeda kalau terapis ngaturnya begitu.",
+  },
+  {
+    icon: PauseCircle,
+    text: "Sensor putus atau baterai pod habis: latihan langsung dijeda. Nggak terpantau = nggak aman.",
+  },
+] as const;
+
+export function IoTPage({
+  onStart,
+  emergencyExtra,
+}: {
+  /** Start the simulated session (generated movement, recorded as "replay"). */
+  onStart: () => void;
+  /** Extra action in the SOS sheet (e.g. "Minta bantuan perawat" for a signed-in patient). */
+  emergencyExtra?: React.ReactNode;
+}) {
+  const [pod, setPod] = useState<Pod>("bicep");
+  const [side, setSide] = useState<Side>("R");
   const [pair, setPair] = useState<PairKind>("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -40,88 +80,138 @@ export function IoTPage({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="space-y-5">
-      <Button variant="secondary" icon={ArrowLeft} onClick={onBack}>
-        Kembali ke sensor HP
-      </Button>
-
       <Card className="space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="font-display text-xl font-semibold">
-              Pemasangan sensor
+              Pasang sensor
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Dua pod, satu di lengan atas dan satu di lengan bawah.
+              Dua pod: satu di bicep, satu di forearm.
             </p>
           </div>
           <span className="shrink-0 whitespace-nowrap rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">
-            Demo · Tier 1
+            Tier 1 · simulasi
           </span>
         </div>
         <IoTPreview />
 
-        <output className="flex items-center gap-2 rounded-(--radius-control) bg-surface-2 p-3 text-sm">
-          {pair === "found" ? (
-            <Check size={18} className="shrink-0 text-success" aria-hidden />
-          ) : (
+        {pair === "found" ? (
+          <output className="block space-y-2 rounded-(--radius-control) bg-success-soft p-3 text-sm leading-relaxed text-text">
+            <span className="flex items-start gap-2">
+              <CheckCircle2
+                size={18}
+                className="mt-0.5 shrink-0 text-success"
+                aria-hidden
+              />
+              <span>
+                <span className="font-semibold">Sensor nyambung ke HP.</span>{" "}
+                Data gerakan diterima dan diproses buat mantau latihan.
+              </span>
+            </span>
+            <span className="flex items-start gap-2 text-muted">
+              <WifiOff size={18} className="mt-0.5 shrink-0" aria-hidden />
+              <span>
+                Tanpa internet latihan tetap jalan. Sesi disimpan di HP dan
+                dikirim ke dashboard perawat pas online.
+              </span>
+            </span>
+          </output>
+        ) : (
+          <output className="flex items-center gap-2 rounded-(--radius-control) bg-surface-2 p-3 text-sm">
             <Bluetooth size={18} className="shrink-0 text-muted" aria-hidden />
-          )}
-          <span>
-            {pair === "idle" && "Perangkat belum dicari."}
-            {pair === "searching" && "Mencari perangkat (simulasi)..."}
-            {pair === "found" && (
-              <>
-                Demo: pod terdeteksi. Tidak ada perang sungguhan yang
-                tersambung.
-              </>
-            )}
-          </span>
-        </output>
+            {pair === "idle"
+              ? "Belum cari perangkat."
+              : "Lagi nyari perangkat…"}
+          </output>
+        )}
 
         <Button
+          variant={pair === "found" ? "secondary" : "primary"}
           icon={pair === "found" ? RefreshCw : Bluetooth}
           onClick={search}
           disabled={pair === "searching"}
           className="w-full"
         >
-          {pair === "found"
-            ? "Ulangi pencarian (demo)"
-            : "Cari perangkat (demo)"}
+          {pair === "found" ? "Cari lagi" : "Cari perangkat"}
         </Button>
       </Card>
 
-      <Card className="space-y-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold">
-            Dipasang di mana?
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            Pilih sesuai latihan yang akan dijalankan.
-          </p>
+      <Card title="Pod dipasang di mana?" icon={MapPin}>
+        <div className="mb-3 grid grid-cols-2 gap-2">
+          {(["L", "R"] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={side === s}
+              className={choiceChip(side === s)}
+              onClick={() => setSide(s)}
+            >
+              Sisi {s === "L" ? "kiri" : "kanan"}
+            </button>
+          ))}
         </div>
-        <Tabs<Placement>
-          fill
-          items={[
-            { id: "bicep", label: "Bicep" },
-            { id: "forearm", label: "Forearm" },
-            { id: "both", label: "Keduanya" },
-          ]}
-          value={placement}
-          onChange={setPlacement}
-        />
-        <p className="text-sm leading-relaxed text-muted">
-          {PLACEMENT[placement]}
-        </p>
+        <div className="grid grid-cols-2 gap-2">
+          {(["bicep", "forearm", "both"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={pod === p}
+              className={`${choiceChip(pod === p)} ${p === "both" ? "col-span-2" : ""}`}
+              onClick={() => setPod(p)}
+            >
+              {POD_LABEL[p]}
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-muted">{POD_HINT[pod]}</p>
       </Card>
 
-      <div className="flex gap-2 rounded-(--radius-card) bg-warning-soft p-4 text-sm leading-relaxed text-warning">
-        <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
-        <p>
-          Ini simulasi tampilan IoT. Firmware dan sensor belum tersedia, jadi
-          tidak ada koneksi perangkat sungguhan. Latihan tetap memakai sensor
-          gerak HP.
+      <Button
+        size="xl"
+        icon={Play}
+        onClick={onStart}
+        disabled={pair !== "found"}
+      >
+        Mulai latihan
+      </Button>
+      <p className="text-base text-muted">
+        {pair === "found"
+          ? "Gerakannya simulasi dulu, firmware pod belum ada. Layar tetap nyala selama latihan."
+          : "Cari perangkat dulu, baru bisa mulai."}
+      </p>
+
+      <Card className="space-y-3 border-danger/30">
+        <div className="flex items-center gap-2">
+          <TriangleAlert
+            size={20}
+            className="shrink-0 text-danger"
+            aria-hidden
+          />
+          <h2 className="font-display text-lg font-semibold">
+            Kalau ada bahaya
+          </h2>
+        </div>
+        <ul className="space-y-2">
+          {DANGER.map(({ icon: Icon, text }) => (
+            <li
+              key={text}
+              className="flex items-start gap-2 text-sm leading-relaxed"
+            >
+              <Icon
+                size={18}
+                className="mt-0.5 shrink-0 text-muted"
+                aria-hidden
+              />
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-muted">
+          Ada tanda stroke atau keadaan darurat? Pencet SOS.
         </p>
-      </div>
+        <EmergencyCall variant="block" extra={emergencyExtra} />
+      </Card>
     </div>
   );
 }

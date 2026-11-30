@@ -56,7 +56,10 @@ export async function handleWsTicket(deps: TicketDeps): Promise<Response> {
   try {
     const profile = await requireUser(deps.guard);
     if (!allowAttempt(`ws-ticket:${profile.id}`, WS_TICKETS_PER_HOUR)) {
-      throw new HttpError(429, "Terlalu banyak permintaan. Coba lagi nanti.");
+      throw new HttpError(
+        429,
+        "Kebanyakan permintaan. Tunggu sebentar, lalu coba lagi.",
+      );
     }
 
     let claims: TicketClaims;
@@ -73,7 +76,7 @@ export async function handleWsTicket(deps: TicketDeps): Promise<Response> {
           ? { id: profile.id, therapistId: profile.therapistId }
           : await deps.linkedPatient(profile.id);
       if (!patient?.therapistId) {
-        throw new HttpError(403, "Akun ini belum terhubung ke terapis.");
+        throw new HttpError(403, "Akun ini belum nyambung ke terapis.");
       }
       claims = {
         userId: profile.id,

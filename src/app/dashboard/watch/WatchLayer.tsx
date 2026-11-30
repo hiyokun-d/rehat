@@ -128,9 +128,9 @@ function useWatchedPatient(id: string, me: LivePeer | null) {
     room.state === "error"
       ? { tone: "danger", label: "Live terputus" }
       : room.state !== "open"
-        ? { tone: "muted", label: "Menyambung" }
+        ? { tone: "muted", label: "Nyambung…" }
         : !top
-          ? { tone: "muted", label: "Tidak ada HP" }
+          ? { tone: "muted", label: "Nggak ada HP" }
           : { tone: top.tone, label: top.label };
   return {
     room,
@@ -658,7 +658,7 @@ export function WatchLayer({
               <LayoutGrid size={20} className="text-primary" aria-hidden />
               <h2 className="text-xl font-semibold">Ruang pantau</h2>
               <span className="text-sm text-muted">
-                {n}/{MAX_WATCH} · seret judul kotak untuk tukar posisi
+                {n}/{MAX_WATCH} · geser judul kotak buat tukar posisi
               </span>
               <span className="flex-1" />
               <button

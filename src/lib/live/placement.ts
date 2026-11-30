@@ -28,13 +28,13 @@ export const SEGMENTS: Record<
   Segment,
   { label: string; experimental: boolean; axial: boolean }
 > = {
-  "upper-arm": { label: "Lengan atas", experimental: false, axial: false },
-  forearm: { label: "Lengan bawah", experimental: false, axial: false },
+  "upper-arm": { label: "Bicep", experimental: false, axial: false },
+  forearm: { label: "Forearm", experimental: false, axial: false },
   hand: { label: "Tangan", experimental: true, axial: false },
   thigh: { label: "Paha", experimental: true, axial: false },
   shank: { label: "Betis", experimental: true, axial: false },
   foot: { label: "Kaki", experimental: true, axial: false },
-  trunk: { label: "Dada / batang tubuh", experimental: true, axial: true },
+  trunk: { label: "Dada", experimental: true, axial: true },
   head: { label: "Kepala", experimental: true, axial: true },
 };
 

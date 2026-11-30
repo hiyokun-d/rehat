@@ -38,8 +38,8 @@ export function QualityCard({ reps }: { reps: RepRecord[] }) {
       </div>
       <ul className="mt-3 space-y-1 text-sm text-muted">
         <li>
-          Kehalusan: makin dekat ke 0 makin halus; satu gerakan mulus ideal
-          sekitar -1,4 (metode Balasubramanian dkk., 2015).
+          Kehalusan: makin dekat ke 0 makin halus. Gerakan mulus idealnya
+          sekitar −1,4 (metode Balasubramanian dkk., 2015).
         </li>
         <li>Variasi puncak: seberapa mirip tinggi tiap repetisi.</li>
         <li>
@@ -47,7 +47,7 @@ export function QualityCard({ reps }: { reps: RepRecord[] }) {
           pertama.
         </li>
         <li>
-          Hanya gambaran untuk terapis. Bukan nilai pemulihan atau diagnosis.
+          Cuma gambaran buat terapis. Bukan nilai pemulihan atau diagnosis.
         </li>
       </ul>
     </Card>

@@ -14,7 +14,7 @@ export async function POST(_request: Request, ctx: Ctx) {
     const therapist = await requireRole(Role.THERAPIST);
     if (!allowAttempt(`devlink-mint:${therapist.id}`, 60))
       return json(
-        { error: "Terlalu banyak permintaan. Coba lagi nanti." },
+        { error: "Kebanyakan permintaan. Tunggu sebentar, lalu coba lagi." },
         429,
       );
     const id = z.uuid().parse((await ctx.params).id);

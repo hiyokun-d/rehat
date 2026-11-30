@@ -51,58 +51,58 @@ export interface Cond {
 export const CONDITIONS: Record<CondCode, Omit<Cond, "code">> = {
   "lost-while-running": {
     tone: "danger",
-    label: "Tidak terpantau",
-    hint: "Sedang latihan tapi data berhenti masuk lebih dari 2 detik. HP menjeda sendiri bila sensornya hilang.",
+    label: "Nggak terpantau",
+    hint: "Lagi latihan tapi data berhenti lebih dari 2 detik. HP otomatis jeda kalau sensornya hilang.",
   },
   "sensor-lost": {
     tone: "danger",
     label: "Sensor hilang",
-    hint: "Sensor gerak HP berhenti (layar terkunci, aplikasi ditutup, izin dicabut). Latihan dijeda.",
+    hint: "Sensor gerak HP berhenti (layar kekunci, app ditutup, atau izin dicabut). Latihan dijeda.",
   },
   breach: {
     tone: "danger",
     label: "Lewat batas",
-    hint: "Melewati batas yang diatur terapis. HP memberi suara dan menjeda bila diatur begitu.",
+    hint: "Lewat batas dari terapis. HP kasih suara, dan jeda kalau diatur begitu.",
   },
   "near-limit": {
     tone: "warning",
     label: "Dekat batas",
-    hint: "Di atas 85% batas terapis. Hanya penanda warna, bukan peringatan.",
+    hint: "Udah di atas 85% batas terapis. Cuma tanda warna, bukan peringatan.",
   },
   paused: {
     tone: "warning",
     label: "Dijeda",
-    hint: "Latihan berhenti sementara (oleh pasien, perawat, atau otomatis).",
+    hint: "Latihan berhenti sebentar (sama pasien, perawat, atau otomatis).",
   },
   calibrating: {
     tone: "info",
     label: "Kalibrasi",
-    hint: "Pasien diam di posisi awal beberapa detik agar sudut nol tepat.",
+    hint: "Pasien diam di posisi awal beberapa detik biar sudut nol-nya pas.",
   },
   running: {
     tone: "ok",
     label: "Latihan",
-    hint: "Sensor jalan dan sudut dalam batas.",
+    hint: "Sensor jalan, sudut masih dalam batas.",
   },
   idle: {
     tone: "muted",
     label: "Siap",
-    hint: "HP terbuka di layar awal, belum mulai latihan.",
+    hint: "HP kebuka di layar awal, belum mulai latihan.",
   },
   waiting: {
     tone: "muted",
     label: "Menunggu data",
-    hint: "HP sudah tersambung tetapi belum mengirim data.",
+    hint: "HP udah nyambung tapi belum kirim data.",
   },
   offline: {
     tone: "muted",
-    label: "Tidak aktif",
-    hint: "Tidak ada data baru. Aplikasi mungkin ditutup atau internet putus.",
+    label: "Nggak aktif",
+    hint: "Nggak ada data baru. Mungkin app-nya ditutup atau internet putus.",
   },
   "battery-low": {
     tone: "warning",
     label: "Baterai lemah",
-    hint: "Di bawah 15% dan tidak dicas. Sesi bisa terputus.",
+    hint: "Di bawah 15% dan nggak dicas. Sesi bisa putus.",
   },
   charging: {
     tone: "info",
@@ -112,22 +112,22 @@ export const CONDITIONS: Record<CondCode, Omit<Cond, "code">> = {
   "slow-rate": {
     tone: "warning",
     label: "Data lambat",
-    hint: "Kurang dari 20 sampel per detik. Sudut bisa kurang akurat; tutup aplikasi lain.",
+    hint: "Kurang dari 20 sampel per detik. Sudut bisa kurang akurat, tutup app lain dulu.",
   },
   "no-placement": {
     tone: "info",
     label: "Letak belum dipilih",
-    hint: "Pasien belum memilih HP dipasang di bagian tubuh mana.",
+    hint: "Pasien belum pilih HP dipasang di mana.",
   },
   replay: {
     tone: "info",
     label: "Data rekaman",
-    hint: "Memutar rekaman, bukan sensor langsung.",
+    hint: "Lagi muter rekaman, bukan sensor langsung.",
   },
   "packets-lost": {
     tone: "warning",
     label: "Paket hilang",
-    hint: "Sensor Bluetooth kehilangan sebagian data.",
+    hint: "Sebagian data dari sensor Bluetooth hilang.",
   },
 };
 

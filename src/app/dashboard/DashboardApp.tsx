@@ -79,14 +79,14 @@ type Auth =
 /** First screen of a new nurse: what to do, in order, with the add-patient form right there. */
 function GettingStarted({ children }: { children: React.ReactNode }) {
   const steps = [
-    ["Tambah pasien", "Cukup nama. Pasien tidak perlu email."],
+    ["Tambah pasien", "Cukup nama aja. Pasien nggak perlu email."],
     [
       "Atur program dan batas",
-      "Masukkan batas sudut dan kecepatan dari terapis pasien.",
+      "Isi batas sudut dan kecepatan dari terapis pasien.",
     ],
     [
       "Sambungkan HP pasien",
-      "Tampilkan QR atau kode 8 huruf, pasien pindai atau ketik.",
+      "Tunjukkan QR atau kode 8 huruf, lalu pasien scan atau ketik.",
     ],
   ];
   return (
@@ -238,7 +238,7 @@ function LoginCard({ onDone }: { onDone: () => void }) {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-base font-medium">Kata sandi</span>
+          <span className="mb-1 block text-base font-medium">Password</span>
           <input
             type="password"
             required
@@ -264,8 +264,7 @@ function LoginCard({ onDone }: { onDone: () => void }) {
             />
             <span>
               Saya perawat, terapis, atau pendamping terlatih. Batas latihan
-              yang saya masukkan berasal dari terapis pasien, bukan tebakan
-              saya.
+              yang saya isi datang dari terapis pasien, bukan tebakan saya.
             </span>
           </label>
         )}
@@ -427,11 +426,11 @@ function DashboardInner() {
   return (
     <Screen
       title="Rehat"
-      subtitle="Pemantauan latihan stroke di rumah untuk perawat dan pendamping terlatih"
+      subtitle="Pantau latihan stroke di rumah, buat perawat dan pendamping terlatih"
       right={right}
       wide={isDesktop === true}
     >
-      {auth.kind === "loading" && <Loader label="Menyiapkan dashboard" />}
+      {auth.kind === "loading" && <Loader label="Nyiapin dashboard" />}
       {auth.kind === "out" && (
         <div className="mx-auto grid max-w-5xl items-start gap-4 lg:grid-cols-[1fr_420px]">
           <div className="order-2 space-y-4 lg:order-1">
@@ -439,8 +438,8 @@ function DashboardInner() {
               Latihan stroke di rumah, dipantau dari HP perawat.
             </h2>
             <p className="text-lg text-muted">
-              HP pasien menjadi sensor gerak. Batas latihan dari terapis dicek
-              langsung di HP. Perawat melihat siapa yang perlu dibantu dulu.
+              HP pasien jadi sensor gerak. Batas dari terapis dicek langsung di
+              HP. Kamu langsung lihat siapa yang perlu dibantu duluan.
             </p>
             <HowItWorks />
           </div>
@@ -448,7 +447,7 @@ function DashboardInner() {
             <LoginCard onDone={checkAuth} />
             <Card title="Pasien atau pendamping?" icon={Smartphone}>
               <p className="text-base">
-                Buka halaman HP, lalu pindai QR dari perawat. Tidak perlu email.
+                Buka halaman HP, lalu scan QR dari perawat. Nggak perlu email.
               </p>
               <Link
                 href="/phone"
@@ -463,7 +462,7 @@ function DashboardInner() {
       {auth.kind === "forbidden" && (
         <div className="mx-auto max-w-md space-y-4">
           <Alert tone="info" title="Ini akun pasien">
-            Dashboard untuk perawat. Latihan pasien ada di halaman HP.
+            Dashboard ini buat perawat. Latihan pasien ada di halaman HP.
           </Alert>
           <Link
             href="/phone"
@@ -526,7 +525,7 @@ function DashboardInner() {
                     toast({
                       tone: "danger",
                       title: `${p.displayName} masih menunggu bantuan`,
-                      body: "Permintaan tetap terbuka sampai ditandai ditangani.",
+                      body: "Permintaan tetap muncul sampai kamu tandai beres.",
                       action: {
                         label: "Buka pasien",
                         onClick: () => open(p.patientId, "message"),
@@ -538,7 +537,7 @@ function DashboardInner() {
           </AnimatePresence>
           <WatchLayer me={me} onOpen={openFromWatch} />
           {ov.error && !ov.rows && (
-            <Alert tone="warning" title="Data belum bisa dimuat">
+            <Alert tone="warning" title="Data belum bisa dibuka">
               {ov.error}
             </Alert>
           )}

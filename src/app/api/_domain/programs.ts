@@ -20,10 +20,10 @@ import type { prisma } from "@/lib/prisma";
 
 type Db = typeof prisma;
 
-const PROGRAM_NOT_FOUND = "Program tidak ditemukan.";
-const PLAN_EXERCISE_NOT_FOUND = "Latihan tidak ditemukan.";
-const PATIENT_NOT_FOUND = "Pasien tidak ditemukan.";
-const EXERCISE_NOT_FOUND = "Latihan katalog tidak ditemukan.";
+const PROGRAM_NOT_FOUND = "Program nggak ketemu.";
+const PLAN_EXERCISE_NOT_FOUND = "Latihan nggak ketemu.";
+const PATIENT_NOT_FOUND = "Pasien nggak ketemu.";
+const EXERCISE_NOT_FOUND = "Latihan nggak ada di katalog.";
 
 // --- schemas (strict at the route boundary) --------------------------------
 
@@ -39,7 +39,7 @@ export const updateProgramSchema = z
     active: z.boolean().optional(),
   })
   .refine((v) => v.title !== undefined || v.active !== undefined, {
-    message: "Tidak ada perubahan.",
+    message: "Nggak ada yang berubah.",
   });
 
 export const createPlanExerciseSchema = z.strictObject({
@@ -273,7 +273,7 @@ export async function createPlanExercise(
       select: { id: true },
     });
     if (duplicate) {
-      throw new HttpError(422, "Latihan ini sudah ada di program.");
+      throw new HttpError(422, "Latihan ini udah ada di program.");
     }
     const planExercise = await tx.planExercise.create({
       data: {

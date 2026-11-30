@@ -16,7 +16,7 @@ export async function signInTherapist(
     return error ? "Email atau kata sandi salah." : null;
   } catch {
     // supabaseConfig() throws when the NEXT_PUBLIC_SUPABASE_* vars are not set.
-    return "Login belum dikonfigurasi di server ini.";
+    return "Login belum di-setup di server ini.";
   }
 }
 

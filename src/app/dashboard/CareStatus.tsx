@@ -46,26 +46,26 @@ export const CARE: Record<
   { label: string; desc: string; icon: LucideIcon; cls: string }
 > = {
   SELF_MANAGED: {
-    label: "Selesai, latihan mandiri",
-    desc: "Program selesai. Pasien boleh tetap latihan sendiri, tanpa dipantau perawat.",
+    label: "Selesai, latihan sendiri",
+    desc: "Program udah selesai. Pasien boleh lanjut latihan sendiri tanpa dipantau.",
     icon: Sprout,
     cls: "bg-success-soft text-success",
   },
   TRANSFERRED: {
     label: "Pindah / dirujuk",
-    desc: "Dirawat di tempat lain.",
+    desc: "Sekarang dirawat di tempat lain.",
     icon: ArrowRightLeft,
     cls: "bg-primary/10 text-primary",
   },
   STOPPED: {
     label: "Berhenti",
-    desc: "Mengundurkan diri atau tidak bisa dihubungi.",
+    desc: "Berhenti ikut atau nggak bisa dihubungi.",
     icon: CirclePause,
     cls: "bg-warning-soft text-warning",
   },
   DECEASED: {
     label: "Meninggal dunia",
-    desc: "Semua catatan disimpan. Pasien tidak muncul lagi di daftar kerja.",
+    desc: "Semua catatan tetap aman. Pasien nggak muncul lagi di daftar.",
     icon: Flower2,
     cls: "bg-surface-2 text-muted",
   },
@@ -120,7 +120,7 @@ export function DischargePanel({
           : {
               tone: "info",
               icon: Archive,
-              title: `${name} dipindah ke arsip`,
+              title: `${name} masuk arsip`,
               sub: CARE[status as Out].label,
               ms: 2400,
             },
@@ -185,8 +185,8 @@ export function DischargePanel({
       >
         <div className="space-y-3 px-1 pb-1">
           <p className="text-sm text-muted">
-            Pasien pindah ke Arsip. Riwayat latihan dan catatan tetap tersimpan,
-            dan bisa diaktifkan lagi.
+            Pasien masuk Arsip. Riwayat dan catatan tetap aman, dan bisa
+            diaktifkan lagi kapan aja.
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             {ORDER.map((k) => {
@@ -238,7 +238,7 @@ export function DischargePanel({
                     maxLength={300}
                     placeholder={
                       pick === "TRANSFERRED"
-                        ? "Misal: dirujuk ke RS ..."
+                        ? "Misal: dirujuk ke RS…"
                         : "Tanpa diagnosis"
                     }
                     className="mt-1 block h-11 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-base font-normal"
@@ -254,7 +254,7 @@ export function DischargePanel({
                     successLabel="Dipindah"
                     onClick={() => save(pick)}
                   >
-                    {pick === "DECEASED" ? "Simpan" : "Pindahkan ke arsip"}
+                    {pick === "DECEASED" ? "Simpan" : "Masukkan ke arsip"}
                   </Button>
                   <Button variant="ghost" onClick={() => setOpen(false)}>
                     Batal

@@ -68,7 +68,7 @@ export function HelpButton() {
       });
       if (!res.ok) {
         const b = await res.json().catch(() => ({}));
-        throw new Error((b as { error?: string }).error ?? "Gagal mengirim.");
+        throw new Error((b as { error?: string }).error ?? "Gagal ngirim.");
       }
       setSt("sent");
       navigator.vibrate?.(200);
@@ -77,7 +77,7 @@ export function HelpButton() {
       setErr(
         e instanceof Error && e.message !== "Failed to fetch"
           ? e.message
-          : "Tidak ada internet. Telepon perawat atau 119 bila darurat.",
+          : "Nggak ada internet. Telepon perawat, atau 119 kalau darurat.",
       );
     }
   };
@@ -90,14 +90,12 @@ export function HelpButton() {
         onClick={send}
         disabled={st === "sending"}
       >
-        {st === "sent"
-          ? "Perawat sudah diberi tahu"
-          : "Saya butuh bantuan perawat"}
+        {st === "sent" ? "Perawat udah dikabari" : "Minta bantuan perawat"}
       </Button>
       {st === "sent" && (
         <p className="text-base text-muted">
-          Tunggu perawat menghubungi. Bila darurat (wajah mencong, lengan lemah,
-          bicara pelo), langsung telepon 119.
+          Tunggu perawat hubungi kamu. Kalau darurat (wajah mencong, lengan
+          lemas, bicara pelo), langsung pencet SOS.
         </p>
       )}
       {st === "error" && err && <p className="text-base text-danger">{err}</p>}

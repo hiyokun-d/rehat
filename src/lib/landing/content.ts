@@ -47,40 +47,40 @@ export const CTA_BY_DEVICE: Record<
 };
 export const TRY_ON_PHONE = {
   href: "#coba",
-  label: "Coba di HP Anda",
+  label: "Coba di HP kamu",
 } as const;
 
 export const HERO_COPY = {
-  eyebrow: "Rehabilitasi lengan pasca-stroke di rumah",
+  eyebrow: "Latihan lengan pasca-stroke di rumah",
   titleA: "Latihan di rumah.",
   titleB: "Tetap dalam batas terapis.",
   subtitle:
-    "HP pasien menjadi sensor sudut dan kecepatan lengan. Lewat batas yang diatur terapis, HP memberi aba-aba suara, menjeda latihan, dan mencatatnya untuk ditinjau.",
+    "HP pasien jadi sensor sudut dan kecepatan lengan. Kalau gerakan lewat batas dari terapis, HP kasih aba-aba suara, jeda latihan, dan mencatatnya buat dicek terapis.",
 } as const;
 
 /** One paragraph that fills in as the reader scrolls (the "why"). */
 export const STATEMENT =
-  "Di antara dua kunjungan, terapis tidak melihat apa yang terjadi di rumah. Pasien dan keluarga tidak tahu kapan harus berhenti. Rehat menjaga batas dari terapis tetap hidup saat latihan, lalu mengembalikan ringkasannya.";
+  "Di antara dua kunjungan, terapis nggak bisa lihat apa yang terjadi di rumah. Pasien dan keluarga nggak tahu kapan harus berhenti. Rehat bawa batas dari terapis ke latihan di rumah, lalu kirim balik ringkasannya.";
 
 /** Problem framing. These are the gaps we design for; not yet validated by interviews. */
 export const PROBLEMS = [
   {
     id: "blind",
     kicker: "Di antara kunjungan",
-    title: "Terapis tidak tahu apa yang terjadi selama latihan di rumah.",
-    body: "Program latihan dibawa pulang dalam bentuk lembar instruksi atau video. Namun, apakah gerakan dilakukan dengan benar, terlalu jauh, atau justru terlewat sering kali baru diketahui saat kunjungan berikutnya.",
+    title: "Terapis nggak tahu apa yang terjadi pas latihan di rumah.",
+    body: "Program latihan dibawa pulang dalam bentuk kertas atau video. Gerakannya benar, kejauhan, atau malah nggak dikerjain, sering baru ketahuan pas kunjungan berikutnya.",
   },
   {
     id: "limit",
     kicker: "Saat latihan",
-    title: "Pasien kesulitan mengenali batas gerak yang aman.",
-    body: "Batas gerak setiap pasien berbeda dan perlu disesuaikan dengan kondisinya. Tanpa panduan saat latihan, pasien bisa kesulitan mengetahui apakah gerakannya masih dalam batas yang ditetapkan terapis atau sudah berlebihan.",
+    title: "Pasien susah tahu batas gerak yang aman.",
+    body: "Batas gerak tiap pasien beda-beda, tergantung kondisinya. Tanpa panduan pas latihan, pasien susah tahu gerakannya masih dalam batas dari terapis atau udah kelewatan.",
   },
   {
     id: "noise",
     kicker: "Saat meninjau",
-    title: "Catatan latihan di rumah belum cukup untuk evaluasi.",
-    body: "Saat kunjungan berikutnya, terapis perlu mengetahui latihan yang benar-benar dilakukan, kejadian saat gerakan melewati batas, serta kesulitan yang dialami pasien. Informasi ini sulit diperoleh jika evaluasi hanya bergantung pada laporan singkat atau ingatan pasien.",
+    title: "Catatan latihan di rumah belum cukup buat evaluasi.",
+    body: "Pas kunjungan berikutnya, terapis perlu tahu latihan apa yang beneran dikerjain, kapan gerakan lewat batas, dan apa yang bikin pasien kesulitan. Ini susah didapat kalau cuma dari cerita singkat atau ingatan pasien.",
   },
 ] as const;
 
@@ -89,37 +89,37 @@ export const SENSOR_STAGES = [
   {
     id: "axes",
     title: "HP punya tiga sumbu",
-    body: "Akselerometer dan giroskop di dalam HP melapor dalam sumbu x, y, z milik HP sendiri. HP diikat di sisi luar lengan atas, bagian atasnya ke arah bahu.",
+    body: "Akselerometer dan giroskop di HP ngasih data dalam sumbu x, y, z milik HP sendiri. HP diikat di sisi luar lengan atas, bagian atasnya ke arah bahu.",
     eq: "a = (aₓ, a_y, a_z)  ω = (ωₓ, ω_y, ω_z)",
   },
   {
     id: "gravity",
     title: "Gravitasi selalu ke bawah",
-    body: "Saat diam, akselerometer membaca gravitasi sekitar 9,81 m/s². Arah vektor itu di dalam sumbu HP memberi tahu kemiringan HP terhadap bumi.",
+    body: "Pas diam, akselerometer baca gravitasi sekitar 9,81 m/s². Dari arah gravitasi itu, kita tahu HP miring seberapa.",
     eq: "|g| ≈ 9,81 m/s²",
   },
   {
     id: "calibrate",
     title: "Kalibrasi: simpan arah awal",
-    body: "Tiga detik diam di posisi awal. Rata-rata arah gravitasi disimpan sebagai g₀. Pemasangan yang agak miring tidak masalah, karena semua sudut diukur dari g₀ ini.",
+    body: "Diam tiga detik di posisi awal. Rata-rata arah gravitasi disimpan sebagai g₀. Pasangnya agak miring nggak masalah, soalnya semua sudut diukur dari g₀ ini.",
     eq: "ĝ₀ = mean(a) / |mean(a)|",
   },
   {
     id: "angle",
     title: "Sudut = jarak dua arah gravitasi",
-    body: "Saat lengan naik, gravitasi terlihat berputar di dalam HP. Sudut antara arah sekarang dan g₀ adalah sudut lengan dari posisi awal, apa pun orientasi HP-nya.",
+    body: "Pas lengan naik, gravitasi kelihatan berputar di dalam HP. Sudut antara arah sekarang dan g₀ = sudut lengan dari posisi awal, gimana pun posisi HP-nya.",
     eq: "θ = arccos(ĝ · ĝ₀)",
   },
   {
     id: "gyro",
     title: "Giroskop: seberapa cepat",
-    body: "Giroskop mengukur kecepatan putar langsung dalam °/s. Hanya putaran yang mengubah kemiringan yang dihitung. Posisi dan jarak tidak pernah dihitung dari akselerometer.",
+    body: "Giroskop ngukur kecepatan putar langsung dalam °/s. Yang dihitung cuma putaran yang ngubah kemiringan. Posisi dan jarak nggak pernah dihitung dari akselerometer.",
     eq: "ω⊥ = ω − (ω·ĝ)ĝ   v = |ω⊥|",
   },
   {
     id: "fuse",
     title: "Gabungkan keduanya",
-    body: "Filter komplementer: giroskop dipercaya untuk perubahan cepat, gravitasi mengoreksi pergeseran pelan. Lalu sudut dan kecepatan dibandingkan dengan batas dari terapis.",
+    body: "Filter komplementer: giroskop dipakai buat perubahan cepat, gravitasi ngoreksi pergeseran pelan. Terus sudut dan kecepatannya dicek ke batas dari terapis.",
     eq: "θ ← 0,98(θ + θ̇·Δt) + 0,02·θ_acc",
   },
 ] as const;
@@ -127,15 +127,15 @@ export const SENSOR_STAGES = [
 export const EXERCISES = [
   {
     id: "shoulder-flexion",
-    label: "Fleksi bahu",
+    label: "Angkat lengan",
     placement: "HP di sisi luar lengan atas, layar menghadap keluar.",
-    note: "Mengukur kemiringan satu segmen, lengan atas. Bukan postur batang tubuh.",
+    note: "Ngukur kemiringan lengan atas aja. Bukan postur badan.",
   },
   {
     id: "elbow-flexion",
-    label: "Fleksi siku di meja",
+    label: "Tekuk siku di meja",
     placement: "Lengan atas bersandar di meja, HP di lengan bawah.",
-    note: "Lengan atas harus diam di meja. Tidak mengklaim sudut siku bebas di udara.",
+    note: "Lengan atas harus diam di meja. Sudut siku yang gerak bebas di udara nggak diukur.",
   },
 ] as const;
 
@@ -150,7 +150,7 @@ export const FILM_CHAPTERS = [
     leadMs: 0,
     title: "Kalibrasi",
     caption:
-      "Pasien mempertahankan posisi lengan selama 3 detik. HP mencatat orientasi awal sebagai acuan pengukuran gerakan.",
+      "Pasien tahan posisi lengan 3 detik. HP nyimpen posisi awal ini sebagai patokan.",
   },
   {
     event: "calibrated",
@@ -158,27 +158,27 @@ export const FILM_CHAPTERS = [
     leadMs: 0,
     title: "Latihan",
     caption:
-      "Pasien mulai melakukan gerakan naik dan turun. Sistem mengenali setiap repetisi menggunakan dua ambang gerakan agar satu gerakan tidak terhitung berulang kali.",
+      "Pasien mulai gerak naik-turun. Tiap repetisi dihitung pakai dua ambang, biar satu gerakan nggak kehitung dua kali.",
   },
   {
     event: "breach",
     nth: 0,
     leadMs: 1600,
-    title: "Melewati batas gerak",
+    title: "Lewat batas gerak",
     caption:
-      "Jika sudut gerakan melewati batas yang ditetapkan terapis selama durasi tertentu, sistem memberikan respons sesuai tingkat peringatannya.",
+      "Kalau sudutnya lewat batas dari terapis selama beberapa saat, HP langsung bereaksi sesuai level peringatannya.",
     levels: [
       {
         level: "L1",
         title: "Peringatan suara",
-        body: 'HP memberikan instruksi suara, seperti "Pelan-pelan, cukup sampai garis hijau." Pasien dapat langsung menyesuaikan gerakan dan melanjutkan sesi. Pemrosesan dilakukan langsung di HP dengan target respons kurang dari 300 ms.',
+        body: 'HP ngasih aba-aba suara, misalnya "Pelan-pelan, cukup sampai garis hijau." Pasien bisa langsung benerin gerakan dan lanjut. Semua diproses di HP, targetnya di bawah 300 ms.',
       },
       {
         level: "L2",
         title: "Jeda latihan + notifikasi",
         // FACT (src/lib/relay/sync.ts): push to the caregiver's phone (FCM) is not wired yet; the
         // alert is recorded and shown on the dashboard. Do not claim FCM until it is built.
-        body: "Jika pelanggaran berlanjut, latihan dijeda. Kejadian dicatat dan muncul sebagai peringatan di dashboard agar kondisi pasien diperiksa dan dikonfirmasi.",
+        body: "Kalau masih lewat batas, latihan dijeda. Kejadiannya dicatat dan muncul di dashboard, biar kondisi pasien dicek.",
       },
     ],
   },
@@ -186,9 +186,9 @@ export const FILM_CHAPTERS = [
     event: "resumed",
     nth: 0,
     leadMs: 0,
-    title: "Melanjutkan latihan",
+    title: "Lanjut latihan",
     caption:
-      "Setelah gerakan kembali ke posisi aman, pasien dapat menekan tombol Lanjutkan. Kejadian sebelumnya tetap tersimpan dalam catatan sesi.",
+      "Setelah gerakan balik ke posisi aman, pasien tinggal pencet Lanjutkan. Kejadian tadi tetap tercatat di sesi.",
   },
   {
     event: "breach",
@@ -196,15 +196,15 @@ export const FILM_CHAPTERS = [
     leadMs: 900,
     title: "Gerakan terlalu cepat",
     caption:
-      "Sudut gerakan masih dalam batas aman, tetapi kecepatannya melewati batas yang ditetapkan terapis. Sistem memberikan peringatan dengan mekanisme yang sama.",
+      "Sudutnya masih aman, tapi gerakannya kecepetan dari batas terapis. HP kasih peringatan dengan cara yang sama.",
   },
   {
     event: "lost",
     nth: 0,
     leadMs: 500,
-    title: "Koneksi sensor terputus",
+    title: "Sensor putus",
     caption:
-      "Jika koneksi sensor terputus, sistem tidak lagi dapat memantau gerakan. Latihan otomatis dijeda dan pasien diminta memeriksa koneksi sebelum melanjutkan.",
+      "Kalau sensor putus, gerakan nggak bisa dipantau lagi. Latihan otomatis dijeda, dan pasien diminta cek dulu sebelum lanjut.",
   },
   {
     event: "resumed",
@@ -212,7 +212,7 @@ export const FILM_CHAPTERS = [
     leadMs: 0,
     title: "Sesi selesai",
     caption:
-      "Setelah latihan selesai, HP menyusun ringkasan sesi berisi jumlah repetisi, kejadian yang tercatat, dan laporan pasien. Ringkasan dikirim ke dashboard terapis, tanpa perlu mengirim seluruh data sensor mentah.",
+      "Selesai latihan, HP bikin ringkasan: jumlah repetisi, kejadian yang tercatat, dan laporan pasien. Ringkasan ini dikirim ke dashboard terapis, tanpa data sensor mentah.",
   },
 ] as const;
 
@@ -224,7 +224,7 @@ export const PIPELINE_NODES = [
     sub: "PhoneSource · ReplaySource",
     file: "src/lib/sensor/types.ts",
     detail:
-      "Satu antarmuka untuk semua sumber data: start, stop, onSample, onStatus. Setelah titik ini, tidak ada kode yang tahu data berasal dari HP sungguhan atau rekaman demo.",
+      "Satu interface buat semua sumber data: start, stop, onSample, onStatus. Setelah ini, nggak ada kode yang tahu datanya dari HP beneran atau rekaman demo.",
   },
   {
     id: "watchdog",
@@ -233,7 +233,7 @@ export const PIPELINE_NODES = [
     sub: "> 500 ms tanpa data",
     file: "src/lib/sensor/baseSource.ts",
     detail:
-      "Jika sampel berhenti lebih dari 500 ms (layar mati, tab pindah, izin dicabut), status menjadi hilang dan latihan dijeda.",
+      "Kalau data berhenti lebih dari 500 ms (layar mati, pindah tab, izin dicabut), status jadi hilang dan latihan dijeda.",
   },
   {
     id: "filter",
@@ -242,7 +242,7 @@ export const PIPELINE_NODES = [
     sub: "θ dan kecepatan",
     file: "src/lib/rehab/angle.ts",
     detail:
-      "Sudut dari arah gravitasi terhadap g₀, digabung dengan giroskop (α = 0,98). Tanda putaran giroskop dipelajari otomatis karena browser tidak sepakat.",
+      "Sudut dari arah gravitasi terhadap g₀, digabung dengan giroskop (α = 0,98). Arah putar giroskop dicari otomatis, soalnya tiap browser beda.",
   },
   {
     id: "reps",
@@ -251,7 +251,7 @@ export const PIPELINE_NODES = [
     sub: "dua ambang",
     file: "src/lib/rehab/reps.ts",
     detail:
-      "Satu repetisi = naik melewati ambang atas lalu turun di bawah ambang bawah. Dua ambang mencegah getaran kecil dihitung dua kali.",
+      "Satu repetisi = naik lewat ambang atas, lalu turun di bawah ambang bawah. Dua ambang ini biar getaran kecil nggak kehitung dua kali.",
   },
   {
     id: "envelope",
@@ -260,7 +260,7 @@ export const PIPELINE_NODES = [
     sub: "batas dari terapis",
     file: "src/lib/rehab/envelope.ts",
     detail:
-      "Membandingkan sudut dan kecepatan dengan batas terapis. Harus melewati batas selama jeda deteksi sebelum dianggap kejadian, lalu siap lagi setelah kembali ke dalam batas.",
+      "Cek sudut dan kecepatan ke batas terapis. Baru dihitung kejadian kalau lewat batas selama jeda deteksi, lalu siap lagi setelah balik ke dalam batas.",
   },
   {
     id: "cue",
@@ -269,7 +269,7 @@ export const PIPELINE_NODES = [
     sub: "suara bahasa Indonesia",
     file: "src/lib/rehab/cues.ts",
     detail:
-      "Aksi mengikuti pilihan terapis per latihan: hanya aba-aba suara, atau aba-aba lalu jeda.",
+      "Reaksinya ikut pilihan terapis per latihan: aba-aba suara aja, atau aba-aba lalu jeda.",
   },
   {
     id: "outbox",
@@ -278,7 +278,7 @@ export const PIPELINE_NODES = [
     sub: "IndexedDB",
     file: "src/lib/api/outbox.ts",
     detail:
-      "Ringkasan sesi dan kejadian disimpan dulu di HP, lalu dikirim saat internet ada. Keputusan keselamatan tidak pernah menunggu server.",
+      "Ringkasan sesi dan kejadian disimpan dulu di HP, lalu dikirim pas ada internet. Pengecekan keamanan nggak pernah nunggu server.",
   },
   {
     id: "api",
@@ -287,7 +287,7 @@ export const PIPELINE_NODES = [
     sub: "ringkasan, bukan mentah",
     file: "src/app/api/sync/route.ts",
     detail:
-      "Server menyimpan ringkasan sesi, kejadian lewat batas, dan catatan terapis. Setiap permintaan dicek peran dan hubungan pasien.",
+      "Server nyimpen ringkasan sesi, kejadian lewat batas, dan catatan terapis. Tiap request dicek peran dan hubungannya dengan pasien.",
   },
   {
     id: "dashboard",
@@ -296,7 +296,7 @@ export const PIPELINE_NODES = [
     sub: "daftar prioritas",
     file: "src/app/dashboard/DashboardApp.tsx",
     detail:
-      "Pasien diurutkan berdasarkan peringatan, sesi terlewat, dan lonjakan kejadian. Terapis menulis catatan dan mengubah batas; HP menerima versi batas yang baru.",
+      "Pasien diurutkan dari peringatan, sesi yang kelewat, dan lonjakan kejadian. Terapis nulis catatan dan ubah batas, lalu HP dapat batas versi baru.",
   },
 ] as const;
 
@@ -317,26 +317,26 @@ export const ESCALATION = [
   {
     level: "L1",
     title: "Peringatan",
-    body: "HP memberikan instruksi suara atau getaran ketika gerakan melewati batas yang ditetapkan terapis.",
-    status: "Berjalan di prototipe",
+    body: "HP kasih aba-aba suara atau getar pas gerakan lewat batas dari terapis.",
+    status: "Udah jalan di prototipe",
   },
   {
     level: "L2",
-    title: "Jeda Latihan",
-    body: "Latihan dijeda jika aturan terapis mengharuskannya. Kejadian dicatat dan ditampilkan pada dashboard agar caregiver dapat memeriksa serta mengonfirmasi penanganannya.",
-    status: "Berjalan di prototipe",
+    title: "Jeda latihan",
+    body: "Latihan dijeda kalau terapis ngaturnya begitu. Kejadiannya dicatat dan muncul di dashboard, biar perawat atau pendamping bisa cek.",
+    status: "Udah jalan di prototipe",
   },
   {
     level: "L3",
     title: "Kontak darurat",
-    body: "Jika kondisi tertentu memerlukan eskalasi dan tidak ada konfirmasi dalam waktu yang ditentukan, sistem dapat mengirimkan pesan kepada kontak darurat.",
-    status: "Rencana pengembangan",
+    body: "Kalau ada yang perlu ditindaklanjuti dan nggak ada yang respons dalam waktu tertentu, Rehat bisa kirim pesan ke kontak darurat.",
+    status: "Masih rencana",
   },
   {
     level: "L4",
     title: "Layanan darurat",
-    body: "Jika pasien melaporkan gejala baru atau memburuk, Rehat mengarahkan pasien atau pendamping untuk menghubungi layanan darurat setempat. Rehat tidak memberikan diagnosis maupun saran medis otomatis.",
-    status: "Rencana pengembangan",
+    body: "Kalau pasien ngerasa ada gejala baru atau makin parah, Rehat arahkan buat langsung telepon layanan darurat. Rehat nggak kasih diagnosis atau saran medis otomatis.",
+    status: "Masih rencana",
   },
 ] as const;
 
@@ -347,34 +347,34 @@ export const ROLES = [
     href: "/dashboard",
     route: "/dashboard",
     points: [
-      "Daftarkan pasien dan hubungkan akun melalui QR atau kode.",
-      "Susun program latihan dan tetapkan batas gerak untuk setiap pasien.",
-      "Pantau aktivitas latihan serta tinjau kejadian yang tercatat.",
-      "Evaluasi perkembangan aktivitas dan sesuaikan program latihan sesuai kebutuhan pasien.",
+      "Daftarin pasien dan sambungin akunnya lewat QR atau kode.",
+      "Bikin program latihan dan atur batas gerak buat tiap pasien.",
+      "Pantau latihan dan cek kejadian yang tercatat.",
+      "Lihat perkembangannya, lalu sesuaikan program sesuai kebutuhan pasien.",
     ],
   },
   {
     id: "patient",
-    title: "Pasien (dengan pendamping bila diperlukan)",
+    title: "Pasien (bareng pendamping kalau perlu)",
     href: "/phone",
     route: "/phone",
     points: [
-      "Hubungkan aplikasi dengan akun terapis melalui QR atau kode.",
-      "Lihat jadwal dan panduan latihan dengan tampilan sederhana serta instruksi suara berbahasa Indonesia.",
-      "Terima peringatan dan jeda latihan ketika gerakan melewati batas yang ditetapkan.",
-      "Catat latihan yang selesai, tidak dapat dilakukan, atau ditunda tanpa dianggap sebagai kegagalan.",
+      "Sambungin app ke terapis lewat QR atau kode.",
+      "Lihat jadwal dan panduan latihan, tampilannya simpel dan ada suara bahasa Indonesia.",
+      "Dapat peringatan dan jeda otomatis kalau gerakan lewat batas.",
+      "Catat latihan yang selesai, nggak bisa dikerjain, atau ditunda. Semuanya nggak dihitung gagal.",
     ],
   },
 ] as const;
 
 export const PRINCIPLES = [
   {
-    title: "Hanya menyimpan data yang penting",
-    body: "Server menyimpan ringkasan latihan dan kejadian penting, bukan seluruh data sensor. Dengan begitu, terapis tetap mendapat informasi yang dibutuhkan tanpa menyimpan data yang tidak diperlukan.",
+    title: "Cuma nyimpen data yang penting",
+    body: "Server cuma nyimpen ringkasan latihan dan kejadian penting, bukan semua data sensor. Terapis tetap dapat info yang dibutuhkan, tanpa numpuk data yang nggak perlu.",
   },
   {
-    title: "Kepatuhan latihan bukan ukuran pemulihan",
-    body: "Rehat mencatat aktivitas latihan, seperti jumlah sesi dan repetisi, secara terpisah dari hasil pengukuran gerakan. Data tersebut tidak digunakan untuk menentukan tingkat pemulihan atau memberikan diagnosis.",
+    title: "Rajin latihan ≠ udah pulih",
+    body: "Rehat nyatet aktivitas latihan (jumlah sesi, repetisi) terpisah dari hasil ukur gerakan. Data ini nggak dipakai buat nilai pemulihan atau diagnosis.",
   },
 ] as const;
 
@@ -413,15 +413,13 @@ export const REFERENCES = [
     id: "flash",
     cite: "Flash T., Hogan N. The coordination of arm movements: an experimentally confirmed mathematical model. J. Neuroscience 5(7):1688–1703, 1985.",
     doi: "10.1523/JNEUROSCI.05-07-01688.1985",
-    usedFor:
-      "Profil gerak minimum-jerk untuk gerakan sintetis di demo (pilihan ilustrasi).",
+    usedFor: "Profil gerak minimum-jerk buat gerakan buatan di demo.",
   },
   {
     id: "sparc",
     cite: "Balasubramanian S., Melendez-Calderon A., Roby-Brami A., Burdet E. On the analysis of movement smoothness. J. NeuroEng. Rehabil. 12:112, 2015.",
     doi: "10.1186/s12984-015-0090-9",
-    usedFor:
-      "SPARC, ukuran kehalusan gerak yang ditampilkan secara deskriptif.",
+    usedFor: "SPARC, ukuran kehalusan gerak (cuma gambaran).",
   },
   {
     id: "w3c",
@@ -434,44 +432,44 @@ export const REFERENCES = [
 export const FAQ_ITEMS = [
   {
     id: "diagnose",
-    question: "Rehat mendiagnosis atau menentukan batas gerak sendiri?",
+    question: "Rehat bisa diagnosis atau nentuin batas sendiri?",
     answer:
-      "Tidak. Batas sudut, kecepatan, dan jeda deteksi ditetapkan oleh terapis, dan dapat berbeda untuk tiap pasien serta tiap latihan. Rehat hanya menjaga batas itu, memberi aba-aba saat dilanggar, dan mencatat hasilnya. Program latihan juga tidak berubah dengan sendirinya.",
+      "Nggak. Batas sudut, kecepatan, dan jeda deteksi diatur terapis, dan bisa beda buat tiap pasien dan tiap latihan. Rehat cuma jagain batas itu, kasih aba-aba kalau lewat, dan nyatet hasilnya. Program latihan juga nggak berubah sendiri.",
   },
   {
     id: "why-phone",
-    question: "Kenapa hanya memakai HP, tanpa alat tambahan?",
+    question: "Kenapa cuma pakai HP, tanpa alat tambahan?",
     answer:
-      "Karena HP sudah dimiliki pasien, tidak perlu membeli sensor lagi. Yang dibaca hanya kemiringan dan kecepatan putar, dan itu cukup untuk dua latihan lengan di prototipe ini: fleksi bahu dan fleksi siku dengan lengan atas di meja. Rehat tidak mengklaim dapat mengukur gerakan lain.",
+      "Soalnya pasien udah punya HP, jadi nggak perlu beli sensor lagi. Yang dibaca cuma kemiringan dan kecepatan putar, dan itu cukup buat dua latihan lengan di prototipe ini: angkat lengan dan tekuk siku dengan lengan atas di meja. Gerakan lain belum bisa diukur.",
   },
   {
     id: "offline",
-    question: "Bagaimana jika layar mati atau internet putus?",
+    question: "Gimana kalau layar mati atau internet putus?",
     answer:
-      "Saat sensor berhenti terbaca, latihan langsung dijeda. Tidak terpantau berarti tidak aman, jadi Rehat tidak menebak-nebak. Jika yang putus hanya internet, HP tetap berfungsi dan tetap memberi peringatan. Ringkasan dikirim ke server setelah koneksi kembali.",
+      "Begitu sensor berhenti, latihan langsung dijeda. Nggak terpantau = nggak aman, jadi Rehat nggak nebak-nebak. Kalau yang putus cuma internet, HP tetap jalan dan tetap kasih peringatan. Ringkasannya dikirim pas internet balik.",
   },
   {
     id: "raw",
-    question: "Apakah data sensor mentah disimpan di server?",
+    question: "Data sensor mentah disimpan di server?",
     answer:
-      "Tidak. Yang dikirim ke server hanya ringkasan sesi, kejadian saat batas terlanggar, dan catatan terapis. Data gerak per detik tetap tersimpan di HP.",
+      "Nggak. Yang dikirim ke server cuma ringkasan sesi, kejadian lewat batas, dan catatan terapis. Data gerak per detik tetap di HP.",
   },
   {
     id: "accuracy",
-    question: "Sudut yang ditampilkan seberapa akurat?",
+    question: "Sudutnya seakurat apa?",
     answer:
-      "Sampai saat ini kami belum memiliki angka hasil pengukuran sendiri. Rencananya, kami akan mengukurnya dengan uji sederhana: gerakan yang benar dan gerakan yang sengaja melewati batas, lalu dibandingkan dengan video. Angka yang ditampilkan di halaman ini semuanya contoh, bukan hasil pengukuran kami.",
+      "Jujur, kami belum punya angka hasil ukur sendiri. Rencananya diukur pakai tes simpel: gerakan yang benar dan yang sengaja lewat batas, lalu dibandingin dengan video. Angka di halaman ini masih contoh, bukan hasil ukur kami.",
   },
   {
     id: "try",
-    question: "Bisakah mencoba tanpa pasien sungguhan?",
+    question: "Bisa dicoba tanpa pasien beneran?",
     answer:
-      "Bisa. Cara tercepat adalah mencoba simulasi di halaman ini, yang memakai sensor gerak HP. Untuk melihat sisi terapis, buka /dashboard. Alur latihan aslinya ada di /phone. Angka di halaman ini tetap contoh, bukan batas klinis.",
+      "Bisa. Paling cepat coba simulasi di halaman ini, pakai sensor gerak HP kamu. Buat lihat sisi terapis, buka /dashboard. Alur latihan aslinya ada di /phone. Angka di sini cuma contoh, bukan batas klinis.",
   },
 ] as const;
 
 export const FOOTER_COPY = {
-  line: "Rehat · pemantauan latihan rehabilitasi lengan di rumah dengan sensor ponsel.",
+  line: "Rehat · pantau latihan lengan di rumah pakai sensor HP.",
 } as const;
 
 /** The example envelope used by every demo on the page, flagged so tests can check it. */
@@ -487,5 +485,5 @@ export const DEMO_ENVELOPE = {
  */
 export const OUTRO = {
   lines: ["Sedikit demi sedikit,", "lebih terarah setiap hari."],
-  note: "Batas gerak ditentukan oleh terapis. Rehat membantu memantau latihan pasien di rumah.",
+  note: "Batas gerak diatur terapis. Rehat bantu mantau latihan pasien di rumah.",
 } as const;

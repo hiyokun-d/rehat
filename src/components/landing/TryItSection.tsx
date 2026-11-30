@@ -37,10 +37,10 @@ type Phase =
 const PHASE: Record<Phase, { tone: StatusTone; label: string }> = {
   idle: { tone: "idle", label: "Belum mulai" },
   denied: { tone: "danger", label: "Izin sensor ditolak" },
-  unsupported: { tone: "danger", label: "Sensor tidak tersedia" },
+  unsupported: { tone: "danger", label: "Sensor nggak ada" },
   calibrating: { tone: "busy", label: "Kalibrasi, tahan diam" },
   running: { tone: "ok", label: "Terpantau" },
-  lost: { tone: "danger", label: "Tidak terpantau, dijeda" },
+  lost: { tone: "danger", label: "Nggak terpantau, dijeda" },
   stopped: { tone: "idle", label: "Dihentikan" },
 };
 
@@ -179,20 +179,19 @@ export function TryItSection() {
               <Eyebrow>Coba sekarang</Eyebrow>
             </Reveal>
             <Heading className="mt-3">
-              Rasakan cara Rehat memantau gerakan.
+              Rasain sendiri cara Rehat mantau gerakan.
             </Heading>
             <Reveal delay={0.1}>
               <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">
-                Coba simulasi langsung menggunakan sensor gerak di HP Anda.
-                Tidak perlu mengunduh aplikasi. Ikuti instruksi di layar dan
-                lihat bagaimana Rehat mendeteksi perubahan sudut serta
-                memberikan peringatan saat gerakan melewati batas.
+                Coba langsung pakai sensor gerak di HP kamu. Nggak perlu
+                download app. Ikutin petunjuk di layar dan lihat gimana Rehat
+                baca sudut dan kasih peringatan pas gerakan lewat batas.
               </p>
               <ol className="mt-6 space-y-3">
                 {[
-                  "Pegang HP dalam posisi tegak dan jangan gerakkan selama proses kalibrasi.",
-                  "Miringkan HP perlahan ke depan untuk mensimulasikan gerakan mengangkat lengan.",
-                  "Coba lewati batas sudut yang ditampilkan dan dengarkan respons suara dari Rehat.",
+                  "Pegang HP tegak, jangan digerakin selama kalibrasi.",
+                  "Miringin HP pelan-pelan ke depan, anggap aja lagi angkat lengan.",
+                  "Coba lewatin batas sudutnya, dengerin suara dari Rehat.",
                 ].map((step, i) => (
                   <li key={step} className="flex items-center gap-3">
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft font-mono text-sm font-semibold text-primary">
@@ -216,12 +215,11 @@ export function TryItSection() {
                   />
                 </div>
                 <div className="font-display text-xl font-semibold tracking-tight">
-                  Pindai dengan HP
+                  Scan pakai HP
                 </div>
                 <p className="text-sm text-muted">
-                  Simulasi menggunakan sensor gerak pada HP. Buka halaman
-                  melalui koneksi HTTPS dan izinkan akses sensor ketika diminta
-                  oleh browser.
+                  Simulasi ini pakai sensor gerak HP. Buka lewat HTTPS dan
+                  izinkan sensor pas diminta browser.
                 </p>
               </div>
             ) : (

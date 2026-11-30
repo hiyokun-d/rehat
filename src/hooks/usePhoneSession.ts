@@ -200,7 +200,7 @@ export function usePhoneSession({
         send("calibration", r.calibration);
         speak(
           r.calibration.ok
-            ? "Kalibrasi selesai. Silakan mulai."
+            ? "Kalibrasi selesai. Yuk mulai."
             : "HP bergerak. Ulangi kalibrasi.",
         );
         publish();
@@ -216,7 +216,7 @@ export function usePhoneSession({
       const before = session.phase;
       session.status(st);
       if (st === "lost" && before === "running") {
-        speak("Sensor terputus. Latihan dijeda.");
+        speak("Sensor putus. Latihan dijeda.");
         vibrateCue();
         recorder.current?.pause();
       }
@@ -322,7 +322,7 @@ export function usePhoneSession({
       if (session.phase !== "running") return;
       session.pause();
       recorder.current?.pause();
-      speak("Latihan dijeda oleh perawat.");
+      speak("Latihan dijeda perawat.");
       vibrateCue();
       publish();
     },

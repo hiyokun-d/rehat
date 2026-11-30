@@ -66,7 +66,7 @@ export function TestPanel({
         <>
           <div className="grid grid-cols-2 gap-3">
             <Stat label="Akurasi" value={pct(s.accuracy)} unit="%" />
-            <Stat label="Tidak dikenali" value={pct(s.rejection)} unit="%" />
+            <Stat label="Nggak dikenali" value={pct(s.rejection)} unit="%" />
             <Stat
               label="Kata salah diucapkan"
               value={pct(s.wrongWord)}

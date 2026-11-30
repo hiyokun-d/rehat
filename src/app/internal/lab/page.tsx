@@ -24,7 +24,7 @@ const ITEMS = [
     href: "/screen",
     icon: Monitor,
     title: "Layar LAN (prototipe)",
-    body: "Layar lama berbasis kode ruang 4 digit lewat relay lokal. Untuk demo tanpa internet.",
+    body: "Layar lama pakai kode ruang 4 digit lewat relay lokal. Buat demo tanpa internet.",
   },
 ];
 
@@ -32,7 +32,7 @@ export default function LabPage() {
   return (
     <Screen title="Lab" subtitle="Eksperimen di luar alur utama Rehat" narrow>
       <Alert tone="warning" title="Eksperimen">
-        Fitur di sini belum divalidasi dan bukan bagian dari layanan Rehat.
+        Fitur di sini belum divalidasi dan bukan bagian dari Rehat.
       </Alert>
       <div className="grid gap-3">
         {ITEMS.map(({ href, icon: Icon, title, body }) => (

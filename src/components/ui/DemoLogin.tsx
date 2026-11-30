@@ -46,7 +46,7 @@ const ACCOUNTS: Record<
     email: process.env.NEXT_PUBLIC_DEMO_PATIENT_EMAIL,
     password: process.env.NEXT_PUBLIC_DEMO_PATIENT_PASSWORD,
     label: "Pasien",
-    sub: "Aplikasi HP, latihan hari ini",
+    sub: "App HP, latihan hari ini",
     icon: Smartphone,
   },
 };
@@ -178,7 +178,7 @@ export function DemoLogin({
               <span className="block font-semibold">{me.label}</span>
               <span className="block truncate text-sm text-muted">
                 {state === "typing"
-                  ? "Mengisi otomatis…"
+                  ? "Ngisi otomatis…"
                   : state === "done"
                     ? "Masuk…"
                     : me.sub}

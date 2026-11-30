@@ -95,7 +95,7 @@ export function useRelay({
       if (stopped) return;
       if (ticket === null) {
         // Not allowed to use the relay (e.g. signed out): the phone keeps working on its own.
-        setError("Masuk dulu untuk tersambung ke layar terapis.");
+        setError("Masuk dulu biar nyambung ke layar terapis.");
         return setState("error");
       }
       const ws = new WebSocket(

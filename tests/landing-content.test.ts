@@ -51,8 +51,8 @@ describe("landing content invariants (AGENTS.md hard rules)", () => {
   test("planned escalation steps are labelled as plans", () => {
     const l3 = content.ESCALATION.find((e) => e.level === "L3");
     const l4 = content.ESCALATION.find((e) => e.level === "L4");
-    expect(l3?.status).toBe("Rencana pengembangan");
-    expect(l4?.status).toBe("Rencana pengembangan");
+    expect(l3?.status).toBe("Masih rencana");
+    expect(l4?.status).toBe("Masih rencana");
   });
 
   test("validation metrics are not presented as measured", () => {

@@ -15,7 +15,10 @@ export async function POST(request: Request, ctx: Ctx) {
   try {
     const therapist = await requireRole(Role.THERAPIST);
     if (!allowAttempt(`msg:${therapist.id}`, 120))
-      return json({ error: "Terlalu banyak pesan. Coba lagi nanti." }, 429);
+      return json(
+        { error: "Kebanyakan pesan. Tunggu sebentar, lalu coba lagi." },
+        429,
+      );
     const id = z.uuid().parse((await ctx.params).id);
     const input = await parseBody(request, messageSchema);
     return json(

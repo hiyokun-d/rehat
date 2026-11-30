@@ -167,7 +167,7 @@ describe("/screen Riwayat server: fetch -> state -> render", () => {
         .impl,
     );
     expect(render(s, "s1", { s1: { kind: "ready", items: [] } })).toContain(
-      "Tidak ada kejadian melewati batas terapis",
+      "Nggak ada yang lewat batas terapis",
     );
   });
 

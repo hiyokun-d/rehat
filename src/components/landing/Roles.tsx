@@ -19,8 +19,8 @@ import {
 type RoleId = (typeof ROLES)[number]["id"];
 const ICON = { therapist: LayoutDashboard, patient: Smartphone } as const;
 const DEVICE = {
-  therapist: "Melalui dashboard di laptop atau komputer.",
-  patient: "Melalui aplikasi di HP.",
+  therapist: "Lewat dashboard di laptop atau komputer.",
+  patient: "Lewat app di HP.",
 } as const;
 
 export function Roles() {
@@ -35,7 +35,7 @@ export function Roles() {
         </Reveal>
         <Heading className="mt-3 max-w-3xl">Untuk Siapa</Heading>
         <p className="mt-3 max-w-xl text-lg leading-relaxed text-muted">
-          Dua peran, satu proses rehabilitasi.
+          Dua peran, satu proses pemulihan.
         </p>
         <Reveal delay={0.1} className="mt-8">
           <Segmented

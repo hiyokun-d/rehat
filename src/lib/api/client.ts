@@ -74,7 +74,7 @@ export function createApiClient(
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
-      throw new ApiError(0, "Tidak ada koneksi ke server.");
+      throw new ApiError(0, "Nggak bisa nyambung ke server.");
     }
     const body: unknown = await res.json().catch(() => null);
     if (!res.ok) {

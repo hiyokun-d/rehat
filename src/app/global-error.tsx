@@ -22,23 +22,20 @@ export default function GlobalError({
   return (
     <html lang="id">
       <body>
-        <title>Rehat · Terjadi kesalahan</title>
+        <title>Rehat · Error</title>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static CSS string, no user input */}
         <style dangerouslySetInnerHTML={{ __html: css }} />
         <main>
           <div className="code">500</div>
-          <h1 style={{ margin: 0 }}>Rehat sedang bermasalah</h1>
-          <p>
-            Latihan yang tersimpan di HP tidak hilang. Coba muat ulang sebentar
-            lagi.
-          </p>
+          <h1 style={{ margin: 0 }}>Rehat lagi bermasalah</h1>
+          <p>Latihan yang tersimpan di HP aman. Coba refresh sebentar lagi.</p>
           <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap" }}>
             <button type="button" onClick={() => retry()}>
               Coba lagi
             </button>
           </div>
           <p className="sos">
-            Darurat (wajah mencong, lengan lemah, bicara pelo)?{" "}
+            Darurat (wajah mencong, lengan lemas, bicara pelo)?{" "}
             <a href="tel:119">Telepon 119</a>.
           </p>
         </main>

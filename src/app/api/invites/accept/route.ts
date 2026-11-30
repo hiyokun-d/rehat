@@ -17,7 +17,10 @@ export async function POST(request: Request) {
   try {
     const caregiver = await requireRole(Role.PATIENT, Role.CAREGIVER);
     if (!allowAttempt(`invite:${clientIp(request)}`)) {
-      return json({ error: "Terlalu banyak percobaan. Coba lagi nanti." }, 429);
+      return json(
+        { error: "Kebanyakan percobaan. Tunggu sebentar, lalu coba lagi." },
+        429,
+      );
     }
     const parsed = acceptInviteSchema.safeParse(
       await request.json().catch(() => null),

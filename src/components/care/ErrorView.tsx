@@ -40,7 +40,7 @@ export function ErrorView({
         </Link>
       </div>
       <p className="rounded-(--radius-card) bg-danger-soft p-3 text-base text-danger">
-        Darurat (wajah mencong, lengan lemah, bicara pelo)? Jangan menunggu
+        Darurat (wajah mencong, lengan lemas, bicara pelo)? Jangan nunggu
         aplikasi.{" "}
         <a href="tel:119" className="font-semibold underline">
           Telepon 119

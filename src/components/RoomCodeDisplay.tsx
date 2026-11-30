@@ -71,14 +71,14 @@ export function PairingCard({
 
   const https = base?.startsWith("https://") && usable;
   const steps = [
-    "Sambungkan HP ke Wi-Fi yang sama dengan laptop ini.",
-    "Buka aplikasi Kamera di HP, arahkan ke QR, ketuk tautannya.",
+    "Sambungin HP ke Wi-Fi yang sama dengan laptop ini.",
+    "Buka app Kamera di HP, arahkan ke QR, ketuk link-nya.",
     ...(https
       ? [
-          "Peringatan sertifikat (sekali saja): pilih Lanjutkan / Kunjungi situs.",
+          "Ada peringatan sertifikat (sekali aja)? Pilih Lanjutkan / Kunjungi situs.",
         ]
       : []),
-    "Di HP, tekan Mulai latihan. Riwayat di HP ikut terkirim ke sini.",
+    "Di HP, pencet Mulai latihan. Riwayat di HP ikut terkirim ke sini.",
   ];
 
   const content = (
@@ -112,7 +112,7 @@ export function PairingCard({
         {!usable && (
           <p className="flex items-start gap-1.5 text-sm text-warning">
             <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
-            Belum ada alamat HTTPS untuk HP. Jalankan bun run cert lalu restart
+            Belum ada alamat HTTPS buat HP. Jalankan bun run cert lalu restart
             server, atau pakai tunnel.
           </p>
         )}

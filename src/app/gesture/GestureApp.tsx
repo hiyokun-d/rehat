@@ -342,9 +342,9 @@ export function GestureApp() {
           Mulai
         </Button>
         <p className="text-sm text-muted">
-          Pegang HP dengan satu tangan, kamera depan menghadap Anda. Tangan yang
-          bebas bergerak di depan kamera. Mulai meminta izin kamera, sensor
-          gerak dan suara.
+          Pegang HP pakai satu tangan, kamera depan ngadep kamu. Tangan yang
+          satunya gerak di depan kamera. Nanti diminta izin kamera, sensor
+          gerak, dan suara.
         </p>
         <Disclosure
           title="Sambungkan ke layar lain (opsional)"
@@ -376,20 +376,20 @@ export function GestureApp() {
       {camera.error && (
         <Alert tone="danger" title="Kamera tidak bisa dipakai">
           {camera.error === "denied" &&
-            "Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser."}
+            "Izin kamera ditolak. Izinkan kamera buat situs ini di pengaturan browser."}
           {camera.error === "busy" &&
-            "Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu lalu coba lagi."}
+            "Kamera lagi dipakai app lain. Tutup dulu, lalu coba lagi."}
           {(camera.error === "unsupported" || camera.error === "other") &&
-            "Browser ini tidak memberi akses kamera (butuh HTTPS)."}
+            "Browser ini nggak kasih akses kamera (butuh HTTPS)."}
         </Alert>
       )}
       {motionDenied && (
-        <Alert tone="warning" title="Sensor gerak tidak diizinkan">
+        <Alert tone="warning" title="Sensor gerak nggak diizinkan">
           Berjalan dalam mode HP disandarkan (hanya kamera).
         </Alert>
       )}
       {noVoice && (
-        <Alert tone="warning" title="Suara bahasa Indonesia tidak ada">
+        <Alert tone="warning" title="Suara bahasa Indonesia nggak ada">
           Kata diucapkan dengan suara bawaan.
         </Alert>
       )}
@@ -399,8 +399,8 @@ export function GestureApp() {
         </Alert>
       )}
       {g.phase === "paused" && (
-        <Alert tone="danger" title="Sensor gerak terputus, deteksi dijeda">
-          Pastikan layar menyala dan halaman ini terbuka.
+        <Alert tone="danger" title="Sensor gerak putus, deteksi dijeda">
+          Pastikan layar nyala dan halaman ini kebuka.
         </Alert>
       )}
 
@@ -415,12 +415,12 @@ export function GestureApp() {
         <div className="absolute top-2 left-2 flex gap-1">
           <Badge tone="neutral">
             {tracker.status === "loading"
-              ? "Memuat model..."
+              ? "Lagi muat model…"
               : `${tracker.fps} FPS ${tracker.delegate ?? ""}`}
           </Badge>
           {faceOn && (
             <Badge tone={faceSeen ? "success" : "warning"}>
-              {faceSeen ? "Wajah terlihat" : "Wajah tidak terlihat"}
+              {faceSeen ? "Wajah terlihat" : "Wajah nggak kelihatan"}
             </Badge>
           )}
         </div>
@@ -449,15 +449,13 @@ export function GestureApp() {
           onClick={g.calibrateRest}
           disabled={tracker.status !== "ready" || g.phase === "calibrating"}
         >
-          {g.phase === "calibrating"
-            ? "Diam 3 detik..."
-            : "Kalibrasi istirahat"}
+          {g.phase === "calibrating" ? "Diam 3 detik…" : "Kalibrasi istirahat"}
         </Button>
       )}
       {g.phase === "idle" && (
         <p className="text-sm text-muted">
-          Taruh tangan di posisi istirahat dan diam 3 detik, supaya aplikasi
-          tahu kapan Anda mulai bergerak.
+          Taruh tangan di posisi istirahat dan diam 3 detik, biar app tahu kapan
+          kamu mulai gerak.
         </p>
       )}
 
@@ -491,7 +489,7 @@ export function GestureApp() {
             <p className="mb-2 text-base">
               {result.word
                 ? `"${result.word}"`
-                : "Tidak dikenali (tidak diucapkan)"}
+                : "Nggak dikenali (nggak diucapkan)"}
               <span className="ml-2 text-sm text-muted">
                 {result.latencyMs < 0
                   ? `${(-result.latencyMs).toFixed(0)} ms sebelum tangan berhenti`
@@ -577,7 +575,7 @@ export function GestureApp() {
       <Disclosure title="Pengaturan (dituning lewat uji coba)" icon={Settings2}>
         <label className="block">
           <span className="mb-1 block font-medium">
-            Nama Anda (untuk "nama saya ...")
+            Nama kamu (buat "nama saya …")
           </span>
           <input
             value={userName}
@@ -608,7 +606,7 @@ export function GestureApp() {
           <span>
             <span className="block font-medium">Pakai ekspresi wajah</span>
             <span className="block text-sm text-muted">
-              Alis, mata, mulut, gerak kepala. Butuh wajah terlihat di kamera;
+              Alis, mata, mulut, gerak kepala. Wajah harus kelihatan di kamera,
               FPS bisa turun.
             </span>
           </span>
@@ -639,7 +637,7 @@ export function GestureApp() {
           />
         </label>
         <Slider
-          label="Mulai bila energi > x istirahat"
+          label="Mulai kalau energi > x istirahat"
           min={1.5}
           max={10}
           step={0.5}

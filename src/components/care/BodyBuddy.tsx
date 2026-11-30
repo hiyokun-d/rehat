@@ -49,7 +49,7 @@ function moodOf(c: Cond | null): Mood {
 
 const BUBBLE: Record<Mood, string> = {
   calm: "Gerakan aman",
-  focus: "Diam sebentar, kalibrasi...",
+  focus: "Diam bentar, lagi kalibrasi…",
   worried: "Hati-hati, dekat batas",
   alarmed: "Perlu dicek sekarang",
   sleepy: "Belum latihan",
@@ -362,8 +362,8 @@ export function BodyBuddy({
         {side("R", 6)}
       </motion.svg>
       <figcaption className="mt-1 max-w-[16rem] text-center text-xs text-muted">
-        Ilustrasi dari kemiringan tiap HP, satu bidang. Bukan posisi 3D
-        sebenarnya. Sisi kiri digambar samar di belakang.
+        Gambar dari kemiringan tiap HP, satu bidang aja. Bukan posisi 3D asli.
+        Sisi kiri digambar samar di belakang.
       </figcaption>
     </figure>
   );

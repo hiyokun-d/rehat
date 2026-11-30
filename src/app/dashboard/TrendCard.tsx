@@ -38,9 +38,9 @@ export function TrendCard({
     dir === "up" ? TrendingUp : dir === "down" ? TrendingDown : MoveRight;
   const headline =
     dir === null
-      ? "Belum cukup sesi untuk melihat arah."
+      ? "Sesinya belum cukup buat lihat arahnya."
       : dir === "flat"
-        ? "Puncak sudut relatif stabil."
+        ? "Puncak sudut cenderung stabil."
         : `Puncak sudut cenderung ${dir === "up" ? "naik" : "turun"} ${Math.abs(slope ?? 0).toFixed(1)}° per minggu.`;
   const diff =
     t.latestMaxDeg != null && t.medianMaxDeg != null

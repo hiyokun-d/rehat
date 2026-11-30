@@ -102,8 +102,8 @@ export function useLiveChannel({
           setState("error");
           setError(
             err?.message?.includes("Unauthorized")
-              ? "Tidak punya akses ke ruang pasien ini."
-              : "Koneksi live terputus. Mencoba lagi...",
+              ? "Kamu nggak punya akses ke pasien ini."
+              : "Live terputus. Nyambung lagi…",
           );
         } else if (status === "CLOSED") {
           setState("connecting");

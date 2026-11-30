@@ -14,7 +14,7 @@ const STEP_MS = 700;
 const STEPS = [
   { t: "HP di lengan", d: "Sensor gerak HP mengukur sudut lengan" },
   { t: "Batas dari terapis", d: "Dibandingkan dengan batas per pasien" },
-  { t: "Suara + jeda", d: "Lewat batas: HP bicara dan latihan dijeda" },
+  { t: "Suara + jeda", d: "Lewat batas: HP ngomong dan latihan dijeda" },
   { t: "Perawat tahu", d: "Tercatat dan tampil di dashboard" },
 ];
 

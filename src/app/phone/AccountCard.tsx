@@ -34,8 +34,7 @@ export function AccountCard({
     return (
       <Card title="Akun" icon={CloudOff}>
         <p className="text-base text-muted">
-          Mode lokal. Login belum disiapkan di aplikasi ini, jadi sesi hanya
-          tersimpan di HP ini.
+          Mode lokal. Login belum di-setup, jadi sesi cuma tersimpan di HP ini.
         </p>
       </Card>
     );
@@ -48,8 +47,8 @@ export function AccountCard({
             <div className="text-lg font-semibold break-all">{auth.email}</div>
             <div className="text-sm text-muted">
               {pending
-                ? `${pending} sesi menunggu dikirim ke server`
-                : "Sesi dikirim ke server saat selesai"}
+                ? `${pending} sesi nunggu dikirim ke server`
+                : "Sesi langsung dikirim ke server pas selesai"}
             </div>
           </div>
           <Button variant="ghost" size="sm" icon={LogOut} onClick={onSignOut}>
@@ -82,8 +81,8 @@ export function AccountCard({
       />
       <form ref={formRef} onSubmit={submit} className="space-y-3">
         <p className="text-base text-muted">
-          Mode lokal: belum masuk, sesi hanya tersimpan di HP ini. Masuk untuk
-          mengambil batas dari terapis dan mengirim sesi ke server.
+          Mode lokal: kamu belum masuk, jadi sesi cuma tersimpan di HP ini.
+          Masuk biar dapat batas dari terapis dan sesi terkirim.
         </p>
         <label className="block">
           <span className="mb-1 block text-base font-medium">Email</span>
@@ -97,7 +96,7 @@ export function AccountCard({
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-base font-medium">Kata sandi</span>
+          <span className="mb-1 block text-base font-medium">Password</span>
           <input
             type="password"
             autoComplete="current-password"

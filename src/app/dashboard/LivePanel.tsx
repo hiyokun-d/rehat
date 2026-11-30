@@ -288,12 +288,12 @@ export function LivePanel({
         tone={live === "error" ? "danger" : "info"}
         title={
           live === "error"
-            ? "Tidak bisa membuka ruang live pasien"
-            : "Menghubungkan ke ruang live pasien..."
+            ? "Live pasien nggak bisa dibuka"
+            : "Nyambung ke live pasien…"
         }
       >
         {live === "error" &&
-          "Periksa koneksi internet. Ruang hanya terbuka untuk perawat pasien ini."}
+          "Cek internet kamu. Live cuma bisa dibuka perawat pasien ini."}
       </Alert>
     );
 
@@ -307,7 +307,7 @@ export function LivePanel({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
           >
-            <Alert tone="danger" big title="Melewati batas yang diatur terapis">
+            <Alert tone="danger" big title="Lewat batas dari terapis">
               {feed[0].kind === "angle" ? "Sudut" : "Kecepatan"}{" "}
               {feed[0].value.toFixed(0)}
               {feed[0].kind === "angle" ? "°" : "°/s"} (batas {feed[0].limit})
@@ -379,23 +379,22 @@ export function LivePanel({
           </div>
           {!phonePeers.length && (
             <p className="mt-2 text-sm font-semibold text-warning">
-              Tombol aktif setelah HP pasien terbuka di halaman latihan dan
-              tersambung.
+              Tombol aktif kalau HP pasien udah di halaman latihan dan nyambung.
             </p>
           )}
           <p className="mt-2 text-xs text-muted">
             Bunyikan = nada + getar. Panggil = nada + suara "Perawat memanggil".
-            Hanya untuk menarik perhatian, tidak memulai atau mengubah latihan.
-            Bunyi butuh layar HP sudah pernah disentuh (aturan browser).
+            Cuma buat narik perhatian, nggak mulai atau ngubah latihan. Biar
+            bunyi, layar HP harus pernah disentuh dulu (aturan browser).
           </p>
         </Card>
       </div>
 
       {phonePeers.length === 0 && (
-        <Card title="Belum ada HP pasien yang tersambung" icon={Smartphone}>
+        <Card title="Belum ada HP pasien yang nyambung" icon={Smartphone}>
           <p className="text-base text-muted">
-            Buka tab "Hubungkan HP", pindai QR atau ketik kode di HP pasien,
-            lalu pilih letak HP di tubuh. Satu pasien boleh memakai beberapa HP.
+            Buka tab "Sambung HP", scan QR atau ketik kode di HP pasien, lalu
+            pilih HP dipasang di mana. Satu pasien boleh pakai beberapa HP.
           </p>
         </Card>
       )}
@@ -435,9 +434,9 @@ export function LivePanel({
                 </div>
                 <p className="mb-2 text-sm text-muted">{cond.primary.hint}</p>
                 {cond.primary.code === "lost-while-running" && (
-                  <Alert tone="danger" title="Tidak terpantau" icon={Unplug}>
-                    Tidak terpantau berarti tidak aman. HP menjeda latihan
-                    sendiri bila sensornya hilang; cek pasien langsung.
+                  <Alert tone="danger" title="Nggak terpantau" icon={Unplug}>
+                    Nggak terpantau = nggak aman. HP otomatis jeda latihan kalau
+                    sensornya hilang. Cek pasien langsung ya.
                   </Alert>
                 )}
                 {st?.phase === "calibrating" && (
@@ -529,7 +528,7 @@ export function LivePanel({
                 <div className="mt-3">
                   <div className="flex justify-between text-xs text-muted">
                     <span>Sudut 60 detik terakhir</span>
-                    <span className="text-danger">--- batas terapis</span>
+                    <span className="text-danger">– – batas terapis</span>
                   </div>
                   <Spark h={ph?.history ?? []} limit={limit} now={now} />
                 </div>
@@ -658,18 +657,18 @@ export function LivePanel({
                     {j.result.status === "missing"
                       ? `Butuh HP di ${SEGMENTS[j.joint.proximal].label.toLowerCase()} dan ${SEGMENTS[j.joint.distal].label.toLowerCase()} sisi yang sama.`
                       : j.result.status === "stale"
-                        ? "Data salah satu HP terlambat."
-                        : "Kedua HP harus sudah kalibrasi dan berjalan."}
+                        ? "Data dari salah satu HP telat."
+                        : "Dua HP-nya harus udah kalibrasi dan jalan."}
                   </div>
                 )}
               </div>
             ))}
           </div>
           <p className="mt-3 text-sm text-muted">
-            Perkiraan = kemiringan segmen bawah dikurangi segmen atas, dengan
-            asumsi keduanya bergerak di satu bidang dan dikalibrasi di posisi
-            awal yang sama. Hanya tampilan. Batas keamanan tetap dicek di
-            masing-masing HP. Belum divalidasi tim.
+            Perkiraan = kemiringan lengan bawah dikurangi lengan atas,
+            anggapannya dua-duanya gerak di satu bidang dan dikalibrasi di
+            posisi awal yang sama. Cuma tampilan, batas aman tetap dicek di tiap
+            HP. Belum divalidasi tim.
           </p>
         </Card>
       )}
@@ -680,13 +679,13 @@ export function LivePanel({
           tone="warning"
           title={`${d.devices.length} HP di ${placementLabel(d.placement)} berbeda ${d.diffDeg.toFixed(0)}°`}
         >
-          HP di segmen yang sama seharusnya membaca sudut yang mirip. Selisih
-          besar biasanya berarti tali bergeser atau HP terpasang miring.
+          HP di bagian tubuh yang sama harusnya baca sudut yang mirip. Kalau
+          bedanya jauh, biasanya talinya geser atau HP-nya miring.
         </Alert>
       ))}
 
       {feed.length > 0 && (
-        <Card title="Kejadian melewati batas (sesi live ini)" icon={Activity}>
+        <Card title="Lewat batas (sesi live ini)" icon={Activity}>
           <ul className="space-y-1 text-base tabular-nums">
             {feed.slice(0, 12).map((b) => {
               const peer = phonePeers.find((p) => p.deviceId === b.deviceId);

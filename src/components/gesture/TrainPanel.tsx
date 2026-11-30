@@ -81,21 +81,21 @@ export function TrainPanel(p: TrainPanelProps) {
       {p.selected && (
         <div className="space-y-1">
           <div className="text-sm font-medium">
-            Contoh Anda untuk "{p.selected}"
+            Contoh kamu buat "{p.selected}"
           </div>
           {p.demo ? (
             <HandSkeletonPlayer
               frames={p.demo}
-              label={`Rekaman pertama Anda untuk ${p.selected}, diputar ulang`}
+              label={`Rekaman pertama kamu buat ${p.selected}, diputar ulang`}
             />
           ) : (
             <p className="rounded-(--radius-control) bg-surface-2 p-3 text-sm text-muted">
-              Belum ada rekaman. Gerakan pertama yang Anda rekam akan diputar di
-              sini sebagai contoh untuk ulangan berikutnya.
+              Belum ada rekaman. Gerakan pertama yang kamu rekam bakal diputar
+              di sini sebagai contoh.
             </p>
           )}
           <p className="text-xs text-muted">
-            Ini rekaman Anda sendiri, bukan contoh isyarat BISINDO resmi.
+            Ini rekaman kamu sendiri, bukan contoh isyarat BISINDO resmi.
           </p>
         </div>
       )}

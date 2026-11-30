@@ -124,7 +124,7 @@ export function FlagList({
 }) {
   const shown = max ? flags.slice(0, max) : flags;
   if (!flags.length)
-    return <p className="text-sm text-success">Tidak ada yang perlu dicek</p>;
+    return <p className="text-sm text-success">Nggak ada yang perlu dicek</p>;
   return (
     <ul
       className={cn(compact ? "flex flex-col gap-1" : "flex flex-wrap gap-1.5")}
@@ -188,7 +188,9 @@ export function TrendSpark({
     y: p.maxDeg,
   }));
   if (pts.length < 2)
-    return <p className="text-sm text-muted">Belum cukup sesi untuk grafik.</p>;
+    return (
+      <p className="text-sm text-muted">Sesinya belum cukup buat grafik.</p>
+    );
   const x0 = Math.min(...pts.map((p) => p.x));
   const x1 = Math.max(...pts.map((p) => p.x), x0 + 1);
   const ys = pts.map((p) => p.y);

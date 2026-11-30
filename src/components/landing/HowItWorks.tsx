@@ -65,9 +65,8 @@ export function HowItWorks() {
         </Heading>
         <Reveal delay={0.1}>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
-            HP dipasang pada lengan pasien untuk memantau gerakan selama
-            latihan. Pemrosesan sensor dan pemeriksaan batas gerak dilakukan
-            langsung di HP, sehingga sistem tetap dapat bekerja tanpa koneksi
+            HP dipasang di lengan pasien buat mantau gerakan selama latihan.
+            Semua pengecekan jalan langsung di HP, jadi tetap bisa dipakai tanpa
             internet.
           </p>
         </Reveal>

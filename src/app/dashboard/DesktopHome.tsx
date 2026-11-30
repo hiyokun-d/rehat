@@ -51,7 +51,7 @@ export function DesktopHome({
   const SORTS: [SortKey, string][] = [
     ["priority", "Prioritas"],
     ["breaches7", "Sering lewat batas"],
-    ["last", "Lama tidak latihan"],
+    ["last", "Lama nggak latihan"],
     ["sessions7", "Jarang latihan"],
     ["name", "Nama A–Z"],
   ];
@@ -307,7 +307,7 @@ export function WeekTotals({
         icon={Users}
         value={rows.length}
         label="Pasien"
-        sub="milik Anda"
+        sub="punyamu"
       />
       <StatTile
         key="s"
@@ -341,7 +341,7 @@ export function WeekTotals({
       <StatTile
         key="d"
         icon={RefreshCw}
-        value={fetchedAt ? fmtAgo(new Date(fetchedAt).toISOString()) : "..."}
+        value={fetchedAt ? fmtAgo(new Date(fetchedAt).toISOString()) : "…"}
         label="Data diperbarui"
         sub="otomatis tiap 30 detik"
       />

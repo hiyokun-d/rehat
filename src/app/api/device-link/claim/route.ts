@@ -15,7 +15,10 @@ import {
 export async function POST(request: Request) {
   try {
     if (!allowAttempt(`devlink-claim:${clientIp(request)}`, 20))
-      return json({ error: "Terlalu banyak percobaan. Coba lagi nanti." }, 429);
+      return json(
+        { error: "Kebanyakan percobaan. Tunggu sebentar, lalu coba lagi." },
+        429,
+      );
     const input = await parseBody(request, claimSchema);
     const admin = createAdminClient().auth.admin as unknown as AuthAdmin;
     return json(await claimDeviceLink(prisma, admin, input));

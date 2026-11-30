@@ -49,7 +49,7 @@ export function EmergencyOverlay({
     if ("Notification" in window && Notification.permission === "granted") {
       try {
         new Notification(`${ping.displayName} minta bantuan`, {
-          body: "Buka Rehat untuk melihat dan mengirim pesan.",
+          body: "Buka Rehat buat lihat dan balas.",
           tag: ping.requestId,
           requireInteraction: true,
         });
@@ -149,7 +149,7 @@ export function EmergencyOverlay({
           {ping.displayName}
         </h2>
         <p className="mt-1 text-center text-base opacity-90">
-          menekan tombol bantuan di HP · {ago}
+          pencet tombol bantuan di HP · {ago}
         </p>
         <div className="mt-6 grid gap-2">
           <Button
@@ -159,7 +159,7 @@ export function EmergencyOverlay({
             className="!border-white !bg-white !text-danger"
             onClick={() => onOpen("message")}
           >
-            Buka dan kirim pesan
+            Buka dan balas
           </Button>
           <Button
             variant="ghost"
@@ -171,8 +171,7 @@ export function EmergencyOverlay({
           </Button>
         </div>
         <p className="mt-4 text-center text-xs opacity-80">
-          Bila darurat medis, hubungi 119 / layanan darurat setempat. Rehat
-          tidak menilai kondisi pasien.
+          Kalau darurat medis, telepon 119. Rehat nggak menilai kondisi pasien.
         </p>
       </motion.div>
     </motion.div>

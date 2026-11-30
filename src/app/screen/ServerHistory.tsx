@@ -39,7 +39,7 @@ type FetchImpl = Parameters<typeof fetchSessions>[1];
 
 const STATUS_LABEL: Record<ServerSession["status"], string> = {
   COMPLETED: "Dikerjakan",
-  CANNOT_DO: "Tidak bisa dikerjakan",
+  CANNOT_DO: "Nggak bisa dikerjakan",
   POSTPONED: "Ditunda",
 };
 const REPORTER_LABEL: Record<ServerSession["reportedBy"], string> = {
@@ -112,7 +112,7 @@ function LoginForm({
         />
       </label>
       <label className="block text-base">
-        Kata sandi
+        Password
         <input
           type="password"
           required
@@ -141,9 +141,7 @@ function BreachList({ state }: { state: BreachState | undefined }) {
     return <p className="text-sm text-danger">Kejadian gagal dimuat.</p>;
   if (state.items.length === 0)
     return (
-      <p className="text-sm text-muted">
-        Tidak ada kejadian melewati batas terapis.
-      </p>
+      <p className="text-sm text-muted">Nggak ada yang lewat batas terapis.</p>
     );
   return (
     <ul className="space-y-1">
@@ -198,8 +196,8 @@ export function ServerHistoryView({
       {state.kind === "login" && (
         <div className="space-y-3">
           <Alert tone="info" title="Mode lokal: belum masuk">
-            Layar ini hanya menampilkan data langsung dari HP dan riwayat di
-            laptop ini. Masuk sebagai terapis untuk melihat riwayat dari server.
+            Layar ini cuma nampilin data live dari HP dan riwayat di laptop ini.
+            Masuk sebagai terapis buat lihat riwayat dari server.
           </Alert>
           <LoginForm onSubmit={onLogin} />
         </div>
@@ -207,7 +205,7 @@ export function ServerHistoryView({
 
       {state.kind === "forbidden" && (
         <Alert tone="warning" title="Akun ini bukan terapis">
-          Riwayat server hanya untuk akun terapis.{" "}
+          Riwayat server cuma buat akun terapis.{" "}
           <button type="button" className="underline" onClick={onSignOut}>
             Keluar
           </button>
@@ -217,7 +215,7 @@ export function ServerHistoryView({
       {state.kind === "error" && (
         <div className="space-y-2">
           <Alert tone="danger" title="Riwayat server gagal dimuat">
-            Coba lagi sebentar lagi.
+            Coba lagi sebentar ya.
           </Alert>
           <Button
             size="sm"
@@ -232,9 +230,7 @@ export function ServerHistoryView({
 
       {state.kind === "ready" &&
         (state.sessions.length === 0 ? (
-          <p className="text-base text-muted">
-            Belum ada sesi dari pasien Anda.
-          </p>
+          <p className="text-base text-muted">Belum ada sesi dari pasienmu.</p>
         ) : (
           <div className="space-y-2">
             <ul className="divide-y divide-border">

@@ -31,7 +31,7 @@ export function SubtitleBar({
           </motion.span>
         ))}
       </AnimatePresence>
-      {pending && <span className="animate-pulse text-muted">...</span>}
+      {pending && <span className="animate-pulse text-muted">…</span>}
       {!words.length && !pending && (
         <span className="text-base font-normal text-muted">
           Teks muncul di sini
