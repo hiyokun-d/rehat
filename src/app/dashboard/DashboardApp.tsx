@@ -26,7 +26,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signInTherapist, signOutTherapist } from "@/app/screen/_lib/auth";
 import { EmergencyCall } from "@/components/care/EmergencyCall";
 import { HowItWorks } from "@/components/care/HowItWorks";
-import { StrokeWarning } from "@/components/care/StrokeWarning";
 import { Loader } from "@/components/fx/Loader";
 import { Sk } from "@/components/fx/Morph";
 import { SwitchView } from "@/components/fx/SwitchView";
@@ -444,7 +443,6 @@ function DashboardInner() {
               langsung di HP. Perawat melihat siapa yang perlu dibantu dulu.
             </p>
             <HowItWorks />
-            <StrokeWarning compact />
           </div>
           <div className="order-1 space-y-4 lg:order-2">
             <LoginCard onDone={checkAuth} />

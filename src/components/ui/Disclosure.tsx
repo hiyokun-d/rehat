@@ -24,7 +24,7 @@ export function Disclosure({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className="flex min-h-14 w-full items-center gap-2 px-4 text-left font-medium"
+        className="flex min-h-14 w-full items-center gap-2 px-5 text-left font-medium"
       >
         {Icon && <Icon size={20} className="text-muted" aria-hidden />}
         <span className="flex-1">{title}</span>
@@ -41,7 +41,7 @@ export function Disclosure({
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            <div className="space-y-4 px-4 pb-4">{children}</div>
+            <div className="space-y-5 px-5 pb-5">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -25,7 +25,7 @@ const SHADE = [
 
 /**
  * Seven equal squares, today on the right: a small GitHub-style activity heatmap.
- * Counts sessions (adherence), never recovery. Hover shows the calendar date dd/mm/yyyy.
+ * Counts sessions (adherence), never recovery. Hover shows date and session count.
  */
 export function Days7({
   days,
@@ -55,26 +55,43 @@ export function Days7({
     n === 0 ? 0 : Math.min(4, Math.ceil((n / max) * 4));
   const label = (n: number, i: number) => `${dates?.[i] ?? DAY[i]} · ${n} sesi`;
   return (
-    <div
-      className="flex items-center gap-1"
-      role="img"
-      aria-label={`Sesi 7 hari terakhir, dari 6 hari lalu sampai hari ini: ${days.join(", ")}`}
-    >
-      {days.map((n, i) => (
-        <motion.div
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed 7 slots
-          key={i}
-          title={label(n, i)}
-          className={cn(
-            "rounded-[3px] ring-1 ring-inset ring-black/5",
-            big ? "size-4" : "size-3",
-            SHADE[level(n)],
-          )}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3, delay: i * 0.03 }}
-        />
-      ))}
+    <div className="space-y-1.5">
+      <div
+        className="flex items-center gap-1.5"
+        role="img"
+        aria-label={`Sesi 7 hari terakhir, dari 6 hari lalu sampai hari ini: ${days.join(", ")}`}
+      >
+        {days.map((n, i) => (
+          <motion.div
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed 7 slots
+            key={i}
+            title={label(n, i)}
+            className={cn(
+              "rounded-[3px] ring-1 ring-inset ring-black/5",
+              big ? "size-5" : "size-4",
+              SHADE[level(n)],
+            )}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3, delay: i * 0.03 }}
+          />
+        ))}
+      </div>
+      <div className="flex items-center gap-2 font-mono text-[10px] text-muted">
+        <span>0 sesi</span>
+        <span aria-hidden className="flex gap-0.5">
+          {SHADE.map((shade) => (
+            <span
+              key={shade}
+              className={cn(
+                "size-2 rounded-[2px] ring-1 ring-inset ring-black/5",
+                shade,
+              )}
+            />
+          ))}
+        </span>
+        <span>{Math.max(0, ...days)} sesi</span>
+      </div>
     </div>
   );
 }

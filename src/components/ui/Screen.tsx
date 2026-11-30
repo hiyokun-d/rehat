@@ -869,7 +869,8 @@ export function Screen({
           <PlaceCtx.Provider value={setPlace}>
             <div
               className={cn(
-                "relative mx-auto w-full flex-1 px-4 py-5 sm:px-6",
+                "relative mx-auto w-full flex-1 px-4 pt-5 sm:px-6",
+                narrow ? "pb-24" : "pb-5",
                 narrow
                   ? "max-w-md text-lg"
                   : wide
@@ -878,7 +879,7 @@ export function Screen({
               )}
             >
               <Backdrop />
-              <div className="mb-6 h-[68px]" aria-hidden />
+              <div className="mb-8 h-[68px]" aria-hidden />
               <div
                 className={cn(
                   // Always on top (above dialogs, overlays and toasts): every state passes through here.
@@ -1083,7 +1084,7 @@ export function Screen({
                 </div>
               </div>
               <motion.div
-                className="space-y-5"
+                className="space-y-6"
                 initial={false}
                 animate={{
                   ...RESIZE_LOOK[resize],
@@ -1142,33 +1143,24 @@ function StatusChip({
         type="button"
         onClick={() => setOpen((v) => !v)}
         onBlur={() => setOpen(false)}
-        className={cn(
-          "inline-flex max-w-48 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
-          dock
-            ? cn(
-                "bg-[#0b1412]/95 ring-1",
-                worst.level === "ok"
-                  ? "text-success ring-success/40"
-                  : worst.level === "warn"
-                    ? "text-warning ring-warning/50"
-                    : "text-danger ring-danger/50",
-              )
-            : worst.level === "ok"
-              ? "bg-success-soft text-success"
-              : worst.level === "warn"
-                ? "bg-warning-soft text-warning"
-                : "bg-danger-soft text-danger",
-        )}
+        aria-label={`${worst.label}. Klik untuk rincian status`}
+        title={worst.label}
         aria-expanded={open}
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-full ring-2",
+          dock ? "bg-[#0b1412]/95" : "bg-surface/80",
+          worst.level === "ok"
+            ? "ring-success"
+            : worst.level === "warn"
+              ? "ring-warning"
+              : "ring-danger",
+        )}
       >
         <span
-          className="size-2.5 rounded-full"
+          className="size-3 rounded-full"
           style={{ background: STATUS_RING[worst.level] }}
           aria-hidden
         />
-        <span className={cn("truncate", !dock && "hidden lg:inline")}>
-          {worst.label.split(" · ")[0]}
-        </span>
       </button>
       <AnimatePresence>
         {open && (
