@@ -56,7 +56,7 @@ async function main() {
     create: {
       id: THERAPIST_ID,
       role: "THERAPIST",
-      displayName: "Terapis Demo",
+      displayName: "Ners Rina",
     },
   });
   await prisma.profile.upsert({
@@ -65,7 +65,7 @@ async function main() {
     create: {
       id: PATIENT_ID,
       role: "PATIENT",
-      displayName: "Pasien Demo",
+      displayName: "Pak Hadi",
       therapistId: THERAPIST_ID,
     },
   });
@@ -74,7 +74,7 @@ async function main() {
     update: {},
     create: {
       id: PROGRAM_ID,
-      title: "Program demo",
+      title: "Program lengan",
       active: true,
       patientId: PATIENT_ID,
       therapistId: THERAPIST_ID,
