@@ -69,7 +69,7 @@
 }
 
 /* Dark palette. Chosen by the inline script in app/layout.tsx from localStorage, falling back to
-   the OS preference. ThemeToggle writes the same data-theme attribute. Only tokens change:
+   light (the default, regardless of the OS preference). ThemeToggle writes the same data-theme attribute. Only tokens change:
    - neutrals flip (bg darkest, surface and ink panels one step lighter, paper warm near-black);
    - accents get lighter and their -fg partner gets darker, so `bg-primary text-primary-fg` and
      `bg-danger-soft text-danger` both keep their contrast without touching a component;
