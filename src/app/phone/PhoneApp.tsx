@@ -39,6 +39,7 @@ import { AngleGauge } from "@/components/rehab/AngleGauge";
 import { CapabilityList } from "@/components/rehab/CapabilityList";
 import { EnvelopeCard } from "@/components/rehab/EnvelopeCard";
 import { extrasRows } from "@/components/rehab/extrasRows";
+import { IoTPage } from "@/components/rehab/IoTPage";
 import { RawSampleCard } from "@/components/rehab/RawSampleCard";
 import { RecordingsCard } from "@/components/rehab/RecordingsCard";
 import { SessionHistory } from "@/components/rehab/SessionHistory";
@@ -122,6 +123,7 @@ export function PhoneApp() {
   const [caps, setCaps] = useState<Capability[]>([]);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
+  const [sensorMode, setSensorMode] = useState<"phone" | "iot">("phone");
   const allSessions = useSessions();
   const backend = useBackend();
   const signedIn = backend.auth.status === "in";
@@ -485,8 +487,12 @@ export function PhoneApp() {
   if (!started) {
     return (
       <Screen
-        title="Rehat"
-        subtitle="Latihan dengan HP sebagai sensor"
+        title={sensorMode === "iot" ? "Sensor IoT" : "Rehat"}
+        subtitle={
+          sensorMode === "iot"
+            ? "Tier 1, pemasangan dan status perangkat"
+            : "Latihan dengan HP sebagai sensor"
+        }
         narrow
         standalone
         right={undefined}
@@ -506,7 +512,19 @@ export function PhoneApp() {
 
         <SwitchView value={tab} order={PHONE_TABS}>
           {tab === "train" && (
-            <div className="space-y-4">
+            <div className="space-y-5">
+              <div>
+                <div className="mb-2 text-base font-medium">Sumber gerak</div>
+                <Tabs<"phone" | "iot">
+                  fill
+                  items={[
+                    { id: "phone", label: "HP" },
+                    { id: "iot", label: "IoT" },
+                  ]}
+                  value={sensorMode}
+                  onChange={setSensorMode}
+                />
+              </div>
               {patientLive.isPatient && (
                 <Card title="Tersambung ke perawat" icon={MonitorSmartphone}>
                   <p className="text-base">
@@ -549,53 +567,66 @@ export function PhoneApp() {
                   Perangkat tidak dipilih atau bukan sensor Rehat.
                 </Alert>
               )}
-              {(backend.auth.status === "out" ||
-                (signedIn && patientLive.isPatient === false)) && (
-                <Disclosure
-                  title="Belum masuk"
-                  icon={LogIn}
-                  defaultOpen={
-                    backend.auth.status === "out" ||
-                    (signedIn && patientLive.isPatient === false)
-                  }
-                >
-                  <p className="text-sm text-muted">
-                    Pindai QR dari perawat atau ketik kodenya agar latihan
-                    terkirim.
-                  </p>
-                  <CodeSignIn signedIn={signedIn} />
-                  <button
-                    type="button"
-                    onClick={() => setTab("account")}
-                    className="inline-flex min-h-11 w-full items-center justify-center rounded-(--radius-control) bg-surface-2 px-4 font-medium text-text transition-colors hover:bg-border/60"
+              {sensorMode === "phone" &&
+                (backend.auth.status === "out" ||
+                  (signedIn && patientLive.isPatient === false)) && (
+                  <Disclosure
+                    title="Belum masuk"
+                    icon={LogIn}
+                    defaultOpen={
+                      backend.auth.status === "out" ||
+                      (signedIn && patientLive.isPatient === false)
+                    }
                   >
-                    Buka halaman akun
-                  </button>
-                </Disclosure>
+                    <p className="text-sm text-muted">
+                      Pindai QR dari perawat atau ketik kodenya agar latihan
+                      terkirim.
+                    </p>
+                    <CodeSignIn signedIn={signedIn} />
+                    <button
+                      type="button"
+                      onClick={() => setTab("account")}
+                      className="inline-flex min-h-11 w-full items-center justify-center rounded-(--radius-control) bg-surface-2 px-4 font-medium text-text transition-colors hover:bg-border/60"
+                    >
+                      Buka halaman akun
+                    </button>
+                  </Disclosure>
+                )}
+              {sensorMode === "phone" ? (
+                <>
+                  <PlacementPicker
+                    value={placement}
+                    onChange={changePlacement}
+                  />
+                  <div>
+                    <div className="mb-2 text-base font-medium">
+                      Siapa yang memegang HP?
+                    </div>
+                    <Tabs<Reporter>
+                      items={[
+                        { id: "patient", label: "Pasien" },
+                        { id: "caregiver", label: "Pendamping" },
+                      ]}
+                      value={reporter}
+                      onChange={changeReporter}
+                    />
+                  </div>
+                </>
+              ) : (
+                <IoTPage onBack={() => setSensorMode("phone")} />
               )}
-              <PlacementPicker value={placement} onChange={changePlacement} />
 
-              <div>
-                <div className="mb-2 text-base font-medium">
-                  Siapa yang memegang HP?
-                </div>
-                <Tabs<Reporter>
-                  items={[
-                    { id: "patient", label: "Pasien" },
-                    { id: "caregiver", label: "Pendamping" },
-                  ]}
-                  value={reporter}
-                  onChange={changeReporter}
-                />
-              </div>
-
-              <Button size="xl" icon={Play} onClick={begin}>
-                Mulai latihan
-              </Button>
-              <p className="text-base text-muted">
-                Meminta izin sensor gerak dan menyalakan suara. Layar tetap
-                menyala selama latihan.
-              </p>
+              {sensorMode === "phone" && (
+                <>
+                  <Button size="xl" icon={Play} onClick={begin}>
+                    Mulai latihan
+                  </Button>
+                  <p className="text-base text-muted">
+                    Meminta izin sensor gerak dan menyalakan suara. Layar tetap
+                    menyala selama latihan.
+                  </p>
+                </>
+              )}
               {paired && relay.state === "open" && (
                 <p className="text-base font-medium">
                   Terhubung ke layar lokal.
@@ -604,7 +635,7 @@ export function PhoneApp() {
             </div>
           )}
           {tab === "history" && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {paired && (
                 <p className="flex items-center gap-2 text-sm text-muted">
                   <CloudCheck size={16} aria-hidden />
@@ -630,7 +661,7 @@ export function PhoneApp() {
             </div>
           )}
           {tab === "account" && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {(backend.auth.status === "out" ||
                 (signedIn && patientLive.isPatient === false)) && (
                 <Card title="Masuk sebagai pasien" icon={LogIn}>

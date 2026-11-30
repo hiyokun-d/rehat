@@ -29,7 +29,7 @@ export function EmergencyCall({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="SOS darurat: telepon 119 atau 112"
-        title="Darurat"
+        title="SOS"
         className={cn(
           "inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-danger font-semibold text-danger-fg transition-[background-color,transform] hover:bg-danger-hover active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger",
           variant === "pill" && "h-10 px-4 text-sm",
@@ -40,7 +40,7 @@ export function EmergencyCall({
         )}
       >
         <Siren size={variant === "fab" ? 24 : 18} aria-hidden />
-        {variant === "pill" && <span>Darurat</span>}
+        {variant === "pill" && <span>SOS</span>}
         {variant === "fab" && <span className="leading-tight">SOS</span>}
       </button>
       <Sheet
