@@ -28,7 +28,6 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
   });
   // Published reference angles (src/lib/rehab/presets.ts). Fill the slider only, never save.
   const presets = presetsFor(pe.exercise.slug);
-  const picked = presets.find((p) => p.maxAngleDeg === v.maxAngleDeg);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const dirty =
@@ -78,6 +77,7 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
                     type="button"
                     onClick={() => setV({ ...v, maxAngleDeg: p.maxAngleDeg })}
                     aria-pressed={v.maxAngleDeg === p.maxAngleDeg}
+                    title={`Sumber: ${p.source.name}`}
                     className={cn(
                       "min-h-11 rounded-full border px-3 text-sm font-semibold transition-colors",
                       v.maxAngleDeg === p.maxAngleDeg
@@ -89,21 +89,6 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
                   </button>
                 ))}
               </div>
-              {picked && (
-                <p className="mt-2 text-sm text-muted">
-                  {picked.note} Sumber:{" "}
-                  <a
-                    href={picked.source.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-semibold text-primary underline"
-                  >
-                    {picked.source.name}
-                  </a>
-                  . Kecepatan & durasi nggak ikut diubah, nggak ada angka
-                  resminya.
-                </p>
-              )}
             </div>
           )}
           <Slider

@@ -37,6 +37,7 @@ import { Card } from "@/components/ui/Card";
 import { DemoLogin } from "@/components/ui/DemoLogin";
 import { Screen } from "@/components/ui/Screen";
 import { Tabs } from "@/components/ui/Tabs";
+import { holdRoom } from "@/hooks/usePatientRoom";
 import { useUrlTab } from "@/hooks/useUrlTab";
 import { deviceLabel, newId } from "@/lib/deviceLabel";
 import type { LivePeer } from "@/lib/live/protocol";
@@ -366,6 +367,21 @@ function DashboardInner() {
   );
 
   const ov = useOverview(auth.kind === "in" ? auth.id : null, me);
+  // Online for caregivers: while this dashboard is open, it sits (presence only) in the live
+  // room of every patient who has a caregiver, so /care can show "Perawat online". Only those
+  // patients, to keep the number of realtime channels small. Keyed by ids so the 30 s overview
+  // refresh does not rejoin anything.
+  const presenceIds = (ov.rows ?? [])
+    .filter((r) => (r.caregivers?.length ?? 0) > 0)
+    .map((r) => r.id)
+    .join(",");
+  useEffect(() => {
+    if (!me || !presenceIds) return;
+    const releases = presenceIds.split(",").map((id) => holdRoom(id, me));
+    return () => {
+      for (const r of releases) r();
+    };
+  }, [me, presenceIds]);
   const rows = ov.rows ?? [];
   const shown = rows.filter((p) =>
     p.displayName.toLowerCase().includes(q.trim().toLowerCase()),

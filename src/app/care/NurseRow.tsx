@@ -1,8 +1,8 @@
 "use client";
 // The nurse / therapist following this patient, on the caregiver's side, with a live dot.
-// "Lagi mantau" = a therapist's dashboard is in this patient's live room right now (presence,
-// account THERAPIST): they have this patient open or on their watch wall. We cannot see if the
-// nurse is "online" anywhere else, so we never claim more than that.
+// "Online" = a therapist dashboard is present in this patient's live room right now. The
+// dashboard joins (presence only) the room of every patient that has a caregiver while it is
+// open, so this means "the nurse's dashboard is open", not "the nurse is reading this patient".
 // Several nurses are supported in the UI; today the data model has one therapist per patient,
 // so presence is matched per room, not per nurse (with one nurse that is the same thing).
 import { Stethoscope } from "lucide-react";
@@ -13,7 +13,7 @@ export function NurseRow({
   watching,
 }: {
   nurses: { id: string; displayName: string }[];
-  /** A therapist screen is in the room now (null = room not connected, unknown). */
+  /** A therapist dashboard is in the room now (null = room not connected, unknown). */
   watching: boolean | null;
 }) {
   if (!nurses.length)
@@ -50,11 +50,7 @@ export function NurseRow({
                 : "bg-surface-2 text-muted",
             )}
           >
-            {watching === null
-              ? "…"
-              : watching
-                ? "Lagi mantau"
-                : "Lagi nggak buka"}
+            {watching === null ? "…" : watching ? "Online" : "Offline"}
           </span>
         </li>
       ))}

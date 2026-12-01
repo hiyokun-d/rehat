@@ -618,7 +618,7 @@ function Dashboard({
   const running = Object.values(room.phones).some(
     (p) => p.state?.phase === "running" && Date.now() - p.receivedAt < 4000,
   );
-  // Nurse "lagi mantau": a therapist dashboard is present in this patient's room right now.
+  // Nurse online: a therapist dashboard is present in this patient's room right now.
   const nurseWatching =
     room.state === "open"
       ? room.peers.some((p) => p.account === "THERAPIST")

@@ -191,6 +191,20 @@ function release(room: Room) {
   }, LINGER_MS);
 }
 
+/**
+ * Join a patient's room without reading it (presence only), e.g. the nurse dashboard being
+ * "online" for caregivers. Shares the same refcounted room as usePatientRoom. Returns release.
+ */
+export function holdRoom(patientId: string, me: LivePeer): () => void {
+  const room = acquire(patientId, me);
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    release(room);
+  };
+}
+
 /** Live data of one patient's room, shared by every component that asks for it. */
 export function usePatientRoom(patientId: string | null, me: LivePeer | null) {
   const topic = patientId ? patientTopic(patientId) : null;
