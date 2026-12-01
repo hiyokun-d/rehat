@@ -17,6 +17,18 @@ export interface BuddySegment {
   tone: CondTone;
 }
 
+/**
+ * A limit drawn on the figure: the therapist's max angle for one arm segment, as a dashed
+ * "ghost" limb plus a soft wedge from rest (0°) to the limit. Used by the caregiver view so
+ * "batas 90°" is something you SEE, not a number you have to understand. Drawing only; the
+ * phone does the real check against the therapist's envelope.
+ */
+export interface BuddyGhost {
+  segment: "upper-arm" | "forearm";
+  side: Side;
+  limitDeg: number;
+}
+
 const TONE: Record<CondTone, string> = {
   danger: "var(--color-danger)",
   warning: "var(--color-warning)",
@@ -117,10 +129,18 @@ export function BodyBuddy({
   segments,
   worst,
   size = 220,
+  ghosts = [],
+  bubble,
+  caption,
 }: {
   segments: BuddySegment[];
   worst: Cond | null;
   size?: number;
+  ghosts?: BuddyGhost[];
+  /** Override the speech bubble text; null hides it. */
+  bubble?: string | null;
+  /** Override the caption under the figure; null hides it. */
+  caption?: string | null;
 }) {
   const reduce = useReducedMotion();
   const mood = moodOf(worst);
@@ -167,8 +187,48 @@ export function BodyBuddy({
       x: an.x + 16 * Math.cos(rad(ft)),
       y: an.y - 16 * Math.sin(rad(ft)),
     };
+    const ghostOf = (seg: BuddyGhost["segment"]) =>
+      ghosts.find((g) => g.segment === seg && g.side === s);
+    const gUa = ghostOf("upper-arm");
+    const gFa = ghostOf("forearm");
+    // Wedge from hanging straight down (0°) to the limit, around the joint the segment turns on.
+    const wedge = (c: { x: number; y: number }, r: number, deg: number) => {
+      const d = Math.max(0, Math.min(179, deg));
+      const p = end(c.x, c.y, r, d, 1);
+      return `M${c.x},${c.y} L${c.x},${c.y + r} A${r},${r} 0 ${d > 180 ? 1 : 0},0 ${p.x.toFixed(1)},${p.y.toFixed(1)} Z`;
+    };
+    const ghost = (
+      c: { x: number; y: number },
+      len: number,
+      g: BuddyGhost | undefined,
+    ) => {
+      if (!g) return null;
+      const tip = end(c.x, c.y, len + 8, g.limitDeg, 1);
+      return (
+        <g aria-hidden>
+          <path
+            d={wedge(c, len + 8, g.limitDeg)}
+            fill="var(--color-success)"
+            opacity={0.12}
+          />
+          <line
+            x1={c.x}
+            y1={c.y}
+            x2={tip.x}
+            y2={tip.y}
+            stroke="var(--color-danger)"
+            strokeWidth={2}
+            strokeDasharray="4 4"
+            strokeLinecap="round"
+          />
+          <circle cx={tip.x} cy={tip.y} r={3} fill="var(--color-danger)" />
+        </g>
+      );
+    };
     return (
       <g opacity={s === "L" ? 0.45 : 1}>
+        {ghost(sh, 40, gUa)}
+        {ghost(el, 36, gFa)}
         <Limb
           a={hp}
           b={kn}
@@ -258,6 +318,7 @@ export function BodyBuddy({
 
   return (
     <figure className="flex flex-col items-center">
+      {bubble !== null && (
       <motion.div
         key={mood}
         initial={{ opacity: 0, y: 4 }}
@@ -272,14 +333,15 @@ export function BodyBuddy({
                 : "bg-surface-2 text-muted"
         }`}
       >
-        {BUBBLE[mood]}
+        {bubble ?? BUBBLE[mood]}
       </motion.div>
+      )}
       <motion.svg
         viewBox="0 0 200 260"
         width={size}
         height={(size * 260) / 200}
         role="img"
-        aria-label={`Ilustrasi pasien: ${BUBBLE[mood]}`}
+        aria-label={`Ilustrasi pasien: ${bubble ?? BUBBLE[mood]}`}
         animate={
           reduce || mood !== "alarmed" ? { x: 0 } : { x: [0, -3, 3, -2, 0] }
         }
@@ -361,10 +423,12 @@ export function BodyBuddy({
         </motion.g>
         {side("R", 6)}
       </motion.svg>
-      <figcaption className="mt-1 max-w-[16rem] text-center text-xs text-muted">
-        Gambar dari kemiringan tiap HP, satu bidang aja. Bukan posisi 3D asli.
-        Sisi kiri digambar samar di belakang.
-      </figcaption>
+      {caption !== null && (
+        <figcaption className="mt-1 max-w-[16rem] text-center text-xs text-muted">
+          {caption ??
+            "Gambar dari kemiringan tiap HP, satu bidang aja. Bukan posisi 3D asli. Sisi kiri digambar samar di belakang."}
+        </figcaption>
+      )}
     </figure>
   );
 }
