@@ -5,6 +5,7 @@ import {
   caregiverReport,
   myLinks,
   myPatients,
+  requestLimitCheck,
   requireLinked,
 } from "../src/app/api/_domain/caregiver";
 import type { Profile } from "../src/generated/prisma/client";
@@ -85,6 +86,18 @@ function fakeDb() {
         return [];
       },
     },
+    profile: {
+      findUnique: async () => {
+        reads.push("profile");
+        return { therapistId: "t1" };
+      },
+    },
+    auditLog: {
+      create: async () => {
+        reads.push("audit");
+        return { id: "a1", createdAt: new Date(0) };
+      },
+    },
     alert: {
       findMany: async () => {
         reads.push("alerts");
@@ -157,5 +170,38 @@ describe("caregiver relationship check", () => {
 
     const self = await myPatients(fakeDb(), patientA);
     expect(self.map((l) => l.patient?.id)).toEqual(["pA"]);
+  });
+});
+
+describe("limit-check request (caregiver asks the therapist, app never sets a number)", () => {
+  test("caregiver A asking about patient B -> 403, nothing audited or pushed", async () => {
+    const db = fakeDb();
+    const pushed: string[] = [];
+    const run = requestLimitCheck(db, cgA, "pB", async (to) => pushed.push(to));
+    expect(await status(run)).toBe(403);
+    expect(db.reads).toEqual([]);
+    expect(pushed).toEqual([]);
+  });
+
+  test("a linked caregiver's request is audited and sent to the patient's therapist", async () => {
+    const db = fakeDb();
+    const pushed: { to: string; p: Record<string, unknown> }[] = [];
+    const r = await requestLimitCheck(db, cgA, "pA", async (to, p) =>
+      pushed.push({ to, p }),
+    );
+    expect(r.requestId).toBe("a1");
+    expect(db.reads).toEqual(["profile", "audit"]);
+    expect(pushed[0]?.to).toBe("t1");
+    expect(pushed[0]?.p.by).toBe("CAREGIVER");
+    // Facts only: no suggested angle / speed in what the therapist receives.
+    expect(Object.keys(pushed[0]?.p ?? {}).sort()).toEqual(
+      ["at", "by", "displayName", "patientId", "requestId"].sort(),
+    );
+  });
+
+  test("a nurse cannot use it", async () => {
+    expect(
+      await status(requestLimitCheck(fakeDb(), nurse, "pA", async () => 0)),
+    ).toBe(403);
   });
 });

@@ -200,7 +200,15 @@ export async function myLinks(db: Db, caregiver: Profile) {
       status: true,
       consentAt: true,
       acceptedAt: true,
-      patient: { select: { id: true, displayName: true } },
+      patient: {
+        select: {
+          id: true,
+          displayName: true,
+          // The nurse/therapist who follows this patient. Today one per patient (Profile has a
+          // single therapistId); sent as a list so the UI already handles several.
+          therapist: { select: { id: true, displayName: true } },
+        },
+      },
     },
   });
   return rows.map((r) => ({
@@ -211,7 +219,11 @@ export async function myLinks(db: Db, caregiver: Profile) {
     // A pending link shows no patient data, not even the name, until consent.
     patient:
       r.status === CareLinkStatus.ACTIVE && r.consentAt !== null
-        ? r.patient
+        ? {
+            id: r.patient.id,
+            displayName: r.patient.displayName,
+            nurses: r.patient.therapist ? [r.patient.therapist] : [],
+          }
         : null,
   }));
 }
@@ -337,3 +349,42 @@ export async function caregiverReport(
 
 export type CaregiverReport = Awaited<ReturnType<typeof caregiverReport>>;
 export type CaregiverLinks = Awaited<ReturnType<typeof myPatients>>;
+
+/**
+ * Caregiver (or the patient) asks the therapist to check / set the exercise limits. Rehat never
+ * suggests a number itself (AGENTS.md: limits come from the therapist); this only tells the
+ * therapist that someone at home is waiting, plus the plain facts from the report so they can
+ * decide. Audited; pushed to the therapist's staff topic. Linked callers only (A -> B = 403).
+ */
+export async function requestLimitCheck(
+  db: Db,
+  actor: Profile,
+  patientId: string,
+  push: (staffId: string, payload: Record<string, unknown>) => Promise<unknown>,
+) {
+  const patient = await requireLinked(db, actor, patientId);
+  const p = await db.profile.findUnique({
+    where: { id: patient.id },
+    select: { therapistId: true },
+  });
+  if (!p?.therapistId)
+    throw new HttpError(409, "Pasien ini belum punya terapis di Rehat.");
+  const row = await db.auditLog.create({
+    data: {
+      actorId: actor.id,
+      patientId: patient.id,
+      action: "limits.check_request",
+      entityType: "Profile",
+      entityId: patient.id,
+    },
+    select: { id: true, createdAt: true },
+  });
+  await push(p.therapistId, {
+    requestId: row.id,
+    patientId: patient.id,
+    displayName: patient.displayName,
+    by: actor.role === Role.PATIENT ? "PATIENT" : "CAREGIVER",
+    at: row.createdAt.toISOString(),
+  });
+  return { requestId: row.id };
+}

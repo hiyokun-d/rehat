@@ -14,9 +14,11 @@
 //
 // Personality (team, 1 Dec 2026: "more variations, playful"): while calm or live, every 5-11 s
 // the face does ONE random short quirk (look around, double blink, hop, leg wiggle, squint,
-// happy bounce, or a brief colour change), and a tap picks a random reaction (wink, surprised,
-// dizzy spin, big kick). Each quirk is a ~1 s CSS animation on the tiny eyes/leg; the R never
-// moves, so the header does not jitter. None of it runs in lite / reduced motion.
+// happy bounce, colour change, head tilt, squash bounce, flip, jelly wobble, shiver, nod, eye
+// roll, sleepy eyes), and a tap picks a random reaction (wink, surprised, dizzy spin, big kick,
+// nod, eye roll). Each is a one-shot ~1 s CSS animation (globals.css .rm-q-*). Taps only move
+// the eyes/leg so tapping never jitters the header; a few idle quirks move the whole mark
+// within its own box (no layout shift). None of it runs in lite / reduced motion.
 import { useReducedMotionConfig } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -69,7 +71,22 @@ const CSS_STATE: Record<LiveMarkState, string> = {
   weak: "fast",
 };
 
-type Quirk = "look" | "double" | "hop" | "wiggle" | "squint" | "happy" | "tint";
+type Quirk =
+  | "look"
+  | "double"
+  | "hop"
+  | "wiggle"
+  | "squint"
+  | "happy"
+  | "tint"
+  | "tilt"
+  | "bounce"
+  | "flip"
+  | "jelly"
+  | "shiver"
+  | "nod"
+  | "roll"
+  | "sleepy";
 const QUIRKS: Quirk[] = [
   "look",
   "double",
@@ -78,10 +95,25 @@ const QUIRKS: Quirk[] = [
   "squint",
   "happy",
   "tint",
+  "tilt",
+  "bounce",
+  "flip",
+  "jelly",
+  "shiver",
+  "nod",
+  "roll",
+  "sleepy",
 ];
 const QUIRK_MS = 1100;
 /** Tap reactions (CSS classes in globals.css). rm-wink is the original. */
-const TAPS = ["rm-wink", "rm-surprise", "rm-dizzy", "rm-bigkick"];
+const TAPS = [
+  "rm-wink",
+  "rm-surprise",
+  "rm-dizzy",
+  "rm-bigkick",
+  "rm-nod",
+  "rm-roll",
+];
 /** Colours for the "tint" quirk: brand series colours, never red (red means alert). */
 const TINTS = [
   "var(--color-series-1)",

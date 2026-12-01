@@ -534,7 +534,7 @@ export async function patientsOverview(
   const ids = patients.map((p) => p.id);
   if (!ids.length) return [];
   const since = new Date(now - WINDOW_DAYS * DAY_MS);
-  const [sessions, pending, plan] = await Promise.all([
+  const [sessions, pending, plan, links] = await Promise.all([
     db.rehabSession.findMany({
       where: {
         patientId: { in: ids },
@@ -576,6 +576,22 @@ export async function patientsOverview(
         exercise: { select: { name: true } },
       },
     }),
+    // Who looks after each patient at home: ACTIVE + consented links only (a pending code or a
+    // revoked link is not "responsible" for anyone). Name only, no contact details.
+    db.careLink.findMany({
+      where: {
+        patientId: { in: ids },
+        status: "ACTIVE",
+        consentAt: { not: null },
+        deletedAt: null,
+        caregiver: { deletedAt: null },
+      },
+      orderBy: { consentAt: "asc" },
+      select: {
+        patientId: true,
+        caregiver: { select: { id: true, displayName: true } },
+      },
+    }),
   ]);
   const pendBy = new Map(pending.map((r) => [r.patientId, r._count._all]));
   const help = await openHelp(db, ids, now);
@@ -607,6 +623,9 @@ export async function patientsOverview(
       now,
     ),
     openHelp: help.get(p.id) ?? [],
+    caregivers: links.flatMap((l) =>
+      l.patientId === p.id && l.caregiver ? [l.caregiver] : [],
+    ),
   }));
   // An open help request goes above everything else.
   for (const o of list)

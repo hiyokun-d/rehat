@@ -368,6 +368,118 @@ body {
     transform: translateY(0) scaleY(1.1);
   }
 }
+/* More idle quirks (team, 1 Dec 2026: "more variation"). Whole-mark ones move .rm-all
+   (transform-origin = the mark's centre); eye ones move .rm-eye only. All one-shot, ~1 s. */
+.rehat-mark.rm-q-tilt .rm-all {
+  animation: rm-q-tilt 1.1s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rehat-mark.rm-q-bounce .rm-all {
+  animation: rm-q-bounce 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rehat-mark.rm-q-flip .rm-all {
+  animation: rm-q-flip 1s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.rehat-mark.rm-q-jelly .rm-all {
+  animation: rm-q-jelly 0.9s ease-in-out;
+}
+.rehat-mark.rm-q-shiver .rm-all {
+  animation: rm-q-shiver 0.6s linear;
+}
+.rehat-mark.rm-q-nod .rm-eye,
+.rehat-mark.rm-nod .rm-eye {
+  animation: rm-q-nod 0.5s ease-in-out 2;
+}
+.rehat-mark.rm-q-roll .rm-eye,
+.rehat-mark.rm-roll .rm-eye {
+  animation: rm-q-roll 0.5s linear;
+}
+.rehat-mark.rm-q-sleepy .rm-eye {
+  animation: rm-q-sleepy 1.1s ease-in-out;
+}
+@keyframes rm-q-tilt {
+  30%,
+  60% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes rm-q-bounce {
+  20% {
+    transform: translateY(0) scale(1.06, 0.9);
+  }
+  45% {
+    transform: translateY(-14px) scale(0.95, 1.06);
+  }
+  70% {
+    transform: translateY(0) scale(1.04, 0.95);
+  }
+}
+@keyframes rm-q-flip {
+  50% {
+    transform: scaleX(-1);
+  }
+}
+@keyframes rm-q-jelly {
+  20% {
+    transform: scale(1.08, 0.92);
+  }
+  40% {
+    transform: scale(0.94, 1.06);
+  }
+  60% {
+    transform: scale(1.03, 0.97);
+  }
+  80% {
+    transform: scale(0.99, 1.01);
+  }
+}
+@keyframes rm-q-shiver {
+  10%,
+  30%,
+  50%,
+  70%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  40%,
+  60%,
+  80% {
+    transform: translateX(2px);
+  }
+}
+@keyframes rm-q-nod {
+  50% {
+    transform: translateY(7px);
+  }
+}
+@keyframes rm-q-roll {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(6px, -6px);
+  }
+  50% {
+    transform: translate(0, -9px);
+  }
+  75% {
+    transform: translate(-6px, -6px);
+  }
+}
+@keyframes rm-q-sleepy {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  40%,
+  70% {
+    transform: scaleY(0.15) translateY(4px);
+  }
+  55% {
+    transform: scaleY(0.3) translateY(3px);
+  }
+}
 /* Accessories (who uses this screen) come and go (LiveMark: in -> on -> out -> off).
    Band drops onto the head and flies off upward; the heart pops up and floats away; the
    clipboard slides in from the side and slides back. While "on", quirks can play on them. */
@@ -587,6 +699,7 @@ html.ecg-scroll::-webkit-scrollbar {
 :root[data-lite] .rehat-mark.rm-wink .rm-eye,
 :root[data-lite] .rehat-mark[class*="rm-q-"] .rm-eye,
 :root[data-lite] .rehat-mark[class*="rm-q-"] .rm-leg,
+:root[data-lite] .rehat-mark[class*="rm-q-"] .rm-all,
 :root[data-lite] .rehat-mark .rm-acc,
 :root[data-lite] .rehat-mark .rm-wave {
   /* biome-ignore lint/complexity/noImportantStyles: must beat each state's own animation rule */

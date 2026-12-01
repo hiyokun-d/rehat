@@ -47,6 +47,7 @@ import { cn } from "@/lib/cn";
 import { deviceLabel, newId } from "@/lib/deviceLabel";
 import type { LivePeer } from "@/lib/live/protocol";
 import { createClient } from "@/lib/supabase/client";
+import { NurseRow } from "./NurseRow";
 import { PatientCard } from "./PatientCard";
 import { GuideView, HomeView, LiveView, ReportView } from "./views";
 
@@ -485,6 +486,9 @@ function Linked({
                       <li key={l.linkId}>
                         <PatientCard
                           name={l.patient.displayName}
+                          nurses={
+                            "nurses" in l.patient ? l.patient.nurses : undefined
+                          }
                           self={self}
                           summary={l.summary}
                           onOpen={() => l.patient && setPick(l.patient.id)}
@@ -554,7 +558,11 @@ function Dashboard({
   setTab,
   onBack,
 }: {
-  patient: { id: string; displayName: string };
+  patient: {
+    id: string;
+    displayName: string;
+    nurses?: { id: string; displayName: string }[];
+  };
   self: boolean;
   tab: Tab;
   setTab: (t: Tab) => void;
@@ -610,6 +618,11 @@ function Dashboard({
   const running = Object.values(room.phones).some(
     (p) => p.state?.phase === "running" && Date.now() - p.receivedAt < 4000,
   );
+  // Nurse "lagi mantau": a therapist dashboard is present in this patient's room right now.
+  const nurseWatching =
+    room.state === "open"
+      ? room.peers.some((p) => p.account === "THERAPIST")
+      : null;
   // Exercising on the caregiver's own phone for this patient (phone sensor or IoT) in /phone.
   const startHref = self ? "/phone" : `/phone?for=${patient.id}`;
   const newAlerts = (report?.alerts ?? []).filter(
@@ -658,6 +671,9 @@ function Dashboard({
           >
             <Radio size={14} aria-hidden /> {running ? "Live" : "Off"}
           </span>
+        </section>
+        <section className="rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
+          <NurseRow nurses={patient.nurses ?? []} watching={nurseWatching} />
         </section>
         {error && (
           <Alert tone="danger" title="Report gagal load">

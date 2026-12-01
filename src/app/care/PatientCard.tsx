@@ -2,7 +2,7 @@
 // One patient on the /care list: a report at a glance before opening the full dashboard.
 // Picture first (last measured session as the stickman vs the therapist's limit), then the week
 // as icons, then one line about alerts. A log of what happened, never a progress score.
-import { BellRing, ChevronRight, ShieldCheck } from "lucide-react";
+import { BellRing, ChevronRight, ShieldCheck, Stethoscope } from "lucide-react";
 import { motion } from "motion/react";
 import type { CaregiverLinks } from "@/app/api/_domain/caregiver";
 import { Badge } from "@/components/ui/Badge";
@@ -28,11 +28,13 @@ const time = (t: string | Date) =>
 
 export function PatientCard({
   name,
+  nurses,
   self,
   summary,
   onOpen,
 }: {
   name: string;
+  nurses?: { id: string; displayName: string }[];
   self: boolean;
   summary: Summary | null;
   onOpen: () => void;
@@ -79,6 +81,15 @@ export function PatientCard({
               ? `Terakhir latihan: ${dayWord(summary.lastSessionAt, now)} ${time(summary.lastSessionAt)}`
               : "Belum pernah latihan"}
           </div>
+          {nurses && nurses.length > 0 && (
+            <div className="mt-0.5 flex items-center gap-1.5 text-sm text-muted">
+              <Stethoscope size={14} aria-hidden className="shrink-0" />
+              <span className="truncate">
+                {nurses[0].displayName}
+                {nurses.length > 1 ? ` +${nurses.length - 1}` : ""}
+              </span>
+            </div>
+          )}
           {last && (
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
               <span className="truncate">

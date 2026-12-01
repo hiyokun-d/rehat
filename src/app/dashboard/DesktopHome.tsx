@@ -21,6 +21,7 @@ import { Fan } from "@/components/fx/Fan";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import { fmtAgo, type OverviewRow } from "./_lib/api";
+import { CaregiverLine } from "./CaregiverLine";
 import { StatTile } from "./HomeParts";
 import { Days7, FlagList, TrendArrow } from "./OverviewParts";
 import type { Tab } from "./PatientView";
@@ -178,6 +179,10 @@ export function DesktopHome({
                               ? `Latihan ${fmtAgo(r.lastSessionAt)}`
                               : "Belum pernah latihan"}
                           </div>
+                          <CaregiverLine
+                            caregivers={r.caregivers}
+                            className="mt-0.5 max-w-[14rem]"
+                          />
                         </div>
                       </div>
                     </td>

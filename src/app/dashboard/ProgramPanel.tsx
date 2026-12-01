@@ -1,7 +1,7 @@
 "use client";
 // Program + safety envelope per exercise, for one patient. Every save is a NEW envelope version
 // (server: append-only), and phones then pull it from the server (never pushed over live).
-import { Plus, Save, ShieldAlert, Trash2 } from "lucide-react";
+import { BookOpen, Plus, Save, ShieldAlert, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, ExampleBadge } from "@/components/ui/Badge";
@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Slider } from "@/components/ui/Slider";
 import { Tabs } from "@/components/ui/Tabs";
+import { cn } from "@/lib/cn";
 import { EXAMPLE_ENVELOPE } from "@/lib/rehab/defaults";
+import { presetsFor } from "@/lib/rehab/presets";
 import { api, type DashError, type PatientDetail } from "./_lib/api";
 
 type Ex = NonNullable<PatientDetail["program"]>["exercises"][number];
@@ -24,6 +26,9 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
     onBreach: e?.onBreach ?? ("CUE_AND_PAUSE" as const),
     notifyCaregiver: e?.notifyCaregiver ?? true,
   });
+  // Published reference angles (src/lib/rehab/presets.ts). Fill the slider only, never save.
+  const presets = presetsFor(pe.exercise.slug);
+  const picked = presets.find((p) => p.maxAngleDeg === v.maxAngleDeg);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const dirty =
@@ -57,6 +62,50 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
       )}
       <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-4">
+          {presets.length > 0 && (
+            <div>
+              <div className="mb-1 flex items-center gap-1.5 text-base font-medium">
+                <BookOpen size={16} aria-hidden /> Referensi sudut
+              </div>
+              <p className="mb-2 text-sm text-muted">
+                Titik awal dari literatur. Tap buat isi slider, kamu yang
+                mutusin & simpan.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {presets.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setV({ ...v, maxAngleDeg: p.maxAngleDeg })}
+                    aria-pressed={v.maxAngleDeg === p.maxAngleDeg}
+                    className={cn(
+                      "min-h-11 rounded-full border px-3 text-sm font-semibold transition-colors",
+                      v.maxAngleDeg === p.maxAngleDeg
+                        ? "border-primary bg-primary-soft text-primary"
+                        : "border-border hover:bg-surface-2",
+                    )}
+                  >
+                    {p.label} · {p.maxAngleDeg}°
+                  </button>
+                ))}
+              </div>
+              {picked && (
+                <p className="mt-2 text-sm text-muted">
+                  {picked.note} Sumber:{" "}
+                  <a
+                    href={picked.source.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-primary underline"
+                  >
+                    {picked.source.name}
+                  </a>
+                  . Kecepatan & durasi nggak ikut diubah, nggak ada angka
+                  resminya.
+                </p>
+              )}
+            </div>
+          )}
           <Slider
             label="Sudut maksimum"
             unit="°"

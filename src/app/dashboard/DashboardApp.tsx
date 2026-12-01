@@ -375,6 +375,24 @@ function DashboardInner() {
     setSelected(id);
     setTab(t);
   }, []);
+  // "Minta terapis cek batas" from a caregiver / patient: a toast that opens the program tab,
+  // where the therapist sets the limits (with the reference presets) themself.
+  const limitAsk = ov.limitAsk;
+  useEffect(() => {
+    if (!limitAsk) return;
+    toast({
+      tone: "info",
+      title: `${limitAsk.displayName}: minta batas dicek`,
+      body:
+        limitAsk.by === "PATIENT"
+          ? "Pasien nunggu batas latihan dari kamu."
+          : "Pendampingnya nunggu batas latihan dari kamu.",
+      action: {
+        label: "Buka program",
+        onClick: () => open(limitAsk.patientId, "program"),
+      },
+    });
+  }, [limitAsk, toast, open]);
   const openFromWatch = useCallback((id: string) => {
     setOriginSel(
       document.querySelector(`[data-origin="w-${id}"]`)

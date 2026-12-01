@@ -50,6 +50,10 @@ export function useOverview(owner: string | null, me: LivePeer | null) {
   const [fromCache, setFromCache] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ping, setPing] = useState<HelpPing | null>(null);
+  // Caregiver / patient asked for the limits to be checked (POST .../limit-request).
+  const [limitAsk, setLimitAsk] = useState<
+    (HelpPing & { by?: "PATIENT" | "CAREGIVER" }) | null
+  >(null);
   const busy = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -100,7 +104,12 @@ export function useOverview(owner: string | null, me: LivePeer | null) {
   // staff:<me> carries help requests for ALL of this nurse's patients (server-sent only).
   const onMessage = useCallback(
     (m: LiveMsg) => {
-      if (m.type !== "help" || m.from !== "server") return;
+      if (m.from !== "server") return;
+      if (m.type === "limits-request") {
+        setLimitAsk(m.payload as HelpPing & { by?: "PATIENT" | "CAREGIVER" });
+        return;
+      }
+      if (m.type !== "help") return;
       setPing(m.payload as HelpPing);
       navigator.vibrate?.([200, 100, 200, 100, 200]);
       refresh();
@@ -123,6 +132,7 @@ export function useOverview(owner: string | null, me: LivePeer | null) {
     refresh,
     ping,
     clearPing: useCallback(() => setPing(null), []),
+    limitAsk,
     liveState: live.state,
   };
 }

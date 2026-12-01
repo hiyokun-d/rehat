@@ -63,7 +63,11 @@ import { useRelay } from "@/hooks/useRelay";
 import { useSessions } from "@/hooks/useSessions";
 import { useUrlTab } from "@/hooks/useUrlTab";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { applyBundle, claimedVersion } from "@/lib/api/bundleCache";
+import {
+  applyBundle,
+  claimedVersion,
+  envelopeFor,
+} from "@/lib/api/bundleCache";
 import { playChime, unlockAudioOnFirstTap } from "@/lib/chime";
 import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db";
@@ -95,6 +99,7 @@ import {
 import { AccountCard } from "./AccountCard";
 import { ActingHistory } from "./ActingHistory";
 import { ActingStrip } from "./ActingStrip";
+import { LimitsMissing } from "./LimitsMissing";
 import { LiveHero } from "./LiveHero";
 import { LiveInfo } from "./LiveInfo";
 import { MyQuickReport } from "./MyQuickReport";
@@ -913,6 +918,12 @@ export function PhoneApp() {
 
   const ex = EXERCISES[s.config.exercise];
   const serverVersion = claimedVersion(s.config, cache);
+  // Signed-in patient, or a caregiver exercising for one: limits come ONLY from the therapist
+  // (server bundle) or the therapist's live screen. No local sliders, and no Start without them.
+  // The slider editor stays only for the signed-out local demo / testing mode.
+  const therapistOnly =
+    !screenOwnsConfig && (patientLive.isPatient === true || !!backend.acting);
+  const limitsMissing = therapistOnly && !envelopeFor(cache, s.config.exercise);
   const serverExercises = (Object.keys(EXERCISES) as ExerciseId[]).filter(
     (id) => cache?.exercises[id]?.envelope,
   );
@@ -1101,17 +1112,23 @@ export function PhoneApp() {
             )}
             {/* The main button sticks just above the bottom bar, so Start is always in reach
                 without scrolling (team, 1 Dec 2026). */}
+            {limitsMissing && (
+              <LimitsMissing
+                patientId={backend.acting?.id ?? null}
+                loading={cache === null}
+              />
+            )}
             <div className={ACTION_DOCK}>
               <Button
                 size="xl"
                 icon={Crosshair}
                 onClick={calibrate}
-                disabled={s.sensor !== "ok"}
+                disabled={s.sensor !== "ok" || limitsMissing}
                 className="w-full"
               >
                 Start latihan
               </Button>
-              {s.sensor !== "ok" && (
+              {s.sensor !== "ok" && !limitsMissing && (
                 <p className="mt-1 text-center text-sm text-muted">
                   Nunggu sensor nyala…
                 </p>
@@ -1264,7 +1281,7 @@ export function PhoneApp() {
         />
         {patientLive.isPatient && phase !== "calibrating" && <HelpButton />}
 
-        {screenOwnsConfig || serverVersion !== null
+        {screenOwnsConfig || serverVersion !== null || therapistOnly
           ? null
           : phase !== "calibrating" && (
               <Disclosure title="Atur latihan & batas" icon={ShieldAlert}>
