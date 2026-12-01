@@ -24,7 +24,7 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   CaregiverLinks,
   CaregiverReport,
@@ -34,6 +34,7 @@ import { Alert } from "@/components/ui/Alert";
 import { AppNav, NavSpacer } from "@/components/ui/AppNav";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { DemoLogin } from "@/components/ui/DemoLogin";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Screen } from "@/components/ui/Screen";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -154,6 +155,7 @@ export function CareApp() {
 }
 
 function SignIn() {
+  const formRef = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -186,7 +188,20 @@ function SignIn() {
           Pantau latihan keluarga kamu dari HP sendiri: live, report, dan
           artinya apa. Nggak perlu laptop.
         </p>
-        <form onSubmit={submit} className="space-y-3">
+        <DemoLogin
+          className="mb-4"
+          here="caregiver"
+          elsewhere={[
+            { role: "patient", href: "/phone" },
+            { role: "nurse", href: "/dashboard" },
+          ]}
+          onType={(e, p) => {
+            setEmail(e);
+            setPassword(p);
+          }}
+          onSubmit={() => formRef.current?.requestSubmit()}
+        />
+        <form ref={formRef} onSubmit={submit} className="space-y-3">
           <label className="block">
             <span className="mb-1 block text-base font-medium">Email</span>
             <input

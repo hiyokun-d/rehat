@@ -12,6 +12,7 @@
 import {
   ArrowRight,
   Check,
+  HeartHandshake,
   LayoutDashboard,
   type LucideIcon,
   Smartphone,
@@ -22,7 +23,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 
-export type DemoRole = "nurse" | "patient";
+export type DemoRole = "nurse" | "patient" | "caregiver";
 
 // Must be written out literally: Next only inlines NEXT_PUBLIC_* when it sees the full name.
 const ACCOUNTS: Record<
@@ -41,6 +42,13 @@ const ACCOUNTS: Record<
     label: "Perawat / terapis",
     sub: "Dashboard, daftar pasien, batas",
     icon: LayoutDashboard,
+  },
+  caregiver: {
+    email: process.env.NEXT_PUBLIC_DEMO_CAREGIVER_EMAIL,
+    password: process.env.NEXT_PUBLIC_DEMO_CAREGIVER_PASSWORD,
+    label: "Pendamping",
+    sub: "Report, live, dan artinya, dari HP",
+    icon: HeartHandshake,
   },
   patient: {
     email: process.env.NEXT_PUBLIC_DEMO_PATIENT_EMAIL,

@@ -242,6 +242,132 @@ body {
     transform: rotate(-14deg);
   }
 }
+/* Tap reactions besides the wink (LiveMark picks one at random). */
+.rehat-mark.rm-surprise .rm-eye {
+  animation: rm-surprise 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rehat-mark.rm-dizzy .rm-eye {
+  animation: rm-dizzy 0.5s ease-in-out;
+}
+.rehat-mark.rm-bigkick .rm-leg {
+  transform-origin: 0% 0%;
+  animation: rm-bigkick 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes rm-surprise {
+  40% {
+    transform: scale(1.5);
+  }
+}
+@keyframes rm-dizzy {
+  50% {
+    transform: rotate(180deg) scale(0.8);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rm-bigkick {
+  30% {
+    transform: rotate(-28deg);
+  }
+  60% {
+    transform: rotate(10deg);
+  }
+}
+/* Idle quirks (~1.1 s each, one at a time, LiveMark adds .rm-q-*). */
+.rehat-mark.rm-q-look .rm-eye {
+  animation: rm-q-look 1.1s ease-in-out;
+}
+.rehat-mark.rm-q-double .rm-eye {
+  animation: rm-q-double 0.9s ease-in-out;
+}
+.rehat-mark.rm-q-hop .rm-eye {
+  animation: rm-hop 0.55s ease-in-out 2;
+}
+.rehat-mark.rm-q-hop .rm-eye-r {
+  animation-delay: 0.12s;
+}
+.rehat-mark.rm-q-wiggle .rm-leg {
+  transform-origin: 0% 0%;
+  animation: rm-q-wiggle 1s ease-in-out;
+}
+.rehat-mark.rm-q-squint .rm-eye {
+  animation: rm-q-squint 1.1s ease-in-out;
+}
+.rehat-mark.rm-q-happy .rm-eye {
+  animation: rm-q-happy 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rehat-mark.rm-q-happy .rm-leg {
+  transform-origin: 0% 0%;
+  animation: rm-kick 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 2;
+}
+.rehat-mark.rm-q-tint .rm-eye {
+  animation: rm-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rehat-mark .rm-eye,
+.rehat-mark .rm-leg {
+  transition:
+    fill 0.35s ease,
+    stroke 0.35s ease;
+}
+@keyframes rm-q-look {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  45% {
+    transform: translateX(-9px);
+  }
+  60%,
+  85% {
+    transform: translateX(9px);
+  }
+}
+@keyframes rm-q-double {
+  0%,
+  30%,
+  60%,
+  100% {
+    transform: scaleY(1);
+  }
+  15%,
+  45% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes rm-q-wiggle {
+  20% {
+    transform: rotate(-12deg);
+  }
+  40% {
+    transform: rotate(9deg);
+  }
+  60% {
+    transform: rotate(-7deg);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes rm-q-squint {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  25%,
+  75% {
+    transform: scaleY(0.45) translateY(2px);
+  }
+}
+@keyframes rm-q-happy {
+  30% {
+    transform: translateY(-8px) scaleY(0.7);
+  }
+  60% {
+    transform: translateY(0) scaleY(1.1);
+  }
+}
 /* flat: eyes closed, R faded. */
 .rehat-mark--flat .rm-eye {
   transform: scaleY(0.18);
@@ -351,7 +477,9 @@ html.ecg-scroll::-webkit-scrollbar {
 :root[data-lite] .rehat-mark .rm-all,
 :root[data-lite] .rehat-mark .rm-eye,
 :root[data-lite] .rehat-mark .rm-leg,
-:root[data-lite] .rehat-mark.rm-wink .rm-eye {
+:root[data-lite] .rehat-mark.rm-wink .rm-eye,
+:root[data-lite] .rehat-mark[class*="rm-q-"] .rm-eye,
+:root[data-lite] .rehat-mark[class*="rm-q-"] .rm-leg {
   /* biome-ignore lint/complexity/noImportantStyles: must beat each state's own animation rule */
   animation: none !important;
 }

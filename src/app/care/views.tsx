@@ -31,6 +31,7 @@ import {
   type BuddyGhost,
   type BuddySegment,
 } from "@/components/care/BodyBuddy";
+import { QuickReport } from "@/components/care/QuickReport";
 import { ZoneBar } from "@/components/care/ZoneBar";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -151,12 +152,10 @@ export function StartHere({ href, name }: { href: string; name: string }) {
           <Smartphone size={20} aria-hidden />
         </span>
         <div className="min-w-0">
-          <div className="text-lg font-semibold">
-            HP {name} mati / nggak ada?
-          </div>
+          <div className="text-lg font-semibold">Latihan bareng {name}</div>
           <p className="text-sm text-muted">
-            Mulai latihan dari HP kamu: pakai sensor HP ini atau sensor IoT.
-            Batasnya tetap dari terapis {name}.
+            HP {name} lagi nggak bisa? Start dari HP kamu aja. Batasnya tetap
+            dari terapis.
           </p>
         </div>
       </div>
@@ -164,7 +163,7 @@ export function StartHere({ href, name }: { href: string; name: string }) {
         href={href}
         className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-(--radius-control) bg-primary px-4 text-lg font-semibold text-primary-fg hover:bg-primary-hover"
       >
-        <Play size={20} aria-hidden /> Mulai dari HP aku
+        <Play size={20} aria-hidden /> Start latihan
       </Link>
     </Card>
   );
@@ -200,6 +199,7 @@ export function HomeView({
   return (
     <div className="space-y-4">
       {/* Live status: one big tappable card. */}
+      {report && <QuickReport sessions={report.sessions} name={name} />}
       <button
         type="button"
         onClick={() => go("live")}
@@ -840,6 +840,11 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
   }));
   return (
     <div className="space-y-4">
+      <QuickReport
+        sessions={report.sessions}
+        name={report.patient.displayName}
+        now={now}
+      />
       <Card title="7 hari terakhir" icon={CalendarDays}>
         <WeekStrip sessions={report.sessions} now={now} />
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">

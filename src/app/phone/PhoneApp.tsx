@@ -15,6 +15,7 @@ import {
   HeartHandshake,
   History,
   Link2Off,
+  ListChecks,
   LogIn,
   LogOut,
   MonitorSmartphone,
@@ -38,7 +39,6 @@ import { EmergencyCall } from "@/components/care/EmergencyCall";
 import { SwitchView } from "@/components/fx/SwitchView";
 import { LiveChart } from "@/components/LiveChart";
 import { QrScanner } from "@/components/QrScanner";
-import { AngleGauge } from "@/components/rehab/AngleGauge";
 import { CapabilityList } from "@/components/rehab/CapabilityList";
 import { EnvelopeCard } from "@/components/rehab/EnvelopeCard";
 import { extrasRows } from "@/components/rehab/extrasRows";
@@ -49,7 +49,6 @@ import { RecordingsCard } from "@/components/rehab/RecordingsCard";
 import { SessionHistory } from "@/components/rehab/SessionHistory";
 import { Alert } from "@/components/ui/Alert";
 import { AppNav, NavSpacer } from "@/components/ui/AppNav";
-import { ExampleBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CodeInput } from "@/components/ui/CodeInput";
@@ -92,7 +91,9 @@ import {
   waitForVoices,
 } from "@/lib/speech";
 import { AccountCard } from "./AccountCard";
+import { LiveHero } from "./LiveHero";
 import { LiveInfo } from "./LiveInfo";
+import { MyQuickReport } from "./MyQuickReport";
 import { MyServerHistory } from "./MyServerHistory";
 import { HelpButton, NurseMessageCard } from "./NurseContact";
 import { CodeSignIn, LinkSignIn } from "./PhoneSetup";
@@ -400,7 +401,7 @@ export function PhoneApp() {
     );
 
   const unsynced = sessions.filter((x) => !x.syncedAt).length;
-  const historyButton = (
+  const _historyButton = (
     <Button
       variant="secondary"
       size="xl"
@@ -414,7 +415,39 @@ export function PhoneApp() {
     </Button>
   );
 
-  // While an exercise screen is open, "Riwayat latihan" opens the history as its own page.
+  // One bottom bar for every /phone screen, including the running exercise (team, 1 Dec 2026:
+  // "we lose our bottom navbar"). Switching tab mid-exercise keeps the session running (it lives
+  // in usePhoneSession above); "Latihan" brings the exercise screen back.
+  const nav = (
+    <>
+      <NavSpacer bottomOnly={false} />
+      <AppNav<PhoneTab>
+        label="Menu"
+        placement="bottom"
+        narrow
+        value={tab}
+        onChange={setTab}
+        action={
+          <EmergencyCall
+            variant="fab"
+            extra={patientLive.isPatient ? <HelpButton /> : undefined}
+          />
+        }
+        items={[
+          { id: "train", label: "Latihan", icon: Play },
+          {
+            id: "history",
+            label: "Riwayat",
+            icon: History,
+            count: unsynced || undefined,
+          },
+          { id: "account", label: "Akun", icon: UserRound },
+        ]}
+      />
+    </>
+  );
+
+  // Old standalone history page, kept for deep links; the bottom bar's Riwayat tab replaces it.
   if (started && view === "history") {
     return (
       <Screen
@@ -441,6 +474,7 @@ export function PhoneApp() {
           </p>
         )}
         {/* Signed in as a patient: the history from every device, from the server. */}
+        {patientLive.isPatient && <MyQuickReport />}
         {patientLive.isPatient && <MyServerHistory />}
         <SessionHistory
           sessions={sessions}
@@ -536,7 +570,7 @@ export function PhoneApp() {
   )
     return <WhoAreYou onPick={chooseWho} />;
 
-  if (!started) {
+  if (!started || tab !== "train") {
     return (
       <Screen
         title={sensorMode === "iot" ? "Sensor IoT" : "Rehat"}
@@ -620,18 +654,20 @@ export function PhoneApp() {
               )}
               {backend.acting && (
                 <Card
-                  title={`Latihan buat ${backend.acting.displayName}`}
+                  title={`Latihan bareng ${backend.acting.displayName}`}
                   icon={HeartHandshake}
                 >
-                  <p className="text-base">
-                    Pakai HP kamu (sensor HP atau IoT) karena HP pasien lagi
-                    nggak ada atau mati. Batas dari terapis{" "}
-                    {backend.acting.displayName} yang dipakai, dan sesinya masuk
-                    ke report dia, dicatat pendamping.
-                  </p>
-                  <p className="mt-1 text-sm text-muted">
+                  <ul className="space-y-1.5 text-base">
+                    <li>HP kamu jadi sensornya (sensor HP atau IoT).</li>
+                    <li>Batasnya tetap dari terapis.</li>
+                    <li>
+                      Hasilnya masuk ke report {backend.acting.displayName},
+                      tercatat "by pendamping".
+                    </li>
+                  </ul>
+                  <p className="mt-2 text-sm text-muted">
                     {patientLive.state === "open"
-                      ? "Live nyambung: terapis bisa lihat gerakannya."
+                      ? "Live on: terapis bisa lihat gerakannya."
                       : patientLive.state === "error"
                         ? (patientLive.error ?? "Live gagal nyambung.")
                         : "Nyambung ke live…"}
@@ -738,6 +774,7 @@ export function PhoneApp() {
                 </p>
               )}
               {/* Signed in as a patient: the history from every device, from the server. */}
+              {patientLive.isPatient && <MyQuickReport />}
               {patientLive.isPatient && <MyServerHistory />}
               <SessionHistory
                 sessions={sessions}
@@ -840,30 +877,7 @@ export function PhoneApp() {
             </div>
           )}
         </SwitchView>
-        <NavSpacer bottomOnly={false} />
-        <AppNav<PhoneTab>
-          label="Menu"
-          placement="bottom"
-          narrow
-          value={tab}
-          onChange={setTab}
-          action={
-            <EmergencyCall
-              variant="fab"
-              extra={patientLive.isPatient ? <HelpButton /> : undefined}
-            />
-          }
-          items={[
-            { id: "train", label: "Latihan", icon: Play },
-            {
-              id: "history",
-              label: "Riwayat",
-              icon: History,
-              count: unsynced || undefined,
-            },
-            { id: "account", label: "Akun", icon: UserRound },
-          ]}
-        />
+        {nav}
       </Screen>
     );
   }
@@ -876,7 +890,6 @@ export function PhoneApp() {
   const { phase } = s.snap;
   const live = phase === "running" || phase === "paused";
   const breach = s.lastBreach;
-  const limitLabel = screenOwnsConfig ? "Batas dari terapis" : "Batas";
   const calibrate = () => {
     setStoppedSick(false);
     s.calibrate();
@@ -906,7 +919,7 @@ export function PhoneApp() {
   const ext = s.snap.extras;
   return (
     <Screen
-      title={ex.name}
+      title="Rehat"
       subtitle={
         placement && s.sourceKind === "phone"
           ? `HP di ${placementLabel(placement)}`
@@ -916,7 +929,7 @@ export function PhoneApp() {
               : "Lagi muter rekaman, bukan sensor langsung"
             : s.sourceKind === "ble"
               ? "Sensor Bluetooth (eksperimen)"
-              : undefined
+              : "Latihan pakai HP sebagai sensor"
       }
       narrow
       standalone
@@ -943,26 +956,44 @@ export function PhoneApp() {
         </Alert>
       )}
 
-      <Card>
-        <div className="mb-3">
-          <PhasePill phase={phase} />
-        </div>
-        <div className="grid grid-cols-[1fr_auto] items-end gap-3">
-          <AngleGauge
-            angleDeg={live ? s.snap.angleDeg : null}
-            limitDeg={s.config.envelope.maxAngleDeg}
-            over={!!breach || s.snap.angleDeg > s.config.envelope.maxAngleDeg}
-          />
-          <div className="pb-3">
-            <Stat label="Repetisi" value={s.snap.reps} size="xl" />
-          </div>
-        </div>
-        {live && (
-          <p className="mt-3 text-lg font-medium tabular-nums">
-            {limitLabel} {s.config.envelope.maxAngleDeg}°
-          </p>
+      {/* Always a visible way out (team, 1 Dec 2026: "I don't know how to get out"). While
+          an exercise runs, leaving goes through Selesai / Stop below so the session is saved. */}
+      <div className="flex min-h-10 items-center justify-between gap-2">
+        {phase === "idle" ? (
+          backend.acting ? (
+            <Link
+              href={`/care?p=${backend.acting.id}`}
+              className="inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+            >
+              <ArrowLeft size={16} aria-hidden /> Balik ke Care
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={exitToStart}
+              className="inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+            >
+              <ArrowLeft size={16} aria-hidden /> Keluar latihan
+            </button>
+          )
+        ) : (
+          <span />
         )}
-        {live && (
+        <PhasePill phase={phase} />
+      </div>
+      <LiveHero
+        exercise={s.config.exercise}
+        name={ex.name}
+        placement={s.sourceKind === "phone" ? placement : null}
+        phase={phase}
+        angleDeg={s.snap.angleDeg}
+        limitDeg={s.config.envelope.maxAngleDeg}
+        reps={s.snap.reps}
+        breach={!!breach}
+        calibration={s.snap.calibrationProgress}
+      />
+      {live && (
+        <Card>
           <LiveInfo
             phase={phase}
             velDegS={s.snap.velDegS}
@@ -980,8 +1011,8 @@ export function PhoneApp() {
                     : "ready"
             }
           />
-        )}
-      </Card>
+        </Card>
+      )}
 
       <div className="sticky top-2 z-10 space-y-2 empty:hidden">
         <AnimatePresence>
@@ -1027,17 +1058,40 @@ export function PhoneApp() {
               Kabari pendamping atau terapis kamu ya.
             </Alert>
           )}
-          <p className="text-lg">{ex.placement}</p>
+          <Card title="Cara mulai" icon={ListChecks}>
+            <ol className="space-y-3">
+              {[
+                ex.placement,
+                "Tap Start latihan, lalu diam 3 detik di posisi awal, lengan santai.",
+                "Gerak pelan. HP bunyi kalau lewat batas dari terapis.",
+              ].map((t, i) => (
+                <li key={t} className="flex gap-3">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-base font-bold text-primary">
+                    {i + 1}
+                  </span>
+                  <span className="pt-0.5 text-base">{t}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
           <Button
             size="xl"
             icon={Crosshair}
             onClick={calibrate}
             disabled={s.sensor !== "ok"}
           >
-            Kalibrasi (diam 3 detik)
+            Start latihan
           </Button>
+          {s.sensor !== "ok" && (
+            <p className="text-center text-sm text-muted">
+              Nunggu sensor nyala…
+            </p>
+          )}
 
-          <Card title="Atur latihan" icon={SlidersHorizontal}>
+          <Disclosure
+            title="Ganti latihan / posisi HP"
+            icon={SlidersHorizontal}
+          >
             {serverExercises.length > 1 && (
               <div className="mb-4">
                 <div className="mb-2 text-base font-medium">
@@ -1080,35 +1134,25 @@ export function PhoneApp() {
                 </p>
               )}
             </div>
-          </Card>
-          {historyButton}
+          </Disclosure>
         </>
       )}
       {phase === "calibrating" && (
-        <div className="space-y-2" aria-live="polite">
-          <p className="text-xl font-semibold">Tahan di posisi awal…</p>
-          <p className="text-base text-muted">
-            Goyang dikit nggak apa-apa. Kalau lengannya gerak, bar-nya mulai
-            lagi dari awal.
-          </p>
-          <div className="h-4 overflow-hidden rounded-full bg-surface-2">
-            <motion.div
-              className="h-full bg-primary"
-              animate={{ width: `${s.snap.calibrationProgress * 100}%` }}
-            />
-          </div>
-        </div>
+        <p className="text-base text-muted">
+          Goyang dikit nggak apa-apa. Kalau lengannya gerak, bar-nya mulai lagi
+          dari awal.
+        </p>
       )}
       {phase === "running" && (
         <>
           <Button size="xl" variant="secondary" icon={Square} onClick={s.stop}>
             Selesai dan simpan
           </Button>
-          <Button variant="ghost" icon={Crosshair} onClick={recalibrate}>
-            Kalibrasi ulang (hitungan balik ke 0)
-          </Button>
           <Button size="xl" variant="danger" icon={OctagonX} onClick={stopSick}>
-            Berhenti, saya sakit
+            Stop, aku sakit
+          </Button>
+          <Button variant="ghost" icon={Crosshair} onClick={recalibrate}>
+            Kalibrasi ulang (reps balik ke 0)
           </Button>
         </>
       )}
@@ -1140,7 +1184,7 @@ export function PhoneApp() {
             Selesai dan simpan
           </Button>
           <Button size="xl" variant="danger" icon={OctagonX} onClick={stopSick}>
-            Berhenti, saya sakit
+            Stop, aku sakit
           </Button>
         </>
       )}
@@ -1151,45 +1195,25 @@ export function PhoneApp() {
         speak={sayNurse}
       />
       {patientLive.isPatient && phase !== "calibrating" && <HelpButton />}
-      {phase !== "calibrating" && (
-        <EmergencyCall
-          variant="block"
-          extra={patientLive.isPatient ? <HelpButton /> : undefined}
-        />
-      )}
 
-      {screenOwnsConfig ? (
-        <Card title="Batas dari layar terapis" icon={ShieldAlert}>
-          <p className="text-base tabular-nums">
-            Sudut maks {s.config.envelope.maxAngleDeg}° · kecepatan maks{" "}
-            {s.config.envelope.maxVelDegPerS}°/s
-          </p>
-          <div className="mt-2">
-            <ExampleBadge />
-          </div>
-        </Card>
-      ) : serverVersion !== null ? (
-        <Card title="Batas dari terapis (akun)" icon={ShieldAlert}>
-          <p className="text-base tabular-nums">
-            Sudut maks {s.config.envelope.maxAngleDeg}° · kecepatan maks{" "}
-            {s.config.envelope.maxVelDegPerS}°/s · versi {serverVersion}
-          </p>
-          <p className="mt-1 text-sm text-muted">
-            Sesi pakai batas ini dikirim ke server.
-          </p>
-        </Card>
-      ) : (
-        phase !== "calibrating" && (
-          <Disclosure title="Atur latihan & batas" icon={ShieldAlert}>
-            {signedIn && (
-              <p className="text-sm text-muted">Mode lokal, nggak dikirim.</p>
-            )}
-            <EnvelopeCard config={s.config} onChange={changeConfig} />
-          </Disclosure>
-        )
-      )}
+      {screenOwnsConfig || serverVersion !== null
+        ? null
+        : phase !== "calibrating" && (
+            <Disclosure title="Atur latihan & batas" icon={ShieldAlert}>
+              {signedIn && (
+                <p className="text-sm text-muted">Mode lokal, nggak dikirim.</p>
+              )}
+              <EnvelopeCard config={s.config} onChange={changeConfig} />
+            </Disclosure>
+          )}
 
       <Disclosure title="Detail teknis" icon={Wrench}>
+        <p className="text-sm tabular-nums text-muted">
+          Batas dari {screenOwnsConfig ? "layar terapis" : "terapis"}: sudut
+          maks {s.config.envelope.maxAngleDeg}° · speed maks{" "}
+          {s.config.envelope.maxVelDegPerS}°/s
+          {serverVersion !== null ? ` · versi ${serverVersion}` : ""}
+        </p>
         {live && (
           <LiveChart
             points={s.points}
@@ -1230,6 +1254,7 @@ export function PhoneApp() {
           }
         />
       </Disclosure>
+      {nav}
     </Screen>
   );
 }

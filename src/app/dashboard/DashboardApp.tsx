@@ -195,7 +195,10 @@ function LoginCard({ onDone }: { onDone: () => void }) {
         <DemoLogin
           className="mt-3"
           here="nurse"
-          elsewhere={[{ role: "patient", href: "/phone" }]}
+          elsewhere={[
+            { role: "patient", href: "/phone" },
+            { role: "caregiver", href: "/care" },
+          ]}
           onType={(e, p) => {
             setEmail(e);
             setPassword(p);

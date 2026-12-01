@@ -11,6 +11,12 @@
 // It also reacts to the person: every tap / click / key press anywhere makes the face wink
 // (eyes blink once, leg kicks; throttled), and hovering the mark does the same. No scaling.
 // Reduced motion or lite mode: colours still change, nothing moves (globals.css + MotionConfig).
+//
+// Personality (team, 1 Dec 2026: "more variations, playful"): while calm or live, every 5-11 s
+// the face does ONE random short quirk (look around, double blink, hop, leg wiggle, squint,
+// happy bounce, or a brief colour change), and a tap picks a random reaction (wink, surprised,
+// dizzy spin, big kick). Each quirk is a ~1 s CSS animation on the tiny eyes/leg; the R never
+// moves, so the header does not jitter. None of it runs in lite / reduced motion.
 import { useReducedMotionConfig } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -50,6 +56,28 @@ const CSS_STATE: Record<LiveMarkState, string> = {
   lookR: "lookR",
 };
 
+type Quirk = "look" | "double" | "hop" | "wiggle" | "squint" | "happy" | "tint";
+const QUIRKS: Quirk[] = [
+  "look",
+  "double",
+  "hop",
+  "wiggle",
+  "squint",
+  "happy",
+  "tint",
+];
+const QUIRK_MS = 1100;
+/** Tap reactions (CSS classes in globals.css). rm-wink is the original. */
+const TAPS = ["rm-wink", "rm-surprise", "rm-dizzy", "rm-bigkick"];
+/** Colours for the "tint" quirk: brand series colours, never red (red means alert). */
+const TINTS = [
+  "var(--color-series-1)",
+  "var(--color-series-3)",
+  "var(--color-warning)",
+  "#8b7cf6",
+  "#f472b6",
+];
+
 export function LiveMark({
   size = 40,
   state = "calm",
@@ -71,6 +99,10 @@ export function LiveMark({
   // Follows MotionConfig, so lite mode (weak devices, MotionRoot sets "always") gets the cheap
   // path too: no squeeze, no tap listeners.
   const reduce = useReducedMotionConfig();
+  // Picked once per mount so a tint quirk is a surprise but stable while it shows.
+  const [tint] = useState(
+    () => TINTS[Math.floor(Math.random() * TINTS.length)],
+  );
 
   // Resizing the window: in a quiet moment, the eyes look left and right while you drag.
   const [resizing, setResizing] = useState(false);
@@ -96,8 +128,38 @@ export function LiveMark({
       ? "resize"
       : state;
 
-  // One reaction per interaction, at most every 350 ms: the face winks (eyes blink once, the leg
-  // gives a small kick). The R itself never scales, so the header does not jitter on every tap.
+  // Idle quirks: one random short animation now and then, only in quiet states.
+  const [quirk, setQuirk] = useState<Quirk | null>(null);
+  const quiet = shown === "calm" || shown === "live";
+  useEffect(() => {
+    if (!react || reduce || !quiet) {
+      setQuirk(null);
+      return;
+    }
+    let t: ReturnType<typeof setTimeout>;
+    let prev: Quirk | null = null;
+    const next = () => {
+      t = setTimeout(
+        () => {
+          // Never the same quirk twice in a row.
+          const pool = QUIRKS.filter((q) => q !== prev);
+          prev = pool[Math.floor(Math.random() * pool.length)];
+          setQuirk(prev);
+          t = setTimeout(() => {
+            setQuirk(null);
+            next();
+          }, QUIRK_MS);
+        },
+        5000 + Math.random() * 6000,
+      );
+    };
+    next();
+    return () => clearTimeout(t);
+  }, [react, reduce, quiet]);
+
+  // One reaction per interaction, at most every 350 ms: a random face reaction (wink, surprised,
+  // dizzy, big kick). The R itself never scales, so the header does not jitter on every tap.
+  const [reaction, setReaction] = useState<string>(TAPS[0]);
   const [kick, setKick] = useState(0);
   const last = useRef(0);
   const beat = () => {
@@ -109,8 +171,9 @@ export function LiveMark({
   const [winking, setWinking] = useState(false);
   useEffect(() => {
     if (!kick) return;
+    setReaction(TAPS[Math.floor(Math.random() * TAPS.length)]);
     setWinking(true);
-    const t = setTimeout(() => setWinking(false), 420);
+    const t = setTimeout(() => setWinking(false), 520);
     return () => clearTimeout(t);
   }, [kick]);
   const firstPulse = useRef(true);
@@ -142,13 +205,17 @@ export function LiveMark({
       className={cn(
         "rehat-mark live-mark",
         `rehat-mark--${CSS_STATE[shown]}`,
-        winking && "rm-wink",
+        winking && reaction,
+        !winking && quirk && `rm-q-${quirk}`,
         className,
       )}
       onPointerEnter={react ? beat : undefined}
     >
       <title>Rehat</title>
-      <LogoShapes face={faceColor(shown)} body={onDark ? "#fff" : undefined} />
+      <LogoShapes
+        face={quirk === "tint" ? tint : faceColor(shown)}
+        body={onDark ? "#fff" : undefined}
+      />
     </svg>
   );
 }
