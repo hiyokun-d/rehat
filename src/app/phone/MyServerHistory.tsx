@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { RehatMark } from "@/components/ui/RehatMark";
+import { exerciseInfo } from "@/lib/care/explain";
 import { cn } from "@/lib/cn";
 
 interface OwnSession {
@@ -16,7 +17,7 @@ interface OwnSession {
   status: "COMPLETED" | "CANNOT_DO" | "POSTPONED";
   reportedBy: "PATIENT" | "CAREGIVER";
   startedAt: string;
-  planExercise: { exercise: { name: string } } | null;
+  planExercise: { exercise: { slug?: string; name: string } } | null;
   attempt: {
     reps: number;
     activeMs: number;
@@ -27,9 +28,9 @@ interface OwnSession {
 }
 
 const STATUS: Record<OwnSession["status"], { label: string; cls: string }> = {
-  COMPLETED: { label: "Selesai", cls: "bg-success-soft text-success" },
+  COMPLETED: { label: "Done", cls: "bg-success-soft text-success" },
   // Not a failure (AGENTS.md): neutral colours, plain words.
-  CANNOT_DO: { label: "Nggak sanggup", cls: "bg-surface-2 text-muted" },
+  CANNOT_DO: { label: "Nggak bisa", cls: "bg-surface-2 text-muted" },
   POSTPONED: { label: "Ditunda", cls: "bg-surface-2 text-muted" },
 };
 
@@ -70,21 +71,21 @@ export function MyServerHistory() {
   }, [load]);
 
   return (
-    <Card title="Riwayat di server (semua HP)" icon={CloudDownload}>
+    <Card title="Semua sesi kamu" icon={CloudDownload}>
       <p className="mb-3 text-base text-muted">
-        Sesi yang udah terkirim, dari HP mana aja. Perawat kamu lihat data yang
-        sama.
+        Udah ke-sync dari semua HP kamu. Terapis kamu lihat data yang sama
+        persis.
       </p>
 
       {state === "loading" && items.length === 0 && (
         <div className="flex items-center gap-3 py-6 text-muted">
-          <RehatMark size={36} state="fast" /> Memuat riwayat…
+          <RehatMark size={36} state="fast" /> Loading…
         </div>
       )}
       {state === "error" && (
         <div className="flex flex-wrap items-center gap-3 py-2">
           <span className="text-base text-muted">
-            Riwayat nggak bisa dibuka. Mungkin lagi offline.
+            Nggak bisa load. Kayaknya lagi offline.
           </span>
           <Button
             variant="secondary"
@@ -98,7 +99,7 @@ export function MyServerHistory() {
       )}
       {state !== "loading" && state !== "error" && items.length === 0 && (
         <p className="py-4 text-base text-muted">
-          Belum ada sesi yang terkirim.
+          Belum ada sesi yang ke-sync. Abis latihan, muncul di sini.
         </p>
       )}
 
@@ -122,7 +123,12 @@ export function MyServerHistory() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">
-                    {s.planExercise?.exercise.name ?? "Latihan"}
+                    {s.planExercise
+                      ? exerciseInfo(
+                          s.planExercise.exercise.slug,
+                          s.planExercise.exercise.name,
+                        ).title
+                      : "Latihan"}
                   </span>
                   <span
                     className={cn(
@@ -134,19 +140,21 @@ export function MyServerHistory() {
                   </span>
                 </div>
                 <div className="mt-0.5 text-sm text-muted">
-                  {when.format(new Date(s.startedAt))} · dicatat oleh{" "}
-                  {s.reportedBy === "CAREGIVER" ? "pendamping" : "pasien"}
+                  {when.format(new Date(s.startedAt))} ·{" "}
+                  {s.reportedBy === "CAREGIVER"
+                    ? "dicatat pendamping"
+                    : "dicatat kamu"}
                 </div>
                 {s.attempt && (
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-xl bg-surface-2 py-2">
-                      <div className="text-xs text-muted">Repetisi</div>
+                      <div className="text-xs text-muted">Reps</div>
                       <div className="font-mono text-lg tabular-nums">
                         {s.attempt.reps}
                       </div>
                     </div>
                     <div className="rounded-xl bg-surface-2 py-2">
-                      <div className="text-xs text-muted">Sudut tertinggi</div>
+                      <div className="text-xs text-muted">Paling tinggi</div>
                       <div className="font-mono text-lg tabular-nums">
                         {s.attempt.maxAngleDeg == null
                           ? "–"
@@ -185,12 +193,12 @@ export function MyServerHistory() {
             loading={state === "loading"}
             onClick={() => load(page + 1)}
           >
-            Muat lebih banyak
+            Lihat lagi
           </Button>
         </div>
       )}
       <p className="mt-3 text-sm text-muted">
-        "Lewat batas" artinya lewat batas dari terapis kamu.
+        Lewat batas = gerakannya ngelewatin batas yang diset terapis kamu.
       </p>
     </Card>
   );

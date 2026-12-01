@@ -50,9 +50,10 @@ export interface WsTicket {
 
 export interface ApiClient {
   /** `since` = cursor from the last response; 0 returns everything. */
-  fetchBundle(since: number): Promise<Bundle>;
+  /** `patientId`: a CAREGIVER login exercising for a linked patient (server checks the link). */
+  fetchBundle(since: number, patientId?: string): Promise<Bundle>;
   /** Idempotent on each item's clientId; there is no Idempotency-Key header. */
-  postSync(items: SessionItem[]): Promise<SyncResponse>;
+  postSync(items: SessionItem[], patientId?: string): Promise<SyncResponse>;
   requestWsTicket(): Promise<WsTicket>;
 }
 
@@ -88,8 +89,9 @@ export function createApiClient(
   }
 
   return {
-    async fetchBundle(since) {
-      const body = await call(`/api/bundle?since=${Math.max(0, since | 0)}`, {
+    async fetchBundle(since, patientId) {
+      const q = patientId ? `&patientId=${encodeURIComponent(patientId)}` : "";
+      const body = await call(`/api/bundle?since=${Math.max(0, since | 0)}${q}`, {
         method: "GET",
       });
       const b = body as Partial<Bundle> | null;
@@ -102,11 +104,13 @@ export function createApiClient(
       return b as Bundle;
     },
 
-    async postSync(items) {
+    async postSync(items, patientId) {
       const body = await call("/api/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessions: items }),
+        body: JSON.stringify(
+          patientId ? { patientId, sessions: items } : { sessions: items },
+        ),
       });
       const r = body as Partial<SyncResponse> | null;
       if (!Array.isArray(r?.results))

@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import {
   caregiverReport,
   myLinks,
+  myPatients,
   requireLinked,
 } from "../src/app/api/_domain/caregiver";
 import type { Profile } from "../src/generated/prisma/client";
@@ -20,6 +21,7 @@ type LinkWhere = {
 const cgA = { id: "cA", role: "CAREGIVER" } as Profile;
 const cgB = { id: "cB", role: "CAREGIVER" } as Profile;
 const nurse = { id: "t1", role: "THERAPIST" } as Profile;
+const patientA = { id: "pA", role: "PATIENT", displayName: "Pak A" } as Profile;
 
 /** cA <-> pA is ACTIVE + consented. cB <-> pB is only PENDING (code entered, no consent). */
 const links = [
@@ -74,12 +76,21 @@ function fakeDb() {
         reads.push("sessions");
         return [];
       },
+      groupBy: async ({
+        where,
+      }: {
+        where: { patientId: { in: string[] } };
+      }) => {
+        reads.push(`last:${where.patientId.in.join(",")}`);
+        return [];
+      },
     },
     alert: {
       findMany: async () => {
         reads.push("alerts");
         return [];
       },
+      groupBy: async () => [],
     },
   };
   return db as unknown as Db & { reads: string[] };
@@ -112,6 +123,12 @@ describe("caregiver relationship check", () => {
     expect(db.reads.sort()).toEqual(["alerts", "program", "sessions"]);
   });
 
+  test("a patient reads only their own report", async () => {
+    const r = await caregiverReport(fakeDb(), patientA, "pA");
+    expect(r.patient.id).toBe("pA");
+    expect(await status(caregiverReport(fakeDb(), patientA, "pB"))).toBe(403);
+  });
+
   test("non-caregiver roles are refused", async () => {
     expect(await status(requireLinked(fakeDb(), nurse, "pA"))).toBe(403);
     expect(await status(myLinks(fakeDb(), nurse))).toBe(403);
@@ -124,5 +141,21 @@ describe("caregiver relationship check", () => {
     const [a] = await myLinks(fakeDb(), cgA);
     expect(a.active).toBe(true);
     expect(a.patient?.displayName).toBe("Pak A");
+  });
+
+  test("patient list summarises only patients the caller may see", async () => {
+    const db = fakeDb();
+    const a = await myPatients(db, cgA);
+    expect(a.map((l) => l.patient?.id)).toEqual(["pA"]);
+    expect(a[0].summary).not.toBeNull();
+    expect(db.reads).toContain("last:pA");
+
+    const dbB = fakeDb();
+    const b = await myPatients(dbB, cgB);
+    expect(b[0].summary).toBeNull();
+    expect(dbB.reads.join()).not.toContain("pB");
+
+    const self = await myPatients(fakeDb(), patientA);
+    expect(self.map((l) => l.patient?.id)).toEqual(["pA"]);
   });
 });

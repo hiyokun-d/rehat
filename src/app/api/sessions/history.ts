@@ -174,7 +174,9 @@ export async function listOwnSessions(
       reportedBy: true,
       startedAt: true,
       endedAt: true,
-      planExercise: { select: { exercise: { select: { name: true } } } },
+      planExercise: {
+        select: { exercise: { select: { slug: true, name: true } } },
+      },
       attempt: {
         select: {
           reps: true,

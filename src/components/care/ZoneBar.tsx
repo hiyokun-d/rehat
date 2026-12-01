@@ -4,9 +4,9 @@
 // The limit always sits at the same spot (80% of the track) so "how close to the limit" reads the
 // same for every exercise and every patient. Transforms only (cheap on low-end phones).
 import { motion } from "motion/react";
-import { NEAR_FRACTION } from "@/lib/live/condition";
-import { cn } from "@/lib/cn";
 import { zoneOf } from "@/lib/care/explain";
+import { cn } from "@/lib/cn";
+import { NEAR_FRACTION } from "@/lib/live/condition";
 
 /** Where the limit sits on the track; the last 20% is the "over" area. */
 const LIMIT_AT = 0.8;
@@ -57,7 +57,10 @@ export function ZoneBar({
         />
         <div
           className="absolute inset-y-0 bg-warning/40"
-          style={{ left: `${near * 100}%`, width: `${(LIMIT_AT - near) * 100}%` }}
+          style={{
+            left: `${near * 100}%`,
+            width: `${(LIMIT_AT - near) * 100}%`,
+          }}
         />
         <div
           className="absolute inset-y-0 right-0 bg-danger/35"

@@ -12,6 +12,7 @@
 // patient's live room patient:<id> (RLS already lets an active caregiver join). The caregiver
 // can only PAUSE over live; never start, change limits, or judge safety (AGENTS.md).
 import {
+  ArrowLeft,
   BookOpen,
   ChartColumn,
   House,
@@ -20,28 +21,38 @@ import {
   LogIn,
   LogOut,
   Radio,
+  UserRound,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type {
+  CaregiverLinks,
+  CaregiverReport,
+} from "@/app/api/_domain/caregiver";
 import { EmergencyCall } from "@/components/care/EmergencyCall";
-import { AppNav, NavSpacer } from "@/components/ui/AppNav";
 import { Alert } from "@/components/ui/Alert";
+import { AppNav, NavSpacer } from "@/components/ui/AppNav";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { Screen } from "@/components/ui/Screen";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { usePatientRoom } from "@/hooks/usePatientRoom";
 import { useUrlTab } from "@/hooks/useUrlTab";
-import type { CaregiverLinks, CaregiverReport } from "@/app/api/_domain/caregiver";
 import { deviceLabel, newId } from "@/lib/deviceLabel";
 import type { LivePeer } from "@/lib/live/protocol";
 import { createClient } from "@/lib/supabase/client";
+import { PatientCard } from "./PatientCard";
 import { GuideView, HomeView, LiveView, ReportView } from "./views";
 
 type Tab = "home" | "live" | "report" | "guide";
 const TABS: readonly Tab[] = ["home", "live", "report", "guide"];
 
-type Me = { id: string; role: "PATIENT" | "CAREGIVER" | "THERAPIST"; displayName: string };
+type Me = {
+  id: string;
+  role: "PATIENT" | "CAREGIVER" | "THERAPIST";
+  displayName: string;
+};
 type Auth =
   | { kind: "loading" }
   | { kind: "unavailable" }
@@ -54,7 +65,8 @@ const field =
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, { credentials: "same-origin", ...init });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(body.error ?? "Error"), { status: r.status });
+  if (!r.ok)
+    throw Object.assign(new Error(body.error ?? "Error"), { status: r.status });
   return body as T;
 }
 
@@ -77,9 +89,9 @@ export function CareApp() {
       setAuth({ kind: "unavailable" });
       return;
     }
-    sb.auth.getSession().then(({ data }) =>
-      data.session ? loadMe() : setAuth({ kind: "out" }),
-    );
+    sb.auth
+      .getSession()
+      .then(({ data }) => (data.session ? loadMe() : setAuth({ kind: "out" })));
     const { data } = sb.auth.onAuthStateChange((e) => {
       if (e === "SIGNED_IN") loadMe();
       if (e === "SIGNED_OUT") setAuth({ kind: "out" });
@@ -88,7 +100,9 @@ export function CareApp() {
   }, [loadMe]);
 
   const signOut = async () => {
-    await createClient().auth.signOut().catch(() => {});
+    await createClient()
+      .auth.signOut()
+      .catch(() => {});
     setAuth({ kind: "out" });
   };
 
@@ -145,11 +159,16 @@ function SignIn() {
     setBusy(false);
   };
   return (
-    <Screen title="Rehat Care" subtitle="Buat pendamping di rumah" narrow standalone>
+    <Screen
+      title="Rehat Care"
+      subtitle="Buat pendamping di rumah"
+      narrow
+      standalone
+    >
       <Card title="Login pendamping" icon={LogIn}>
         <p className="mb-4 text-base text-muted">
-          Pantau latihan keluarga kamu dari HP sendiri: live, report, dan artinya
-          apa. Nggak perlu laptop.
+          Pantau latihan keluarga kamu dari HP sendiri: live, report, dan
+          artinya apa. Nggak perlu laptop.
         </p>
         <form onSubmit={submit} className="space-y-3">
           <label className="block">
@@ -194,7 +213,10 @@ function SignIn() {
   );
 }
 
-/** Invite code from the therapist. Accepting gives NO access until the patient (or therapist) approves. */
+/**
+ * Optional: invite code from the therapist. Accepting gives NO access until the patient (or
+ * therapist) approves. Collapsed by default; opens by itself when a /care?invite= link is used.
+ */
 function InviteCard({ onDone }: { onDone: () => void }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -225,33 +247,66 @@ function InviteCard({ onDone }: { onDone: () => void }) {
     setBusy(false);
   };
   return (
-    <Card title="Sambungin ke pasien" icon={KeyRound}>
-      <ol className="mb-4 space-y-1 text-base text-muted">
-        <li>1. Minta kode / link undangan ke terapis.</li>
-        <li>2. Paste di sini.</li>
-        <li>3. Pasien (atau terapis) approve. Abis itu data muncul.</li>
-      </ol>
+    <Disclosure
+      key={code ? "open" : "closed"}
+      title="Punya kode undangan? (opsional)"
+      icon={KeyRound}
+      defaultOpen={!!code}
+    >
+      <p className="mb-3 text-base text-muted">
+        Buat nyambung ke pasien lain dari akun kamu sendiri. Minta kodenya ke
+        terapis, paste di sini, terus tunggu di-approve.
+      </p>
       <form onSubmit={submit} className="space-y-3">
         <input
           aria-label="Kode undangan"
           placeholder="Paste kode undangan"
-          required
           value={code}
           onChange={(e) => setCode(e.target.value)}
           className={field}
           autoComplete="off"
         />
         {msg && (
-          <p role="status" className={msg.ok ? "text-success" : "text-danger"}>
+          <output className={msg.ok ? "text-success" : "text-danger"}>
             {msg.text}
-          </p>
+          </output>
         )}
-        <Button type="submit" size="xl" icon={KeyRound} loading={busy}>
+        <Button
+          type="submit"
+          icon={KeyRound}
+          loading={busy}
+          disabled={!code.trim()}
+        >
           Pakai kode
         </Button>
       </form>
-    </Card>
+    </Disclosure>
   );
+}
+
+/** ?p=<patientId> in the URL, so reload keeps the patient and the phone's back button goes to the list. */
+function usePickedPatient(): [string | null, (id: string | null) => void] {
+  const [pick, setPick] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () => setPick(new URLSearchParams(location.search).get("p"));
+    read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
+  }, []);
+  const set = useCallback((id: string | null) => {
+    const u = new URL(location.href);
+    if (id) {
+      u.searchParams.set("p", id);
+      history.pushState(history.state, "", u);
+    } else {
+      u.searchParams.delete("p");
+      u.searchParams.delete("tab");
+      history.replaceState(history.state, "", u);
+    }
+    setPick(id);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+  return [pick, set];
 }
 
 function Linked({
@@ -265,86 +320,144 @@ function Linked({
 }) {
   const [links, setLinks] = useState<CaregiverLinks | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPick] = usePickedPatient();
   const [tab, setTab] = useUrlTab<Tab>("tab", TABS, "home");
 
   const loadLinks = useCallback(async () => {
-    if (me.role !== "CAREGIVER") return setLinks([]);
     try {
-      setLinks((await getJson<{ links: CaregiverLinks }>("/api/care/patients")).links);
+      setLinks(
+        (await getJson<{ links: CaregiverLinks }>("/api/care/patients")).links,
+      );
       setError(null);
     } catch (x) {
       setError((x as Error).message);
     }
-  }, [me.role]);
+  }, []);
   useEffect(() => {
     loadLinks();
+    const onVis = () => document.visibilityState === "visible" && loadLinks();
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
   }, [loadLinks]);
 
   const active = (links ?? []).filter((l) => l.active && l.patient);
   const pending = (links ?? []).filter((l) => !l.active);
-  const patient = active.find((l) => l.patient?.id === pick)?.patient ?? active[0]?.patient ?? null;
+  const self = me.role === "PATIENT";
+  const patient = active.find((l) => l.patient?.id === pick)?.patient ?? null;
+  const invite = self ? null : (
+    <InviteCard
+      onDone={() => {
+        // The account may have just become CAREGIVER: re-read the role, then the links.
+        onRoleChange();
+        loadLinks();
+      }}
+    />
+  );
 
-  const header = (
-    <Button variant="ghost" size="sm" icon={LogOut} onClick={onSignOut} aria-label="Keluar">
+  const signOut = (
+    <Button
+      variant="ghost"
+      size="sm"
+      icon={LogOut}
+      onClick={onSignOut}
+      aria-label="Keluar"
+    >
       Keluar
     </Button>
   );
 
   if (!links && !error)
     return (
-      <Screen title="Rehat Care" narrow standalone right={header}>
+      <Screen title="Rehat Care" narrow standalone right={signOut}>
         <Skeleton className="h-40" />
       </Screen>
     );
 
-  if (!patient)
+  if (patient)
     return (
-      <Screen title="Rehat Care" subtitle={`Hai, ${me.displayName}`} narrow standalone right={header}>
-        <div className="space-y-4">
-          {error && <Alert tone="danger" title="Gagal load">{error}</Alert>}
-          {pending.length > 0 && (
-            <Alert tone="info" title="Nunggu approval">
-              Kode kamu udah masuk. Data pasien muncul setelah pasien atau
-              terapisnya approve. Coba refresh nanti ya.
-            </Alert>
-          )}
-          <InviteCard
-            onDone={() => {
-              // The account may have just become CAREGIVER: re-read the role, then the links.
-              onRoleChange();
-              loadLinks();
-            }}
-          />
-          <EmergencyCall variant="block" />
-        </div>
-      </Screen>
+      <Dashboard
+        key={patient.id}
+        patient={patient}
+        self={self}
+        tab={tab}
+        setTab={setTab}
+        header={
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={ArrowLeft}
+            onClick={() => setPick(null)}
+            aria-label="Balik ke daftar pasien"
+          >
+            Pasien
+          </Button>
+        }
+      />
     );
 
   return (
-    <Dashboard
-      key={patient.id}
-      patient={patient}
-      others={active.map((l) => l.patient!).filter((p) => p.id !== patient.id)}
-      onPick={setPick}
-      tab={tab}
-      setTab={setTab}
-      header={header}
-    />
+    <Screen
+      title="Pasien kamu"
+      subtitle={`Hai, ${me.displayName}`}
+      narrow
+      standalone
+      right={signOut}
+    >
+      <div className="space-y-4">
+        {error && (
+          <Alert tone="danger" title="Gagal load">
+            {error}
+          </Alert>
+        )}
+        {active.length > 0 && (
+          <p className="px-1 text-base text-muted">
+            Report singkat 7 hari terakhir. Tap buat lihat semua + live.
+          </p>
+        )}
+        <ul className="space-y-3">
+          {active.map((l) =>
+            l.patient ? (
+              <li key={l.linkId}>
+                <PatientCard
+                  name={l.patient.displayName}
+                  self={self}
+                  summary={l.summary}
+                  onOpen={() => l.patient && setPick(l.patient.id)}
+                />
+              </li>
+            ) : null,
+          )}
+        </ul>
+        {pending.length > 0 && (
+          <Alert tone="info" title={`${pending.length} nunggu approval`}>
+            Kode kamu udah masuk. Pasiennya muncul di list ini setelah pasien
+            atau terapisnya approve.
+          </Alert>
+        )}
+        {active.length === 0 && !error && (
+          <Card title="Belum ada pasien" icon={UserRound}>
+            <p className="text-base text-muted">
+              Pasien yang nyambung ke akun kamu bakal muncul di sini, lengkap
+              sama report-nya.
+            </p>
+          </Card>
+        )}
+        {invite}
+        <EmergencyCall variant="block" />
+      </div>
+    </Screen>
   );
 }
 
 function Dashboard({
   patient,
-  others,
-  onPick,
+  self,
   tab,
   setTab,
   header,
 }: {
   patient: { id: string; displayName: string };
-  others: { id: string; displayName: string }[];
-  onPick: (id: string) => void;
+  self: boolean;
   tab: Tab;
   setTab: (t: Tab) => void;
   header: React.ReactNode;
@@ -353,14 +466,17 @@ function Dashboard({
   const [error, setError] = useState<string | null>(null);
   const [deviceId] = useState(() => `care:${newId().slice(0, 12)}`);
 
+  const pid = patient.id;
   const load = useCallback(async () => {
     try {
-      setReport(await getJson<CaregiverReport>(`/api/care/patients/${patient.id}/report`));
+      setReport(
+        await getJson<CaregiverReport>(`/api/care/patients/${pid}/report`),
+      );
       setError(null);
     } catch (x) {
       setError((x as Error).message);
     }
-  }, [patient.id]);
+  }, [pid]);
   useEffect(() => {
     load();
     // Fresh when the caregiver comes back to the app, plus a slow poll while it's open.
@@ -375,10 +491,15 @@ function Dashboard({
 
   // Join the patient's live room as a watcher. Same room the nurse's dashboard uses.
   const me: LivePeer = useMemo(
-    () => ({ deviceId, role: "screen", label: `Pendamping · ${deviceLabel()}`, account: "CAREGIVER" }),
-    [deviceId],
+    () => ({
+      deviceId,
+      role: "screen",
+      label: `${self ? "HP keluarga" : "Pendamping"} · ${deviceLabel()}`,
+      account: self ? "PATIENT" : "CAREGIVER",
+    }),
+    [deviceId, self],
   );
-  const room = usePatientRoom(patient.id, me);
+  const room = usePatientRoom(pid, me);
   const running = Object.values(room.phones).some(
     (p) => p.state?.phase === "running" && Date.now() - p.receivedAt < 4000,
   );
@@ -387,22 +508,26 @@ function Dashboard({
   ).length;
 
   return (
-    <Screen title={patient.displayName} subtitle="Rehat Care" narrow standalone right={header}>
-      {others.length > 0 && (
-        <div className="mb-3 flex gap-2 overflow-x-auto">
-          {others.map((o) => (
-            <Button key={o.id} variant="secondary" size="sm" onClick={() => onPick(o.id)}>
-              Lihat {o.displayName}
-            </Button>
-          ))}
-        </div>
-      )}
+    <Screen
+      title={patient.displayName}
+      subtitle="Rehat Care"
+      narrow
+      standalone
+      right={header}
+    >
       {error && (
         <Alert tone="danger" title="Report gagal load">
           {error}
         </Alert>
       )}
-      {tab === "home" && <HomeView name={patient.displayName} report={report} room={room} go={setTab} />}
+      {tab === "home" && (
+        <HomeView
+          name={patient.displayName}
+          report={report}
+          room={room}
+          go={setTab}
+        />
+      )}
       {tab === "live" && <LiveView name={patient.displayName} room={room} />}
       {tab === "report" && <ReportView report={report} />}
       {tab === "guide" && <GuideView />}
@@ -416,8 +541,18 @@ function Dashboard({
         action={<EmergencyCall variant="fab" />}
         items={[
           { id: "home", label: "Home", icon: House },
-          { id: "live", label: running ? "Live now" : "Live", icon: Radio, count: running ? 1 : undefined },
-          { id: "report", label: "Report", icon: ChartColumn, count: newAlerts || undefined },
+          {
+            id: "live",
+            label: running ? "Live now" : "Live",
+            icon: Radio,
+            count: running ? 1 : undefined,
+          },
+          {
+            id: "report",
+            label: "Report",
+            icon: ChartColumn,
+            count: newAlerts || undefined,
+          },
           { id: "guide", label: "Guide", icon: BookOpen },
         ]}
       />

@@ -1059,7 +1059,10 @@ export function Screen({
                             ))}
                           </button>
                         )}
-                        {!dock && <StatusChip all={all} worst={worstStatus} />}
+                        {/* Shown only when something is wrong: the green "all good" dot was noise (team, 1 Dec). */}
+                        {!dock && worstStatus.level !== "ok" && (
+                          <StatusChip all={all} worst={worstStatus} />
+                        )}
                         <ThemeToggle />
                         {right}
                       </div>

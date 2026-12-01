@@ -38,12 +38,20 @@ function requireCaregiver(actor: Profile) {
     throw new HttpError(403, "Cuma buat akun pendamping.");
 }
 
-/** Throws 403 unless `caregiver` has an active, consented link to `patientId`. */
+/**
+ * Throws 403 unless `actor` may read `patientId` here: a caregiver with an active, consented
+ * link, or the patient themself (a family member using the patient's own login on a second
+ * phone sees exactly what that login already sees in /phone; no new access).
+ */
 export async function requireLinked(
   db: Db,
   caregiver: Profile,
   patientId: string,
 ) {
+  if (caregiver.role === Role.PATIENT) {
+    if (caregiver.id !== patientId) throw new HttpError(403, NOT_LINKED);
+    return { id: caregiver.id, displayName: caregiver.displayName };
+  }
   requireCaregiver(caregiver);
   const link = await db.careLink.findFirst({
     where: activeLink(caregiver.id, patientId),
@@ -51,6 +59,129 @@ export async function requireLinked(
   });
   if (!link) throw new HttpError(403, NOT_LINKED);
   return link.patient;
+}
+
+/** Days the patient list summarises (this week). */
+export const LIST_DAYS = 7;
+
+/**
+ * Small "report at a glance" per patient for the list screen. Call ONLY with ids the caller is
+ * already allowed to see (myLinks filters to active links / self first). A log of what happened,
+ * never a progress score (AGENTS.md).
+ */
+export async function patientSummaries(
+  db: Db,
+  ids: string[],
+  now = Date.now(),
+) {
+  const out = new Map<
+    string,
+    {
+      lastSessionAt: Date | null;
+      week: { status: string; startedAt: Date; breaches: number }[];
+      alerts7: number;
+      last: {
+        startedAt: Date;
+        status: string;
+        exercise: { slug: string; name: string };
+        maxAngleDeg: number | null;
+        limitDeg: number;
+      } | null;
+    }
+  >();
+  if (!ids.length) return out;
+  const since = new Date(now - LIST_DAYS * DAY_MS);
+  const [lastAt, week, alerts] = await Promise.all([
+    db.rehabSession.groupBy({
+      by: ["patientId"],
+      where: { patientId: { in: ids }, deletedAt: null },
+      _max: { startedAt: true },
+    }),
+    db.rehabSession.findMany({
+      where: {
+        patientId: { in: ids },
+        deletedAt: null,
+        startedAt: { gte: since },
+      },
+      orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+      take: 300,
+      select: {
+        patientId: true,
+        status: true,
+        startedAt: true,
+        envelope: { select: { maxAngleDeg: true } },
+        planExercise: {
+          select: { exercise: { select: { slug: true, name: true } } },
+        },
+        attempt: { select: { maxAngleDeg: true } },
+        _count: { select: { breaches: { where: { deletedAt: null } } } },
+      },
+    }),
+    db.alert.groupBy({
+      by: ["patientId"],
+      where: {
+        patientId: { in: ids },
+        deletedAt: null,
+        createdAt: { gte: since },
+      },
+      _count: { _all: true },
+    }),
+  ]);
+  for (const id of ids)
+    out.set(id, { lastSessionAt: null, week: [], alerts7: 0, last: null });
+  for (const r of lastAt) {
+    const o = out.get(r.patientId);
+    if (o) o.lastSessionAt = r._max.startedAt;
+  }
+  for (const r of alerts) {
+    const o = out.get(r.patientId);
+    if (o) o.alerts7 = r._count._all;
+  }
+  for (const s of week) {
+    const o = out.get(s.patientId);
+    if (!o) continue;
+    o.week.push({
+      status: s.status,
+      startedAt: s.startedAt,
+      breaches: s._count.breaches,
+    });
+    // Newest first, so the first one with a measurement is "the last real session".
+    if (!o.last && s.attempt)
+      o.last = {
+        startedAt: s.startedAt,
+        status: s.status,
+        exercise: s.planExercise.exercise,
+        maxAngleDeg: s.attempt.maxAngleDeg,
+        limitDeg: s.envelope.maxAngleDeg,
+      };
+  }
+  return out;
+}
+
+/**
+ * Who this login can look at, each with a summary. A caregiver: active links (+ pending ones,
+ * which show no data). A patient: only themself.
+ */
+export async function myPatients(db: Db, actor: Profile, now = Date.now()) {
+  const links =
+    actor.role === Role.PATIENT
+      ? [
+          {
+            linkId: "self",
+            active: true,
+            since: null,
+            patient: { id: actor.id, displayName: actor.displayName },
+          },
+        ]
+      : await myLinks(db, actor);
+  const ids = links.flatMap((l) =>
+    l.active && l.patient ? [l.patient.id] : [],
+  );
+  const sum = await patientSummaries(db, ids, now);
+  return links.map((l) => ({
+    ...l,
+    summary: l.active && l.patient ? (sum.get(l.patient.id) ?? null) : null,
+  }));
 }
 
 /** Active links (data visible) and pending ones (code entered, waiting for consent). */
@@ -205,4 +336,4 @@ export async function caregiverReport(
 }
 
 export type CaregiverReport = Awaited<ReturnType<typeof caregiverReport>>;
-export type CaregiverLinks = Awaited<ReturnType<typeof myLinks>>;
+export type CaregiverLinks = Awaited<ReturnType<typeof myPatients>>;

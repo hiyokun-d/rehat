@@ -319,22 +319,22 @@ export function BodyBuddy({
   return (
     <figure className="flex flex-col items-center">
       {bubble !== null && (
-      <motion.div
-        key={mood}
-        initial={{ opacity: 0, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        className={`mb-1 rounded-full px-3 py-1 text-sm font-semibold ${
-          mood === "alarmed"
-            ? "bg-danger-soft text-danger"
-            : mood === "worried" || mood === "paused"
-              ? "bg-warning-soft text-warning"
-              : mood === "calm"
-                ? "bg-success-soft text-success"
-                : "bg-surface-2 text-muted"
-        }`}
-      >
-        {bubble ?? BUBBLE[mood]}
-      </motion.div>
+        <motion.div
+          key={mood}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          className={`mb-1 rounded-full px-3 py-1 text-sm font-semibold ${
+            mood === "alarmed"
+              ? "bg-danger-soft text-danger"
+              : mood === "worried" || mood === "paused"
+                ? "bg-warning-soft text-warning"
+                : mood === "calm"
+                  ? "bg-success-soft text-success"
+                  : "bg-surface-2 text-muted"
+          }`}
+        >
+          {bubble ?? BUBBLE[mood]}
+        </motion.div>
       )}
       <motion.svg
         viewBox="0 0 200 260"

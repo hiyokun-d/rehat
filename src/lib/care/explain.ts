@@ -14,8 +14,12 @@ export type Zone = "rest" | "ok" | "near" | "over" | "none";
 /** Below this share of the limit we call it "rest / barely moving". Display only. */
 const REST_FRACTION = 0.15;
 
-export function zoneOf(value: number | null | undefined, limit: number | null | undefined): Zone {
-  if (value == null || !limit || limit <= 0 || !Number.isFinite(value)) return "none";
+export function zoneOf(
+  value: number | null | undefined,
+  limit: number | null | undefined,
+): Zone {
+  if (value == null || !limit || limit <= 0 || !Number.isFinite(value))
+    return "none";
   const r = value / limit;
   if (r > 1) return "over";
   if (r >= NEAR_FRACTION) return "near";
@@ -23,7 +27,10 @@ export function zoneOf(value: number | null | undefined, limit: number | null | 
   return "ok";
 }
 
-export const ZONE_TONE: Record<Zone, "success" | "warning" | "danger" | "neutral" | "primary"> = {
+export const ZONE_TONE: Record<
+  Zone,
+  "success" | "warning" | "danger" | "neutral" | "primary"
+> = {
   rest: "neutral",
   ok: "success",
   near: "warning",
@@ -40,7 +47,10 @@ export const ZONE_LABEL: Record<Zone, string> = {
 };
 
 /** One sentence for the arm angle right now / at its highest. */
-export function angleSentence(value: number | null | undefined, limit: number | null | undefined): string {
+export function angleSentence(
+  value: number | null | undefined,
+  limit: number | null | undefined,
+): string {
   const z = zoneOf(value, limit);
   const v = value == null ? 0 : Math.round(value);
   const l = limit == null ? 0 : Math.round(limit);
@@ -59,17 +69,24 @@ export function angleSentence(value: number | null | undefined, limit: number | 
 }
 
 /** Speed in words. Caregivers do not think in °/s, they think "too fast / jerky". */
-export function speedSentence(value: number | null | undefined, limit: number | null | undefined): string {
+export function speedSentence(
+  value: number | null | undefined,
+  limit: number | null | undefined,
+): string {
   const z = zoneOf(value, limit);
-  if (z === "over") return "Kecepetan, lewat batas speed dari terapis. Ingetin buat pelan-pelan.";
-  if (z === "near") return "Agak cepet. Masih oke, tapi lebih pelan lebih baik.";
+  if (z === "over")
+    return "Kecepetan, lewat batas speed dari terapis. Ingetin buat pelan-pelan.";
+  if (z === "near")
+    return "Agak cepet. Masih oke, tapi lebih pelan lebih baik.";
   if (z === "none") return "Belum ada data speed.";
   return "Speed-nya pelan & santai. Perfect.";
 }
 
 /** Speed as a share of the limit, clamped for drawing a bar. */
-export const shareOf = (value: number | null | undefined, limit: number | null | undefined) =>
-  value == null || !limit ? 0 : Math.max(0, Math.min(1.25, value / limit));
+export const shareOf = (
+  value: number | null | undefined,
+  limit: number | null | undefined,
+) => (value == null || !limit ? 0 : Math.max(0, Math.min(1.25, value / limit)));
 
 export type SessionStatus = "COMPLETED" | "CANNOT_DO" | "POSTPONED";
 
@@ -123,14 +140,25 @@ const startOfDay = (t: number) => {
 };
 
 /** Last `days` days (oldest first, today last), grouped by the phone's local day. */
-export function dayBuckets(sessions: DaySession[], now: number, days = 7): DayBucket[] {
+export function dayBuckets(
+  sessions: DaySession[],
+  now: number,
+  days = 7,
+): DayBucket[] {
   const today = startOfDay(now);
   const out: DayBucket[] = [];
   for (let i = days - 1; i >= 0; i--) {
     // Step by calendar day, not 24 h, so a DST change cannot skip or repeat a day.
     const d = new Date(today);
     d.setDate(d.getDate() - i);
-    out.push({ day: d.getTime(), done: 0, cannot: 0, postponed: 0, breaches: 0, peakRatio: null });
+    out.push({
+      day: d.getTime(),
+      done: 0,
+      cannot: 0,
+      postponed: 0,
+      breaches: 0,
+      peakRatio: null,
+    });
   }
   const byDay = new Map(out.map((b) => [b.day, b]));
   for (const s of sessions) {
@@ -140,7 +168,8 @@ export function dayBuckets(sessions: DaySession[], now: number, days = 7): DayBu
     else if (s.status === "CANNOT_DO") b.cannot++;
     else b.postponed++;
     b.breaches += s.breaches;
-    if (s.peakRatio != null) b.peakRatio = Math.max(b.peakRatio ?? 0, s.peakRatio);
+    if (s.peakRatio != null)
+      b.peakRatio = Math.max(b.peakRatio ?? 0, s.peakRatio);
   }
   return out;
 }
@@ -153,8 +182,16 @@ export function dayWord(t: number | string | Date, now: number): string {
   const y = new Date(today);
   y.setDate(y.getDate() - 1);
   if (d === y.getTime()) return "Kemarin";
-  return new Date(d).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" });
+  return new Date(d).toLocaleDateString("id-ID", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 }
 
 export const minutes = (ms: number | null | undefined) =>
-  ms == null ? "–" : ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))} dtk` : `${Math.round(ms / 60_000)} mnt`;
+  ms == null
+    ? "–"
+    : ms < 60_000
+      ? `${Math.max(1, Math.round(ms / 1000))} dtk`
+      : `${Math.round(ms / 60_000)} mnt`;
