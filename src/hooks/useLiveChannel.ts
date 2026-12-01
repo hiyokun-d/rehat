@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { freshChannel } from "@/lib/live/channel";
 import {
   LIVE_EVENT,
   type LiveMsg,
@@ -67,37 +68,44 @@ export function useLiveChannel({
     setState("connecting");
     setError(null);
 
-    const ch = supabase.channel(topic, {
-      config: {
-        private: true, // RLS on realtime.messages decides who may join
-        broadcast: { self: false, ack: false },
-        presence: { key: deviceId },
-      },
-    });
-    chRef.current = ch;
-
-    ch.on("broadcast", { event: LIVE_EVENT }, ({ payload }) =>
-      handle(payload),
-    ).on("presence", { event: "sync" }, () => {
-      const st = ch.presenceState<LivePeer>();
-      // One entry per device; a device that reconnected may briefly appear twice.
-      const list = Object.values(st)
-        .map((metas) => metas[metas.length - 1])
-        .filter(Boolean) as unknown as LivePeer[];
-      setPeers(list.filter((p) => p.deviceId !== deviceId));
-    });
+    let ch: RealtimeChannel | null = null;
 
     (async () => {
+      const c = await freshChannel(supabase, topic, {
+        config: {
+          private: true, // RLS on realtime.messages decides who may join
+          broadcast: { self: false, ack: false },
+          presence: { key: deviceId },
+        },
+      });
+      if (stopped) {
+        supabase.removeChannel(c).catch(() => {});
+        return;
+      }
+      ch = c;
+      chRef.current = c;
+
+      c.on("broadcast", { event: LIVE_EVENT }, ({ payload }) =>
+        handle(payload),
+      ).on("presence", { event: "sync" }, () => {
+        const st = c.presenceState<LivePeer>();
+        // One entry per device; a device that reconnected may briefly appear twice.
+        const list = Object.values(st)
+          .map((metas) => metas[metas.length - 1])
+          .filter(Boolean) as unknown as LivePeer[];
+        setPeers(list.filter((p) => p.deviceId !== deviceId));
+      });
+
       // Private channels need the user's JWT on the realtime socket.
       await supabase.realtime.setAuth().catch(() => {});
       if (stopped) return;
-      ch.subscribe(async (status, err) => {
+      c.subscribe(async (status, err) => {
         if (stopped) return;
         if (status === "SUBSCRIBED") {
           setState("open");
           setError(null);
           if (withPresence && meRef.current)
-            await ch.track(meRef.current).catch(() => {});
+            await c.track(meRef.current).catch(() => {});
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           setState("error");
           setError(
@@ -114,7 +122,7 @@ export function useLiveChannel({
     return () => {
       stopped = true;
       chRef.current = null;
-      supabase.removeChannel(ch).catch(() => {});
+      if (ch) supabase.removeChannel(ch).catch(() => {});
     };
   }, [enabled, topic, deviceId, withPresence]);
 

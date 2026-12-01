@@ -93,6 +93,8 @@ import {
   waitForVoices,
 } from "@/lib/speech";
 import { AccountCard } from "./AccountCard";
+import { ActingHistory } from "./ActingHistory";
+import { ActingStrip } from "./ActingStrip";
 import { LiveHero } from "./LiveHero";
 import { LiveInfo } from "./LiveInfo";
 import { MyQuickReport } from "./MyQuickReport";
@@ -479,7 +481,7 @@ export function PhoneApp() {
       <Screen
         who={phoneWho}
         link={phoneLink}
-        title="Riwayat latihan"
+        title="Rehat"
         subtitle="Tersimpan di HP ini. Bisa dibuka tanpa internet."
         narrow
         standalone
@@ -603,7 +605,7 @@ export function PhoneApp() {
       <Screen
         who={phoneWho}
         link={phoneLink}
-        title={sensorMode === "iot" ? "Sensor IoT" : "Rehat"}
+        title="Rehat"
         subtitle={
           sensorMode === "iot"
             ? "Tier 1, pasang dan cek perangkat"
@@ -625,6 +627,13 @@ export function PhoneApp() {
           speak={sayNurse}
         />
 
+        {backend.acting && (
+          <ActingStrip
+            id={backend.acting.id}
+            name={backend.acting.displayName}
+            live={patientLive.state}
+          />
+        )}
         <PageIn from="left">
           <SwitchView value={tab} order={PHONE_TABS}>
             {tab === "train" && (
@@ -686,31 +695,12 @@ export function PhoneApp() {
                   </Alert>
                 )}
                 {backend.acting && (
-                  <Card
-                    title={`Latihan bareng ${backend.acting.displayName}`}
-                    icon={HeartHandshake}
-                  >
+                  <Card title="HP kamu jadi sensornya" icon={HeartHandshake}>
                     <ul className="space-y-1.5 text-base">
-                      <li>HP kamu jadi sensornya (sensor HP atau IoT).</li>
+                      <li>Pasang di lengan {backend.acting.displayName}.</li>
                       <li>Batasnya tetap dari terapis.</li>
-                      <li>
-                        Hasilnya masuk ke report {backend.acting.displayName},
-                        tercatat "by pendamping".
-                      </li>
+                      <li>Hasilnya tercatat "by pendamping".</li>
                     </ul>
-                    <p className="mt-2 text-sm text-muted">
-                      {patientLive.state === "open"
-                        ? "Live on: terapis bisa lihat gerakannya."
-                        : patientLive.state === "error"
-                          ? (patientLive.error ?? "Live gagal nyambung.")
-                          : "Nyambung ke live…"}
-                    </p>
-                    <Link
-                      href={`/care?p=${backend.acting.id}`}
-                      className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-primary"
-                    >
-                      <ArrowLeft size={18} aria-hidden /> Balik ke Care
-                    </Link>
                   </Card>
                 )}
                 {sensorMode === "phone" &&
@@ -779,7 +769,7 @@ export function PhoneApp() {
                 {sensorMode === "phone" && (
                   <>
                     <Button size="xl" icon={Play} onClick={begin}>
-                      Mulai latihan
+                      Start latihan
                     </Button>
                     <p className="text-base text-muted">
                       Nanti diminta izin sensor gerak dan suara. Layar tetap
@@ -806,6 +796,8 @@ export function PhoneApp() {
                       : "Laptop belum nyambung. Sesi dikirim pas udah nyambung."}
                   </p>
                 )}
+                {/* Caregiver acting for a patient: THAT patient's history, same as /care. */}
+                {backend.acting && <ActingHistory id={backend.acting.id} />}
                 {/* Signed in as a patient: the history from every device, from the server. */}
                 {patientLive.isPatient && <MyQuickReport />}
                 {patientLive.isPatient && <MyServerHistory />}
@@ -997,6 +989,14 @@ export function PhoneApp() {
           </Alert>
         )}
 
+        {backend.acting && (
+          <ActingStrip
+            id={backend.acting.id}
+            name={backend.acting.displayName}
+            live={patientLive.state}
+            canLeave={phase === "idle"}
+          />
+        )}
         {/* Always a visible way out (team, 1 Dec 2026: "I don't know how to get out"). While
           an exercise runs, leaving goes through Selesai / Stop below so the session is saved. */}
         <div className="flex min-h-10 items-center justify-between gap-2">

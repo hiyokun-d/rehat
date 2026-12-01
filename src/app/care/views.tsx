@@ -152,10 +152,10 @@ export function StartHere({ href, name }: { href: string; name: string }) {
           <Smartphone size={20} aria-hidden />
         </span>
         <div className="min-w-0">
-          <div className="text-lg font-semibold">Latihan bareng {name}</div>
+          <div className="text-lg font-semibold">Pakai HP kamu</div>
           <p className="text-sm text-muted">
-            HP {name} lagi nggak bisa? Start dari HP kamu aja. Batasnya tetap
-            dari terapis.
+            Pasang HP kamu di lengan {name}, terus Start. Batasnya tetap dari
+            terapis, hasilnya masuk ke report {name}.
           </p>
         </div>
       </div>

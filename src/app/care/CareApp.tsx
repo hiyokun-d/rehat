@@ -463,10 +463,10 @@ function Linked({
       narrow
       standalone
     >
-      <PageIn from="left">
+      <PageIn from="left" className="space-y-4">
         <div className="space-y-4">
           {listTab !== "guide" && greeting}
-          <SwitchView value={listTab} order={LIST_TABS}>
+          <SwitchView value={listTab} order={LIST_TABS} className="space-y-4">
             {listTab === "patients" && (
               <>
                 {error && (
@@ -627,16 +627,16 @@ function Dashboard({
     >
       {/* Opening a patient: the page slides in from the right (going deeper). The bottom bar
           stays outside: a transformed parent would break its position: fixed. */}
-      <PageIn from="right">
+      <PageIn from="right" className="space-y-4">
         <button
           type="button"
           onClick={onBack}
-          className="mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+          className="-mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
         >
           <ArrowLeft size={16} aria-hidden /> Semua pasien
         </button>
         {/* The patient gets their own area, not the header (team, 1 Dec 2026). */}
-        <section className="mb-4 flex items-center gap-3 rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
+        <section className="flex items-center gap-3 rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
           <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-fg">
             {patient.displayName.trim().charAt(0).toUpperCase() || "?"}
           </span>

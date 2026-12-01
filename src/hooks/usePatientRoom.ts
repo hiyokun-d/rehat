@@ -11,6 +11,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { PhoneLive } from "@/app/dashboard/LivePanel";
 import type { LiveState } from "@/hooks/useLiveChannel";
+import { freshChannel } from "@/lib/live/channel";
 import {
   LIVE_EVENT,
   type LiveMsg,
@@ -101,13 +102,17 @@ async function open(room: Room) {
   const supabase = createClient();
   set(room, { state: "connecting" });
   const me = room.me;
-  const ch = supabase.channel(room.topic, {
+  const ch = await freshChannel(supabase, room.topic, {
     config: {
       private: true, // RLS on realtime.messages decides who may join
       broadcast: { self: false, ack: false },
       presence: { key: me.deviceId },
     },
   });
+  if (room.stopped || room.refs === 0) {
+    supabase.removeChannel(ch).catch(() => {});
+    return;
+  }
   room.ch = ch;
   ch.on("broadcast", { event: LIVE_EVENT }, ({ payload }) => {
     const m = parseLiveMsg(payload);
@@ -128,7 +133,17 @@ async function open(room: Room) {
       await ch.track(me).catch(() => {});
     } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT")
       set(room, { state: "error" });
-    else if (status === "CLOSED") set(room, { state: "connecting" });
+    else if (status === "CLOSED") {
+      // Closed under us (e.g. another page took this topic over via freshChannel) while still
+      // in use: open a new one, otherwise the room would show "connecting" forever.
+      set(room, { state: "connecting" });
+      if (room.ch === ch && room.refs > 0) {
+        room.ch = null;
+        setTimeout(() => {
+          if (!room.stopped && room.refs > 0 && !room.ch) void open(room);
+        }, 500);
+      }
+    }
   });
 }
 

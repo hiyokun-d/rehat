@@ -176,6 +176,16 @@ export function BodyBuddy({
     zone?: { x: number; y: number };
   } = {};
 
+  // Phone on the trunk or head (not drawn by side()): point at those instead. Called while
+  // rendering the notes, after side("L") / side("R") have filled anchors.seg for limbs.
+  const segAnchor = () =>
+    anchors.seg ??
+    (has("trunk", "C")
+      ? { x: (hip.x + neck.x) / 2, y: (hip.y + neck.y) / 2 }
+      : has("head", "C")
+        ? { x: headC.x, y: headC.y + 12 }
+        : undefined);
+
   const side = (s: Side, dx: number) => {
     // Rest pose for segments without any reading: arms hang slightly forward with a soft elbow,
     // so they do not disappear into the body. Purely a drawing default, not a measured angle.
@@ -240,10 +250,19 @@ export function BodyBuddy({
         </g>
       );
     };
-    if (has("upper-arm", s))
-      anchors.seg = { x: (sh.x + el.x) / 2, y: (sh.y + el.y) / 2 };
-    else if (has("forearm", s))
-      anchors.seg = { x: (el.x + wr.x) / 2, y: (el.y + wr.y) / 2 };
+    // "HP di sini" points at whichever segment carries a phone (any limb, not just the arm).
+    const mid = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+    });
+    if (!anchors.seg) {
+      if (has("upper-arm", s)) anchors.seg = mid(sh, el);
+      else if (has("forearm", s)) anchors.seg = mid(el, wr);
+      else if (has("hand", s)) anchors.seg = mid(wr, hd);
+      else if (has("thigh", s)) anchors.seg = mid(hp, kn);
+      else if (has("shank", s)) anchors.seg = mid(kn, an);
+      else if (has("foot", s)) anchors.seg = mid(an, to);
+    }
     return (
       <g opacity={s === "L" ? 0.45 : 1}>
         {ghost(sh, 40, gUa)}
@@ -453,9 +472,9 @@ export function BodyBuddy({
                 label: "Muka = status",
                 color: "var(--color-text)",
               },
-              anchors.seg && {
+              segAnchor() && {
                 key: "seg",
-                at: anchors.seg,
+                at: segAnchor() as { x: number; y: number },
                 box: { x: -108, y: 130 },
                 label: "HP di sini",
                 color: "var(--color-primary)",

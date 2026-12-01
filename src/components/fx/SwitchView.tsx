@@ -19,10 +19,13 @@ export function SwitchView<T extends string>({
   value,
   order,
   children,
+  className,
 }: {
   value: T;
   order: readonly T[];
   children: React.ReactNode;
+  /** Gap between several children (the wrapper is one box to its parent). */
+  className?: string;
 }) {
   const reduce = useReducedMotionConfig();
   const prev = useRef(value);
@@ -53,6 +56,7 @@ export function SwitchView<T extends string>({
       <AnimatePresence mode="wait" initial={false} custom={dir}>
         <motion.div
           key={value}
+          className={className}
           custom={dir}
           variants={
             reduce

@@ -9,8 +9,12 @@ import { cine } from "./springs";
 export function PageIn({
   children,
   from = "right",
+  className = "space-y-6",
 }: {
   children: React.ReactNode;
+  /** Screen spaces its direct children (space-y-6); this wrapper becomes that one child, so it
+   *  re-applies the same gap to what it wraps. */
+  className?: string;
   /** Where it comes from: "right" = going deeper (open a patient), "left" = going back. */
   from?: "right" | "left" | "below";
 }) {
@@ -18,6 +22,7 @@ export function PageIn({
   if (reduce)
     return (
       <motion.div
+        className={className}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.15 }}
@@ -29,6 +34,7 @@ export function PageIn({
   const y = from === "below" ? 28 : 0;
   return (
     <motion.div
+      className={className}
       initial={{
         opacity: 0,
         x,

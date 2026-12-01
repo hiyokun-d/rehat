@@ -12,7 +12,7 @@ import { ZoneBar } from "@/components/care/ZoneBar";
 import { zoneOf } from "@/lib/care/explain";
 import { cn } from "@/lib/cn";
 import { CONDITIONS, type CondCode } from "@/lib/live/condition";
-import type { Placement, Side } from "@/lib/live/placement";
+import type { Placement, Segment, Side } from "@/lib/live/placement";
 import type { ExerciseId } from "@/lib/rehab/defaults";
 
 type Phase = "idle" | "calibrating" | "running" | "paused";
@@ -56,14 +56,14 @@ export function LiveHero({
 }) {
   const reduce = useReducedMotionConfig();
   const live = phase === "running" || phase === "paused";
-  // Which segment to draw: where the phone is, else what the exercise measures.
-  const segment =
-    placement?.segment === "forearm" || placement?.segment === "upper-arm"
-      ? placement.segment
-      : exercise === "elbow-flexion"
-        ? "forearm"
-        : "upper-arm";
-  const side: Side = placement?.side === "L" ? "L" : "R";
+  // Which segment to draw: wherever the phone is placed (any body part from the picker), else
+  // what the exercise measures. The therapist's limit (ghost arm) is only drawn when the phone
+  // is on the segment that exercise measures; on another body part it would be meaningless.
+  const exSeg: Segment = exercise === "elbow-flexion" ? "forearm" : "upper-arm";
+  const segment: Segment = placement?.segment ?? exSeg;
+  const side: Side = placement?.side ?? "R";
+  const showLimit =
+    segment === exSeg && (segment === "upper-arm" || segment === "forearm");
   const angle = live ? Math.max(0, angleDeg) : 0;
   const zone = breach ? "over" : live ? zoneOf(angle, limitDeg) : "none";
 
@@ -120,7 +120,11 @@ export function LiveHero({
         <BodyBuddy
           segments={[{ segment, side, angleDeg: live ? angle : null, tone }]}
           worst={{ code, ...CONDITIONS[code] }}
-          ghosts={[{ segment, side, limitDeg }]}
+          ghosts={
+            showLimit && (segment === "upper-arm" || segment === "forearm")
+              ? [{ segment, side, limitDeg }]
+              : []
+          }
           size={190}
           bubble={bubble}
           caption={null}
