@@ -7,7 +7,7 @@
 // times a second and lets BodyBuddy's own spring smooth the motion in between, instead of a 60 fps
 // loop. It plays once when scrolled into view and only replays on tap; with reduced motion / lite
 // mode it shows a single still frame. Nothing animates forever.
-import { Play, RotateCcw } from "lucide-react";
+import { ChartColumn, Play, RotateCcw } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -267,8 +267,140 @@ export function SessionReplay({
           </AnimatePresence>
         </div>
       </div>
-      <ZoneBar className="mt-2" value={angle} limit={limit} />
+      <ZoneBar
+        className="mt-2"
+        value={playing ? angle : maxSeen || angle}
+        limit={limit}
+      />
       <Legend />
+    </div>
+  );
+}
+
+/** One line per session peak, median dashed, like the therapist's 28-day trend. Descriptive only. */
+export function TrendLine({
+  points,
+}: {
+  points: { t: string; maxDeg: number }[];
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  if (points.length < 2)
+    return (
+      <p className="text-base text-muted">Grafik muncul setelah 2 sesi.</p>
+    );
+  const W = 320;
+  const H = 150;
+  const L = 32;
+  const ys = points.map((p) => p.maxDeg);
+  const sorted = [...ys].sort((a, b) => a - b);
+  const median =
+    sorted.length % 2
+      ? sorted[(sorted.length - 1) / 2]
+      : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+  const y0 = Math.floor((Math.min(...ys, median) - 5) / 5) * 5;
+  const y1 = Math.ceil((Math.max(...ys, median) + 5) / 5) * 5;
+  const xs = points.map((p) => Date.parse(p.t));
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs, x0 + 1);
+  const sx = (x: number) => L + ((x - x0) / (x1 - x0)) * (W - L - 8);
+  const sy = (y: number) =>
+    H - 22 - ((y - y0) / Math.max(1, y1 - y0)) * (H - 30);
+  const days = (x1 - x0) / 86_400_000;
+  const slope = days > 0 ? ((ys[ys.length - 1] - ys[0]) / days) * 7 : 0;
+  const headline =
+    Math.abs(slope) < 0.5
+      ? "Puncak sudut cenderung stabil."
+      : `Puncak sudut cenderung ${slope > 0 ? "naik" : "turun"} ${Math.abs(slope).toFixed(1)}° per minggu.`;
+  const fmtDay = (t: string) =>
+    new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  const h = hover != null ? points[hover] : null;
+  return (
+    <div>
+      <p className="flex items-center gap-2 text-base font-semibold">
+        <ChartColumn size={18} className="text-primary" aria-hidden />
+        {headline}
+      </p>
+      <p className="mt-1 text-sm text-muted">{points.length} sesi terakhir</p>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="mt-3 w-full"
+        role="img"
+        aria-label="Grafik puncak sudut per sesi"
+      >
+        {[y0, (y0 + y1) / 2, y1].map((v) => (
+          <g key={v}>
+            <line
+              x1={L}
+              x2={W}
+              y1={sy(v)}
+              y2={sy(v)}
+              stroke="var(--color-border)"
+            />
+            <text
+              x={L - 4}
+              y={sy(v) + 3}
+              textAnchor="end"
+              fontSize="9"
+              fill="var(--color-muted)"
+            >
+              {Math.round(v)}°
+            </text>
+          </g>
+        ))}
+        <line
+          x1={L}
+          x2={W}
+          y1={sy(median)}
+          y2={sy(median)}
+          stroke="var(--color-primary)"
+          strokeDasharray="4 3"
+        />
+        <polyline
+          fill="none"
+          stroke="var(--color-series-1)"
+          strokeWidth={2}
+          points={points
+            .map((p) => `${sx(Date.parse(p.t))},${sy(p.maxDeg)}`)
+            .join(" ")}
+        />
+        {points.map((p, i) => (
+          // biome-ignore lint/a11y/noStaticElementInteractions: hover only repeats the value in the title
+          <circle
+            key={`${p.t}-${i}`}
+            cx={sx(Date.parse(p.t))}
+            cy={sy(p.maxDeg)}
+            r={hover === i || i === points.length - 1 ? 5 : 3.5}
+            fill={
+              i === points.length - 1
+                ? "var(--color-primary)"
+                : "var(--color-series-1)"
+            }
+            stroke="var(--color-surface)"
+            strokeWidth={1.5}
+            onMouseEnter={() => setHover(i)}
+            onMouseLeave={() => setHover(null)}
+          >
+            <title>{`${fmtDay(p.t)}: ${p.maxDeg.toFixed(1)}°`}</title>
+          </circle>
+        ))}
+        <text x={L} y={H - 4} fontSize="9" fill="var(--color-muted)">
+          {fmtDay(points[0].t)}
+        </text>
+        <text
+          x={W}
+          y={H - 4}
+          fontSize="9"
+          textAnchor="end"
+          fill="var(--color-muted)"
+        >
+          {fmtDay(points[points.length - 1].t)}
+        </text>
+      </svg>
+      <p className="mt-1 text-xs text-muted">
+        {h
+          ? `${fmtDay(h.t)} · puncak ${h.maxDeg.toFixed(1)}°`
+          : "Garis putus = median sesi · titik = puncak tiap sesi"}
+      </p>
     </div>
   );
 }
@@ -317,8 +449,8 @@ export function SessionChart({
           style={{ bottom: H * LIMIT_Y }}
         />
         <span
-          className="absolute left-0 z-20 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-danger shadow-sm"
-          style={{ bottom: H * LIMIT_Y + 4 }}
+          className="absolute left-0 z-20 mb-1 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-danger shadow-sm"
+          style={{ bottom: H * LIMIT_Y + 14 }}
         >
           batas terapis
         </span>

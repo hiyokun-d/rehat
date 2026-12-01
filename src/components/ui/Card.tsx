@@ -3,8 +3,9 @@
 // text while content changed) and no hover lift (a whole table card moving under the mouse is
 // distracting). Filter/shadow are not animated, so nothing is left behind on the element that
 // could trap fixed-position children. `tone` adds a coloured edge for status cards.
-import type { LucideIcon } from "lucide-react";
-import { motion } from "motion/react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 import { cine } from "@/components/fx/springs";
 import { cn } from "@/lib/cn";
 
@@ -22,6 +23,9 @@ export interface CardProps {
   actions?: React.ReactNode;
   className?: string;
   tone?: keyof typeof toneCls;
+  /** Adds a chevron so the reader can collapse the card. */
+  collapsible?: boolean;
+  defaultOpen?: boolean;
   children: React.ReactNode;
 }
 
@@ -31,8 +35,11 @@ export function Card({
   actions,
   className,
   tone,
+  collapsible = false,
+  defaultOpen = true,
   children,
 }: CardProps) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
@@ -44,20 +51,60 @@ export function Card({
         className,
       )}
     >
-      {(title || actions) && (
+      {(title || actions || collapsible) && (
         <header className="mb-4 flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2.5 text-lg font-semibold text-text">
-            {Icon && (
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-primary">
-                <Icon size={18} aria-hidden />
+          {collapsible ? (
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              className="flex min-h-9 min-w-0 items-center gap-2.5 text-left"
+            >
+              {Icon && (
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                  <Icon size={18} aria-hidden />
+                </span>
+              )}
+              <span className="truncate text-lg font-semibold text-text">
+                {title}
               </span>
-            )}
-            {title}
-          </h2>
+              <motion.span animate={{ rotate: open ? 0 : -90 }}>
+                <ChevronDown
+                  size={18}
+                  className="shrink-0 text-muted"
+                  aria-hidden
+                />
+              </motion.span>
+            </button>
+          ) : (
+            <h2 className="flex items-center gap-2.5 text-lg font-semibold text-text">
+              {Icon && (
+                <span className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                  <Icon size={18} aria-hidden />
+                </span>
+              )}
+              {title}
+            </h2>
+          )}
           {actions}
         </header>
       )}
-      {children}
+      {collapsible ? (
+        <AnimatePresence initial={false}>
+          {open && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              {children}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      ) : (
+        children
+      )}
     </motion.section>
   );
 }

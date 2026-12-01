@@ -8,7 +8,7 @@
 // (session subtitle, history, dashboard condition), so nothing pretends a pod measured anything.
 // (Team removed the "Tier 1 · simulasi" badge on 30 Nov; the session labels above remain.)
 //
-// The "Kalau ada bahaya" card keeps the IoT tab from being a screen without an emergency exit:
+// The "Peringatan" card keeps the IoT tab from being a screen without an emergency exit:
 // what happens on a breach / lost sensor (therapist envelope + not-monitored = not-safe rule,
 // AGENTS.md) and the same SOS button as everywhere else.
 import {
@@ -147,9 +147,7 @@ export function IoTPage({
             className="shrink-0 text-danger"
             aria-hidden
           />
-          <h2 className="font-display text-lg font-semibold">
-            Kalau ada bahaya
-          </h2>
+          <h2 className="font-display text-lg font-semibold">Peringatan</h2>
         </div>
         <ul className="space-y-2">
           {DANGER.map(({ icon: Icon, text }) => (

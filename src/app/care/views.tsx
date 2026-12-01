@@ -7,6 +7,7 @@ import {
   Activity,
   BellRing,
   CalendarDays,
+  ChartColumn,
   Check,
   ChevronRight,
   Clock,
@@ -60,7 +61,13 @@ import {
   worst,
 } from "@/lib/live/condition";
 import { drawAngle, exercisePlacement } from "@/lib/live/preview";
-import { Legend, PosePic, SessionChart, SessionReplay } from "./visuals";
+import {
+  Legend,
+  PosePic,
+  SessionChart,
+  SessionReplay,
+  TrendLine,
+} from "./visuals";
 
 type Room = ReturnType<typeof usePatientRoom>;
 type Tab = "home" | "live" | "report" | "guide";
@@ -169,6 +176,28 @@ export function StartHere({ href, name }: { href: string; name: string }) {
   );
 }
 
+/**
+ * Descriptive movement change, never a recovery claim. Only used when there are enough measured
+ * sessions to compare; the wording says it is movement log, not a medical judgement.
+ */
+function movementTrendNote(
+  sessions: CaregiverReport["sessions"],
+): string | null {
+  const measured = sessions
+    .filter((s) => s.attempt && s.limit?.maxAngleDeg)
+    .sort((a, b) => +new Date(a.startedAt) - +new Date(b.startedAt));
+  if (measured.length < 4) return null;
+  const half = Math.max(2, Math.floor(measured.length / 2));
+  const avg = (xs: typeof measured) =>
+    xs.reduce((a, s) => a + (s.attempt?.maxAngleDeg ?? 0), 0) / xs.length;
+  const delta = Math.round(
+    avg(measured.slice(-half)) - avg(measured.slice(0, half)),
+  );
+  if (delta <= 0) return null;
+  const limit = Math.round(measured[measured.length - 1].limit!.maxAngleDeg);
+  return `Ada perkembangan gerak: puncak sudut naik ${delta}° dibanding awal, masih di bawah batas terapis ${limit}°.`;
+}
+
 export function HomeView({
   name,
   report,
@@ -188,18 +217,14 @@ export function HomeView({
   const top = worst(rows.map((r) => r.cond.primary));
   if (!report) return <Skeleton className="h-64" />;
 
-  const today = report.sessions.filter(
-    (s) => dayWord(s.startedAt, now) === "Hari ini",
+  const measured = report.sessions.filter(
+    (s) => s.attempt && s.limit?.maxAngleDeg,
   );
-  const last = report.sessions.find((s) => s.attempt);
-  const todayAlerts = report.alerts.filter(
-    (a) => dayWord(a.createdAt, now) === "Hari ini",
-  );
+  const trendNote = movementTrendNote(report.sessions);
 
   return (
     <div className="space-y-4">
       {/* Live status: one big tappable card. */}
-      {report && <QuickReport sessions={report.sessions} name={name} />}
       <button
         type="button"
         onClick={() => go("live")}
@@ -239,83 +264,44 @@ export function HomeView({
         </Card>
       </button>
 
-      {!running && <StartHere href={startHref} name={name} />}
-
-      {todayAlerts.length > 0 && (
-        <Alert tone="danger" title={`${todayAlerts.length} alert hari ini`}>
-          Gerakan sempat lewat batas dari terapis. Cek dia oke nggak, terus
-          lihat detail di Report.
-        </Alert>
-      )}
-
-      {/* Today in icons, not percentages. */}
-      <Card title="Hari ini" icon={CalendarDays}>
-        {today.length === 0 ? (
-          <p className="text-base text-muted">
-            Belum ada latihan yang kecatat hari ini.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {today.map((s) => {
-              const I = STATUS_ICON[s.status];
-              const info = exerciseInfo(s.exercise.slug, s.exercise.name);
-              return (
-                <li key={s.id} className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      "grid size-9 place-items-center rounded-full",
-                      s.status === "COMPLETED" &&
-                        "bg-success-soft text-success",
-                      s.status === "CANNOT_DO" && "bg-surface-2 text-muted",
-                      s.status === "POSTPONED" &&
-                        "bg-warning-soft text-warning",
-                    )}
-                  >
-                    <I size={18} aria-hidden />
-                  </span>
-                  <span className="flex-1">
-                    <span className="block font-medium">{info.title}</span>
-                    <span className="block text-sm text-muted">
-                      {time(s.startedAt)} · {STATUS_WORD[s.status]}
-                      {s.attempt ? ` · ${s.attempt.reps} reps` : ""}
-                    </span>
-                  </span>
-                  {s.breaches > 0 && (
-                    <Badge tone="danger">{s.breaches} alert</Badge>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+      {/* Line trend like the therapist sees, from the same patient sessions. */}
+      <Card collapsible title="Grafik gerak" icon={ChartColumn}>
+        <TrendLine
+          points={measured
+            .slice()
+            .sort((a, b) => +new Date(a.startedAt) - +new Date(b.startedAt))
+            .map((x) => ({
+              t: new Date(x.startedAt).toISOString(),
+              maxDeg: x.attempt?.maxAngleDeg ?? 0,
+            }))}
+        />
+        {trendNote && <p className="mt-3 text-base">{trendNote}</p>}
       </Card>
 
-      {/* Last real session as a picture. */}
-      {last?.attempt && (
-        <Card title="Latihan terakhir" icon={Activity}>
-          <div className="mb-3">
-            <div className="font-semibold">
-              {exerciseInfo(last.exercise.slug, last.exercise.name).title}
-            </div>
-            <div className="text-sm text-muted">
-              {dayWord(last.startedAt, now)}, {time(last.startedAt)} ·{" "}
-              {last.attempt.reps} reps
-            </div>
-          </div>
-          <SessionReplay
-            slug={last.exercise.slug}
-            peak={last.attempt.maxAngleDeg}
-            limit={last.limit.maxAngleDeg}
-            size={120}
-          />
-          <p className="mt-3 text-base">
-            {angleSentence(last.attempt.maxAngleDeg, last.limit.maxAngleDeg)}
+      {report.alerts.length > 0 && (
+        <Card collapsible title="Peringatan" icon={OctagonAlert} tone="danger">
+          <ul className="space-y-2">
+            {report.alerts.slice(0, 4).map((a) => (
+              <li key={a.id} className="text-base">
+                <span className="font-medium">{a.exercise.name}</span> ·{" "}
+                {dayWord(a.createdAt, now)} · {a.level} ·{" "}
+                {a.breach
+                  ? `${Math.round(a.breach.value)}° dari batas ${Math.round(a.breach.limit)}°`
+                  : "dicek terapis"}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-muted">
+            HP kasih aba-aba dan bisa menjeda latihan sesuai aturan terapis.
+            Kalau ada gejala baru, telepon layanan darurat.
           </p>
         </Card>
       )}
 
+      <QuickReport sessions={report.sessions} name={name} now={now} />
+
       {/* The therapist's plan, each exercise drawn with its limit. */}
-      <Card title="Latihan dari terapis" icon={Hand}>
+      <Card collapsible title="Latihan dari terapis" icon={Hand}>
         {report.exercises.length === 0 ? (
           <p className="text-base text-muted">Terapis belum bikin program.</p>
         ) : (
@@ -862,9 +848,6 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
             <BellRing size={12} aria-hidden /> ada alert
           </span>
         </div>
-        <p className="mt-2 text-xs text-muted">
-          Ini catatan latihan aja, bukan nilai kesembuhan.
-        </p>
       </Card>
 
       {byEx.map(({ e, s }) => {
@@ -1111,9 +1094,6 @@ export function GuideView() {
         <p>
           Cuma catatan. "Nggak bisa" itu bukan gagal, justru bantu terapis
           nyesuaiin program.
-        </p>
-        <p className="text-muted">
-          Bukan nilai kesembuhan. Progress pemulihan dinilai terapis.
         </p>
       </GuideItem>
       <GuideItem
