@@ -72,7 +72,10 @@ export function AccountCard({
       <DemoLogin
         className="mb-3"
         here="patient"
-        elsewhere={[{ role: "nurse", href: "/dashboard" }]}
+        elsewhere={[
+          { role: "caregiver", href: "/care" },
+          { role: "nurse", href: "/dashboard" },
+        ]}
         onType={(e, p) => {
           setEmail(e);
           setPassword(p);

@@ -99,12 +99,17 @@ export function SessionHistory({
 
   if (sessions.length === 0)
     return (
-      <Card title="Riwayat latihan" icon={History}>
-        <p className="text-base">Belum ada sesi.</p>
+      <Card
+        title={side === "phone" ? "Di HP ini" : "Riwayat latihan"}
+        icon={History}
+      >
+        <p className="text-base">
+          {side === "phone" ? "Belum ada sesi di HP ini." : "Belum ada sesi."}
+        </p>
         <p className="mt-1 text-sm text-muted">
           {side === "phone"
-            ? "Tiap latihan yang selesai (tombol Selesai) disimpan di HP ini, tanpa internet juga bisa."
-            : "Sesi muncul di sini pas HP nyambung, atau impor file riwayat dari HP."}
+            ? "Abis latihan, hasilnya langsung nyimpen di sini. Offline juga bisa."
+            : "Sesi muncul pas HP pasien nyambung, atau import file riwayat dari HP."}
         </p>
         {onImport && <ImportButton onFile={importFile} />}
       </Card>

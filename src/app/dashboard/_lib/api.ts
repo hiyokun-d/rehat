@@ -42,6 +42,8 @@ import type { PatientOverview } from "@/lib/care/triage";
 
 export type OverviewRow = PatientOverview & {
   openHelp: { id: string; at: string }[];
+  /** Caregivers with an active, consented link (home side of the loop). */
+  caregivers?: { id: string; displayName: string }[];
 };
 
 export interface PatientRow {

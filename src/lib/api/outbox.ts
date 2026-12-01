@@ -139,6 +139,12 @@ export async function flushOutbox(
   api: Pick<ApiClient, "postSync">,
   userId: string,
   now = Date.now(),
+  /**
+   * Caregiver exercising for a linked patient: rows are queued under the scope key
+   * "<caregiverId>:<patientId>" (passed as `userId`), and sent with that patientId, so a session
+   * can never be uploaded under a different patient than the one it was recorded for.
+   */
+  patientId?: string,
 ): Promise<FlushResult> {
   const out: FlushResult = {
     sent: 0,
@@ -148,7 +154,7 @@ export async function flushOutbox(
   };
   for (const row of await store.due(userId, now)) {
     try {
-      const res = await api.postSync([row.payload]);
+      const res = await api.postSync([row.payload], patientId);
       const item = res.results[0];
       if (!item) throw new ApiError(502, "Respons sync tidak berisi hasil.");
       if (item.result === "rejected") {

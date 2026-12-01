@@ -28,6 +28,39 @@ export type AuthState =
 
 const FLUSH_EVERY_MS = 30_000;
 
+/** A caregiver exercising on THEIR phone for a linked patient (patient's phone died / none). */
+export interface ActingFor {
+  id: string;
+  displayName: string;
+}
+
+/**
+ * Who this login exercises for. A patient: themself (null). A caregiver: the patient in ?for=
+ * (from /care) if actively linked, else their first active link. Every check is repeated by the
+ * server (bundle + sync verify the CareLink); this only picks the target.
+ */
+async function resolveActingFor(): Promise<{
+  role: string | null;
+  acting: ActingFor | null;
+}> {
+  const me = await fetch("/api/me", { credentials: "same-origin" })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  if (me?.role !== "CAREGIVER") return { role: me?.role ?? null, acting: null };
+  const res = await fetch("/api/care/patients", { credentials: "same-origin" })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  const active: ActingFor[] = (res?.links ?? []).flatMap(
+    (l: { active: boolean; patient: ActingFor | null }) =>
+      l.active && l.patient ? [l.patient] : [],
+  );
+  const want = new URLSearchParams(location.search).get("for");
+  return {
+    role: "CAREGIVER",
+    acting: active.find((p) => p.id === want) ?? active[0] ?? null,
+  };
+}
+
 export function useBackend() {
   const api = useMemo(() => createApiClient(), []);
   const [auth, setAuth] = useState<AuthState>({ status: "loading" });
@@ -37,6 +70,15 @@ export function useBackend() {
   const userRef = useRef<string | null>(null);
   const cacheRef = useRef<BundleCache | null>(null);
   const flushing = useRef<Promise<void> | null>(null);
+  const actingRef = useRef<ActingFor | null>(null);
+  const [acting, setActing] = useState<ActingFor | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+  /** Cache + outbox key: the login, or "<caregiver>:<patient>" when acting for someone. */
+  const scope = useCallback(() => {
+    const uid = userRef.current;
+    if (!uid) return null;
+    return actingRef.current ? `${uid}:${actingRef.current.id}` : uid;
+  }, []);
 
   const putCache = useCallback((c: BundleCache | null) => {
     cacheRef.current = c;
@@ -47,28 +89,29 @@ export function useBackend() {
   /** since=0 (full) replaces the cache; otherwise only the delta since the held version. */
   const refreshBundle = useCallback(
     async (full = false) => {
-      const uid = userRef.current;
+      const uid = scope();
       if (!uid) return;
       const prev = cacheRef.current?.userId === uid ? cacheRef.current : null;
       const since = full || !prev ? 0 : prev.version;
       try {
-        const b = await api.fetchBundle(since);
-        if (userRef.current !== uid) return; // signed out or switched while waiting
+        const b = await api.fetchBundle(since, actingRef.current?.id);
+        if (scope() !== uid) return; // signed out or switched while waiting
         putCache(mergeBundle(prev, uid, b, since === 0));
       } catch {
         // Offline or not a patient: keep whatever is cached, the phone still works.
       }
     },
-    [api, putCache],
+    [api, putCache, scope],
   );
 
   const flush = useCallback((): Promise<void> => {
-    const uid = userRef.current;
+    const uid = scope();
     if (!uid) return Promise.resolve();
     if (flushing.current) return flushing.current;
+    const pid = actingRef.current?.id;
     flushing.current = (async () => {
       try {
-        const r = await flushOutbox(dexieOutbox, api, uid);
+        const r = await flushOutbox(dexieOutbox, api, uid, Date.now(), pid);
         // The phone holds a stale bundle (envelope mismatch or an exercise it does not know).
         if (r.bundleStale) await refreshBundle(true);
       } catch {
@@ -79,10 +122,15 @@ export function useBackend() {
       }
     })();
     return flushing.current;
-  }, [api, refreshBundle]);
+  }, [api, refreshBundle, scope]);
 
   const setUser = useCallback((u: { id: string; email?: string } | null) => {
     userRef.current = u?.id ?? null;
+    if (!u) {
+      actingRef.current = null;
+      setActing(null);
+      setRole(null);
+    }
     setAuth(
       u
         ? { status: "in", userId: u.id, email: u.email ?? "" }
@@ -123,9 +171,18 @@ export function useBackend() {
       return;
     }
     let stale = false;
-    loadBundleCache()
+    // Resolve the target patient FIRST: the cache and outbox key depend on it.
+    resolveActingFor()
+      .then(({ role, acting }) => {
+        if (stale) return;
+        actingRef.current = acting;
+        setActing(acting);
+        setRole(role);
+      })
+      .then(() => loadBundleCache())
       .then((c) => {
-        if (!stale && c?.userId === userId && !cacheRef.current) {
+        const key = scope();
+        if (!stale && key && c?.userId === key && !cacheRef.current) {
           cacheRef.current = c;
           setCache(c);
         }
@@ -137,7 +194,7 @@ export function useBackend() {
     return () => {
       stale = true;
     };
-  }, [userId, signedOut, putCache, refreshBundle, flush]);
+  }, [userId, signedOut, putCache, refreshBundle, flush, scope]);
 
   useEffect(() => {
     if (!userId) return;
@@ -173,13 +230,13 @@ export function useBackend() {
    */
   const enqueueSession = useCallback(
     async (s: SessionSummary) => {
-      const uid = userRef.current;
+      const uid = scope();
       const version = claimedVersion(s.config, cacheRef.current);
       if (!uid || version === null) return;
       await enqueue(dexieOutbox, uid, s, version).catch(() => {});
       await flush();
     },
-    [flush],
+    [flush, scope],
   );
 
   const getTicket = useMemo(
@@ -189,6 +246,9 @@ export function useBackend() {
 
   return {
     auth,
+    /** Set when a caregiver login exercises for a linked patient on this phone. */
+    acting,
+    role,
     cache,
     pending,
     signIn,

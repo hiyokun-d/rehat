@@ -7,12 +7,15 @@
 import {
   ArrowLeft,
   Bluetooth,
+  ChevronRight,
   CloudCheck,
   Cpu,
   Crosshair,
   FlaskConical,
+  HeartHandshake,
   History,
   Link2Off,
+  ListChecks,
   LogIn,
   LogOut,
   MonitorSmartphone,
@@ -28,13 +31,15 @@ import {
   Wrench,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PhasePill, RelayPill, SensorPill } from "@/components/ConnectionPills";
 import { EmergencyCall } from "@/components/care/EmergencyCall";
+import { PageIn } from "@/components/fx/PageIn";
 import { SwitchView } from "@/components/fx/SwitchView";
 import { LiveChart } from "@/components/LiveChart";
 import { QrScanner } from "@/components/QrScanner";
-import { AngleGauge } from "@/components/rehab/AngleGauge";
 import { CapabilityList } from "@/components/rehab/CapabilityList";
 import { EnvelopeCard } from "@/components/rehab/EnvelopeCard";
 import { extrasRows } from "@/components/rehab/extrasRows";
@@ -45,7 +50,6 @@ import { RecordingsCard } from "@/components/rehab/RecordingsCard";
 import { SessionHistory } from "@/components/rehab/SessionHistory";
 import { Alert } from "@/components/ui/Alert";
 import { AppNav, NavSpacer } from "@/components/ui/AppNav";
-import { ExampleBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CodeInput } from "@/components/ui/CodeInput";
@@ -59,8 +63,13 @@ import { useRelay } from "@/hooks/useRelay";
 import { useSessions } from "@/hooks/useSessions";
 import { useUrlTab } from "@/hooks/useUrlTab";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { applyBundle, claimedVersion } from "@/lib/api/bundleCache";
+import {
+  applyBundle,
+  claimedVersion,
+  envelopeFor,
+} from "@/lib/api/bundleCache";
 import { playChime, unlockAudioOnFirstTap } from "@/lib/chime";
+import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db";
 import { type DeviceIdentity, getDeviceIdentity } from "@/lib/device";
 import { vibrateCue } from "@/lib/haptics";
@@ -88,7 +97,12 @@ import {
   waitForVoices,
 } from "@/lib/speech";
 import { AccountCard } from "./AccountCard";
+import { ActingHistory } from "./ActingHistory";
+import { ActingStrip } from "./ActingStrip";
+import { LimitsMissing } from "./LimitsMissing";
+import { LiveHero } from "./LiveHero";
 import { LiveInfo } from "./LiveInfo";
+import { MyQuickReport } from "./MyQuickReport";
 import { MyServerHistory } from "./MyServerHistory";
 import { HelpButton, NurseMessageCard } from "./NurseContact";
 import { CodeSignIn, LinkSignIn } from "./PhoneSetup";
@@ -98,7 +112,11 @@ import { usePatientLive } from "./usePatientLive";
 
 type Problem = "insecure" | "denied" | "unsupported" | "ble" | null;
 const CONFIG_KEY = "phone-config";
-const REPORTER_KEY = "reporter";
+const WHO_KEY = "who";
+/** Main exercise buttons: sit right under the hero, and stick above the bottom bar when the
+ *  page is taller than the screen. Glass so the page shows through while scrolling. */
+const ACTION_DOCK =
+  "sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 rounded-(--radius-card) border border-border/50 bg-surface/80 p-2 shadow-(--shadow-card) backdrop-blur-xl";
 const PLACEMENT_KEY = "placement";
 /** Sessions per relay message: keeps each message well under ~200 KB. */
 const SYNC_CHUNK = 10;
@@ -133,6 +151,32 @@ export function PhoneApp() {
   }, []);
   const allSessions = useSessions();
   const backend = useBackend();
+  const router = useRouter();
+  // First question on /phone: patient or caregiver? (team, 1 Dec 2026). Remembered on this
+  // phone. Caregivers go to /care; they come back here only through "Mulai dari HP aku"
+  // (?for=<patient>), which skips the question.
+  const [who, setWho] = useState<"patient" | "caregiver" | null | undefined>(
+    undefined,
+  );
+  const [forParam, setForParam] = useState(false);
+  useEffect(() => {
+    setForParam(new URLSearchParams(location.search).has("for"));
+    getDb()
+      .settings.get(WHO_KEY)
+      .then((r) =>
+        setWho(
+          r?.value === "patient" || r?.value === "caregiver" ? r.value : null,
+        ),
+      )
+      .catch(() => setWho(null));
+  }, []);
+  const chooseWho = (w: "patient" | "caregiver") => {
+    setWho(w);
+    getDb()
+      .settings.put({ key: WHO_KEY, value: w })
+      .catch(() => {});
+    if (w === "caregiver") router.push("/care");
+  };
   const signedIn = backend.auth.status === "in";
   const myId = backend.auth.status === "in" ? backend.auth.userId : null;
   // Local history per account: a shared phone shows each patient only their own sessions.
@@ -182,6 +226,7 @@ export function PhoneApp() {
   // dashboard sees it live, alongside any other phones on the same patient.
   const patientLive = usePatientLive({
     userId: backend.auth.status === "in" ? backend.auth.userId : null,
+    actingFor: backend.acting?.id ?? null,
     device,
     placement,
     onPause: () => sessionRef.current?.pause(),
@@ -257,10 +302,6 @@ export function PhoneApp() {
       .then(setDevice)
       .catch(() => {});
     getDb()
-      .settings.get(REPORTER_KEY)
-      .then((r) => r && setReporter(r.value as Reporter))
-      .catch(() => {});
-    getDb()
       .settings.get(PLACEMENT_KEY)
       .then((r) => r && isPlacement(r.value) && setPlacement(r.value))
       .catch(() => {});
@@ -312,12 +353,14 @@ export function PhoneApp() {
       .catch(() => {});
   };
 
-  const changeReporter = (r: Reporter) => {
-    setReporter(r);
-    getDb()
-      .settings.put({ key: REPORTER_KEY, value: r })
-      .catch(() => {});
-  };
+  // Who did the exercise follows the login: a caregiver exercising for a patient on their own
+  // phone is "caregiver"; everything else is the patient. (The server derives it from the role
+  // too; this keeps the local history label in step.) The old manual toggle is gone: picking
+  // "Pendamping" now opens the caregiver app (/care).
+  const actingId = backend.acting?.id ?? null;
+  useEffect(() => {
+    setReporter(actingId ? "caregiver" : "patient");
+  }, [actingId]);
 
   const onScanned = useCallback((c: string) => {
     setCode(c);
@@ -371,7 +414,7 @@ export function PhoneApp() {
     );
 
   const unsynced = sessions.filter((x) => !x.syncedAt).length;
-  const historyButton = (
+  const _historyButton = (
     <Button
       variant="secondary"
       size="xl"
@@ -385,20 +428,76 @@ export function PhoneApp() {
     </Button>
   );
 
-  // While an exercise screen is open, "Riwayat latihan" opens the history as its own page.
+  // The logo's accessory + signal waves (Screen who/link): who is holding this phone, and how
+  // its links are doing: laptop pairing, the live room, an IoT / Bluetooth sensor. Worst wins.
+  const phoneWho = backend.acting ? "caregiver" : "patient";
+  const phoneLink = (() => {
+    const levels: ("ok" | "warn" | "down")[] = [];
+    const of = (st: string) =>
+      st === "open" ? "ok" : st === "error" ? "down" : "warn";
+    if (paired) levels.push(of(relay.state));
+    if (patientLive.isPatient || backend.acting)
+      levels.push(of(patientLive.state));
+    if (started && (s.sourceKind === "ble" || sensorMode === "iot"))
+      levels.push(s.sensor === "ok" ? "ok" : "down");
+    if (!levels.length) return null;
+    return levels.includes("down")
+      ? "down"
+      : levels.includes("warn")
+        ? "warn"
+        : "ok";
+  })();
+
+  // One bottom bar for every /phone screen, including the running exercise (team, 1 Dec 2026:
+  // "we lose our bottom navbar"). Switching tab mid-exercise keeps the session running (it lives
+  // in usePhoneSession above); "Latihan" brings the exercise screen back.
+  const nav = (
+    <>
+      <NavSpacer bottomOnly={false} />
+      <AppNav<PhoneTab>
+        label="Menu"
+        placement="bottom"
+        narrow
+        value={tab}
+        onChange={setTab}
+        action={
+          <EmergencyCall
+            variant="fab"
+            extra={patientLive.isPatient ? <HelpButton /> : undefined}
+          />
+        }
+        items={[
+          { id: "train", label: "Latihan", icon: Play },
+          {
+            id: "history",
+            label: "Riwayat",
+            icon: History,
+            count: unsynced || undefined,
+          },
+          { id: "account", label: "Akun", icon: UserRound },
+        ]}
+      />
+    </>
+  );
+
+  // Old standalone history page, kept for deep links; the bottom bar's Riwayat tab replaces it.
   if (started && view === "history") {
     return (
       <Screen
-        title="Riwayat latihan"
+        who={phoneWho}
+        link={phoneLink}
+        title="Rehat"
         subtitle="Tersimpan di HP ini. Bisa dibuka tanpa internet."
         narrow
         standalone
-        right={
-          <Button variant="secondary" onClick={() => setView("main")}>
-            Kembali
-          </Button>
-        }
       >
+        <button
+          type="button"
+          onClick={() => setView("main")}
+          className="mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+        >
+          <ArrowLeft size={16} aria-hidden /> Balik ke latihan
+        </button>
         {paired && (
           <p className="flex items-center gap-2 text-sm text-muted">
             <CloudCheck size={16} aria-hidden />
@@ -410,6 +509,7 @@ export function PhoneApp() {
           </p>
         )}
         {/* Signed in as a patient: the history from every device, from the server. */}
+        {patientLive.isPatient && <MyQuickReport />}
         {patientLive.isPatient && <MyServerHistory />}
         <SessionHistory
           sessions={sessions}
@@ -491,10 +591,26 @@ export function PhoneApp() {
     </Card>
   );
 
-  if (!started) {
+  const roleKnown =
+    backend.auth.status !== "loading" &&
+    (backend.auth.status !== "in" || backend.role !== null);
+  if (
+    !started &&
+    who !== undefined &&
+    who !== "patient" &&
+    roleKnown &&
+    !forParam &&
+    !backend.acting &&
+    backend.role !== "PATIENT"
+  )
+    return <WhoAreYou onPick={chooseWho} />;
+
+  if (!started || tab !== "train") {
     return (
       <Screen
-        title={sensorMode === "iot" ? "Sensor IoT" : "Rehat"}
+        who={phoneWho}
+        link={phoneLink}
+        title="Rehat"
         subtitle={
           sensorMode === "iot"
             ? "Tier 1, pasang dan cek perangkat"
@@ -502,7 +618,6 @@ export function PhoneApp() {
         }
         narrow
         standalone
-        right={undefined}
         dock={
           <>
             <SensorPill status={s.sensor} dock />
@@ -517,287 +632,304 @@ export function PhoneApp() {
           speak={sayNurse}
         />
 
-        <SwitchView value={tab} order={PHONE_TABS}>
-          {tab === "train" && (
-            <div className="space-y-5">
-              <div>
-                <div className="mb-2 text-base font-medium">Sumber sensor</div>
-                <Tabs<"phone" | "iot">
-                  fill
-                  items={[
-                    { id: "phone", label: "Mobile" },
-                    { id: "iot", label: "IoT" },
-                  ]}
-                  value={sensorMode}
-                  onChange={setSensorMode}
+        {backend.acting && (
+          <ActingStrip
+            id={backend.acting.id}
+            name={backend.acting.displayName}
+            live={patientLive.state}
+          />
+        )}
+        <PageIn from="left">
+          <SwitchView value={tab} order={PHONE_TABS}>
+            {tab === "train" && (
+              <div className="space-y-5">
+                <div>
+                  <div className="mb-2 text-base font-medium">
+                    Sumber sensor
+                  </div>
+                  <Tabs<"phone" | "iot">
+                    fill
+                    items={[
+                      { id: "phone", label: "Mobile" },
+                      { id: "iot", label: "IoT" },
+                    ]}
+                    value={sensorMode}
+                    onChange={setSensorMode}
+                  />
+                </div>
+                {patientLive.isPatient && (
+                  <Card title="Nyambung ke perawat" icon={MonitorSmartphone}>
+                    <p className="text-base">
+                      {patientLive.state === "open"
+                        ? patientLive.screens > 0
+                          ? "Perawat lagi mantau. Latihanmu langsung kelihatan di dashboard."
+                          : "Siap. Perawat bisa lihat latihanmu pas buka dashboard."
+                        : patientLive.state === "error"
+                          ? (patientLive.error ?? "Live gagal nyambung.")
+                          : "Nyambung…"}
+                    </p>
+                    <p className="mt-1 text-sm text-muted">
+                      Tanpa internet latihan tetap jalan, sesinya dikirim nanti.
+                    </p>
+                    <div className="mt-3">
+                      <HelpButton />
+                    </div>
+                  </Card>
+                )}
+                {problem === "insecure" && (
+                  <Alert tone="danger" title="Butuh HTTPS">
+                    Browser cuma kasih data gerak lewat HTTPS. Buka pakai
+                    https://, bukan http://.
+                  </Alert>
+                )}
+                {problem === "denied" && (
+                  <Alert tone="danger" title="Izin sensor gerak ditolak">
+                    iPhone: tutup tab ini, buka lagi, lalu pilih Izinkan. Atau
+                    buka Pengaturan › Safari › Akses Gerak & Orientasi.
+                  </Alert>
+                )}
+                {problem === "unsupported" && (
+                  <Alert tone="danger" title="Sensor gerak nggak ada">
+                    Browser ini nggak kasih data gerak. Pakai Chrome (Android)
+                    atau Safari (iPhone).
+                  </Alert>
+                )}
+                {problem === "ble" && (
+                  <Alert tone="warning" title="Sensor Bluetooth nggak nyambung">
+                    Perangkatnya belum dipilih, atau bukan sensor Rehat.
+                  </Alert>
+                )}
+                {backend.acting && (
+                  <Card title="HP kamu jadi sensornya" icon={HeartHandshake}>
+                    <ul className="space-y-1.5 text-base">
+                      <li>Pasang di lengan {backend.acting.displayName}.</li>
+                      <li>Batasnya tetap dari terapis.</li>
+                      <li>Hasilnya tercatat "by pendamping".</li>
+                    </ul>
+                  </Card>
+                )}
+                {sensorMode === "phone" &&
+                  !backend.acting &&
+                  (backend.auth.status === "out" ||
+                    (signedIn && patientLive.isPatient === false)) && (
+                    <Disclosure
+                      title="Belum masuk"
+                      icon={LogIn}
+                      defaultOpen={
+                        backend.auth.status === "out" ||
+                        (signedIn && patientLive.isPatient === false)
+                      }
+                    >
+                      <p className="text-sm text-muted">
+                        Scan QR dari perawat atau ketik kodenya biar latihanmu
+                        terkirim.
+                      </p>
+                      <CodeSignIn signedIn={signedIn} />
+                      <button
+                        type="button"
+                        onClick={() => setTab("account")}
+                        className="inline-flex min-h-11 w-full items-center justify-center rounded-(--radius-control) bg-surface-2 px-4 font-medium text-text transition-colors hover:bg-border/60"
+                      >
+                        Buka halaman akun
+                      </button>
+                    </Disclosure>
+                  )}
+                {sensorMode === "phone" ? (
+                  <>
+                    <PlacementPicker
+                      value={placement}
+                      onChange={changePlacement}
+                    />
+                    {!backend.acting && (
+                      <div>
+                        <div className="mb-2 text-base font-medium">
+                          Kamu siapa?
+                        </div>
+                        <Tabs<Reporter>
+                          items={[
+                            { id: "patient", label: "Pasien" },
+                            { id: "caregiver", label: "Pendamping" },
+                          ]}
+                          value="patient"
+                          onChange={(r) =>
+                            r === "caregiver" && router.push("/care")
+                          }
+                        />
+                        <p className="mt-1 text-sm text-muted">
+                          Pendamping punya app sendiri: report, live, dan
+                          penjelasannya.
+                        </p>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <IoTPage
+                    onStart={synthetic}
+                    emergencyExtra={
+                      patientLive.isPatient ? <HelpButton /> : undefined
+                    }
+                  />
+                )}
+
+                {sensorMode === "phone" && (
+                  <>
+                    <Button size="xl" icon={Play} onClick={begin}>
+                      Start latihan
+                    </Button>
+                    <p className="text-base text-muted">
+                      Nanti diminta izin sensor gerak dan suara. Layar tetap
+                      nyala selama latihan.
+                    </p>
+                  </>
+                )}
+                {paired && relay.state === "open" && (
+                  <p className="text-base font-medium">
+                    Nyambung ke layar lokal.
+                  </p>
+                )}
+              </div>
+            )}
+            {tab === "history" && (
+              <div className="space-y-5">
+                {paired && (
+                  <p className="flex items-center gap-2 text-sm text-muted">
+                    <CloudCheck size={16} aria-hidden />
+                    {linked
+                      ? unsynced
+                        ? `Ngirim ${unsynced} sesi ke laptop…`
+                        : "Semua sesi udah di laptop."
+                      : "Laptop belum nyambung. Sesi dikirim pas udah nyambung."}
+                  </p>
+                )}
+                {/* Caregiver acting for a patient: THAT patient's history, same as /care. */}
+                {backend.acting && <ActingHistory id={backend.acting.id} />}
+                {/* Signed in as a patient: the history from every device, from the server. */}
+                {patientLive.isPatient && <MyQuickReport />}
+                {patientLive.isPatient && <MyServerHistory />}
+                <SessionHistory
+                  sessions={sessions}
+                  side="phone"
+                  onChange={saveSession}
+                  onDelete={(id) => {
+                    getDb()
+                      .sessions.delete(id)
+                      .catch(() => {});
+                  }}
                 />
               </div>
-              {patientLive.isPatient && (
-                <Card title="Nyambung ke perawat" icon={MonitorSmartphone}>
-                  <p className="text-base">
-                    {patientLive.state === "open"
-                      ? patientLive.screens > 0
-                        ? "Perawat lagi mantau. Latihanmu langsung kelihatan di dashboard."
-                        : "Siap. Perawat bisa lihat latihanmu pas buka dashboard."
-                      : patientLive.state === "error"
-                        ? (patientLive.error ?? "Live gagal nyambung.")
-                        : "Nyambung…"}
-                  </p>
-                  <p className="mt-1 text-sm text-muted">
-                    Tanpa internet latihan tetap jalan, sesinya dikirim nanti.
-                  </p>
-                  <div className="mt-3">
-                    <HelpButton />
-                  </div>
-                </Card>
-              )}
-              {problem === "insecure" && (
-                <Alert tone="danger" title="Butuh HTTPS">
-                  Browser cuma kasih data gerak lewat HTTPS. Buka pakai
-                  https://, bukan http://.
-                </Alert>
-              )}
-              {problem === "denied" && (
-                <Alert tone="danger" title="Izin sensor gerak ditolak">
-                  iPhone: tutup tab ini, buka lagi, lalu pilih Izinkan. Atau
-                  buka Pengaturan › Safari › Akses Gerak & Orientasi.
-                </Alert>
-              )}
-              {problem === "unsupported" && (
-                <Alert tone="danger" title="Sensor gerak nggak ada">
-                  Browser ini nggak kasih data gerak. Pakai Chrome (Android)
-                  atau Safari (iPhone).
-                </Alert>
-              )}
-              {problem === "ble" && (
-                <Alert tone="warning" title="Sensor Bluetooth nggak nyambung">
-                  Perangkatnya belum dipilih, atau bukan sensor Rehat.
-                </Alert>
-              )}
-              {sensorMode === "phone" &&
-                (backend.auth.status === "out" ||
+            )}
+            {tab === "account" && (
+              <div className="space-y-5">
+                {(backend.auth.status === "out" ||
                   (signedIn && patientLive.isPatient === false)) && (
-                  <Disclosure
-                    title="Belum masuk"
-                    icon={LogIn}
-                    defaultOpen={
-                      backend.auth.status === "out" ||
-                      (signedIn && patientLive.isPatient === false)
-                    }
-                  >
-                    <p className="text-sm text-muted">
-                      Scan QR dari perawat atau ketik kodenya biar latihanmu
-                      terkirim.
+                  <Card title="Masuk sebagai pasien" icon={LogIn}>
+                    {signedIn && (
+                      <p className="mb-2 text-base text-warning">
+                        HP ini lagi masuk pakai akun yang bukan pasien. Kode di
+                        bawah bakal gantiin akun itu.
+                      </p>
+                    )}
+                    <p className="mb-3 text-base">
+                      Scan QR dari perawat pakai kamera HP, atau ketik kodenya
+                      di sini. Nggak perlu email atau password.
                     </p>
                     <CodeSignIn signedIn={signedIn} />
-                    <button
-                      type="button"
-                      onClick={() => setTab("account")}
-                      className="inline-flex min-h-11 w-full items-center justify-center rounded-(--radius-control) bg-surface-2 px-4 font-medium text-text transition-colors hover:bg-border/60"
-                    >
-                      Buka halaman akun
-                    </button>
-                  </Disclosure>
-                )}
-              {sensorMode === "phone" ? (
-                <>
-                  <PlacementPicker
-                    value={placement}
-                    onChange={changePlacement}
-                  />
-                  <div>
-                    <div className="mb-2 text-base font-medium">
-                      Siapa yang pegang HP?
-                    </div>
-                    <Tabs<Reporter>
-                      items={[
-                        { id: "patient", label: "Pasien" },
-                        { id: "caregiver", label: "Pendamping" },
-                      ]}
-                      value={reporter}
-                      onChange={changeReporter}
-                    />
-                  </div>
-                </>
-              ) : (
-                <IoTPage
-                  onStart={synthetic}
-                  emergencyExtra={
-                    patientLive.isPatient ? <HelpButton /> : undefined
-                  }
-                />
-              )}
-
-              {sensorMode === "phone" && (
-                <>
-                  <Button size="xl" icon={Play} onClick={begin}>
-                    Mulai latihan
-                  </Button>
-                  <p className="text-base text-muted">
-                    Nanti diminta izin sensor gerak dan suara. Layar tetap nyala
-                    selama latihan.
-                  </p>
-                </>
-              )}
-              {paired && relay.state === "open" && (
-                <p className="text-base font-medium">
-                  Nyambung ke layar lokal.
-                </p>
-              )}
-            </div>
-          )}
-          {tab === "history" && (
-            <div className="space-y-5">
-              {paired && (
-                <p className="flex items-center gap-2 text-sm text-muted">
-                  <CloudCheck size={16} aria-hidden />
-                  {linked
-                    ? unsynced
-                      ? `Ngirim ${unsynced} sesi ke laptop…`
-                      : "Semua sesi udah di laptop."
-                    : "Laptop belum nyambung. Sesi dikirim pas udah nyambung."}
-                </p>
-              )}
-              {/* Signed in as a patient: the history from every device, from the server. */}
-              {patientLive.isPatient && <MyServerHistory />}
-              <SessionHistory
-                sessions={sessions}
-                side="phone"
-                onChange={saveSession}
-                onDelete={(id) => {
-                  getDb()
-                    .sessions.delete(id)
-                    .catch(() => {});
-                }}
-              />
-            </div>
-          )}
-          {tab === "account" && (
-            <div className="space-y-5">
-              {(backend.auth.status === "out" ||
-                (signedIn && patientLive.isPatient === false)) && (
-                <Card title="Masuk sebagai pasien" icon={LogIn}>
-                  {signedIn && (
-                    <p className="mb-2 text-base text-warning">
-                      HP ini lagi masuk pakai akun yang bukan pasien. Kode di
-                      bawah bakal gantiin akun itu.
+                    <p className="mt-3 text-sm text-muted">
+                      Belum punya kode? Kamu tetap bisa coba latihan, tapi
+                      hasilnya nggak terkirim ke perawat.
                     </p>
-                  )}
-                  <p className="mb-3 text-base">
-                    Scan QR dari perawat pakai kamera HP, atau ketik kodenya di
-                    sini. Nggak perlu email atau password.
-                  </p>
-                  <CodeSignIn signedIn={signedIn} />
-                  <p className="mt-3 text-sm text-muted">
-                    Belum punya kode? Kamu tetap bisa coba latihan, tapi
-                    hasilnya nggak terkirim ke perawat.
-                  </p>
-                </Card>
-              )}
-              {signedIn ||
-              (hasDemo("patient") && backend.auth.status === "out") ? (
-                <AccountCard
-                  auth={backend.auth}
-                  pending={backend.pending}
-                  onSignIn={backend.signIn}
-                  onSignOut={backend.signOut}
-                />
-              ) : (
-                <Disclosure title="Masuk dengan email" icon={LogIn}>
+                  </Card>
+                )}
+                {signedIn ||
+                (hasDemo("patient") && backend.auth.status === "out") ? (
                   <AccountCard
                     auth={backend.auth}
                     pending={backend.pending}
                     onSignIn={backend.signIn}
                     onSignOut={backend.signOut}
                   />
-                </Disclosure>
-              )}
-
-              {(devTools || fromQr || paired) && (
-                <Disclosure
-                  title="Layar lokal tanpa internet"
-                  icon={MonitorSmartphone}
-                  defaultOpen={fromQr || paired}
-                >
-                  {pairingCard}
-                </Disclosure>
-              )}
-
-              {devTools && (
-                <>
-                  <Disclosure title="Sensor di HP ini" icon={Cpu}>
-                    <CapabilityList items={caps} />
+                ) : (
+                  <Disclosure title="Masuk dengan email" icon={LogIn}>
+                    <AccountCard
+                      auth={backend.auth}
+                      pending={backend.pending}
+                      onSignIn={backend.signIn}
+                      onSignOut={backend.signOut}
+                    />
                   </Disclosure>
+                )}
 
-                  <Disclosure title="Coba tanpa sensor HP" icon={FlaskConical}>
-                    <Button
-                      variant="secondary"
+                {(devTools || fromQr || paired) && (
+                  <Disclosure
+                    title="Layar lokal tanpa internet"
+                    icon={MonitorSmartphone}
+                    defaultOpen={fromQr || paired}
+                  >
+                    {pairingCard}
+                  </Disclosure>
+                )}
+
+                {devTools && (
+                  <>
+                    <Disclosure title="Sensor di HP ini" icon={Cpu}>
+                      <CapabilityList items={caps} />
+                    </Disclosure>
+
+                    <Disclosure
+                      title="Coba tanpa sensor HP"
                       icon={FlaskConical}
-                      onClick={synthetic}
-                      className="w-full"
                     >
-                      Data buatan (bukan pengukuran)
-                    </Button>
-                    {canBle && (
-                      <div className="space-y-1">
-                        <Button
-                          variant="secondary"
-                          icon={Bluetooth}
-                          onClick={beginBle}
-                          className="w-full"
-                        >
-                          Sensor Bluetooth (eksperimen)
-                        </Button>
-                        <p className="text-xs text-muted">
-                          Buat sensor ESP32 Tier 1 (firmware belum ada). Nggak
-                          bisa di iPhone.
-                        </p>
-                      </div>
-                    )}
-                    <RecordingsCard onReplay={(r) => replay(r)} />
-                  </Disclosure>
-                </>
-              )}
-            </div>
-          )}
-        </SwitchView>
-        <NavSpacer bottomOnly={false} />
-        <AppNav<PhoneTab>
-          label="Menu"
-          placement="bottom"
-          narrow
-          value={tab}
-          onChange={setTab}
-          action={
-            <EmergencyCall
-              variant="fab"
-              extra={patientLive.isPatient ? <HelpButton /> : undefined}
-            />
-          }
-          items={[
-            { id: "train", label: "Latihan", icon: Play },
-            {
-              id: "history",
-              label: "Riwayat",
-              icon: History,
-              count: unsynced || undefined,
-            },
-            { id: "account", label: "Akun", icon: UserRound },
-          ]}
-        />
+                      <Button
+                        variant="secondary"
+                        icon={FlaskConical}
+                        onClick={synthetic}
+                        className="w-full"
+                      >
+                        Data buatan (bukan pengukuran)
+                      </Button>
+                      {canBle && (
+                        <div className="space-y-1">
+                          <Button
+                            variant="secondary"
+                            icon={Bluetooth}
+                            onClick={beginBle}
+                            className="w-full"
+                          >
+                            Sensor Bluetooth (eksperimen)
+                          </Button>
+                          <p className="text-xs text-muted">
+                            Buat sensor ESP32 Tier 1 (firmware belum ada). Nggak
+                            bisa di iPhone.
+                          </p>
+                        </div>
+                      )}
+                      <RecordingsCard onReplay={(r) => replay(r)} />
+                    </Disclosure>
+                  </>
+                )}
+              </div>
+            )}
+          </SwitchView>
+        </PageIn>
+        {nav}
       </Screen>
     );
   }
 
   const ex = EXERCISES[s.config.exercise];
   const serverVersion = claimedVersion(s.config, cache);
+  // Signed-in patient, or a caregiver exercising for one: limits come ONLY from the therapist
+  // (server bundle) or the therapist's live screen. No local sliders, and no Start without them.
+  // The slider editor stays only for the signed-out local demo / testing mode.
+  const therapistOnly =
+    !screenOwnsConfig && (patientLive.isPatient === true || !!backend.acting);
+  const limitsMissing = therapistOnly && !envelopeFor(cache, s.config.exercise);
   const serverExercises = (Object.keys(EXERCISES) as ExerciseId[]).filter(
     (id) => cache?.exercises[id]?.envelope,
   );
   const { phase } = s.snap;
   const live = phase === "running" || phase === "paused";
   const breach = s.lastBreach;
-  const limitLabel = screenOwnsConfig ? "Batas dari terapis" : "Batas";
   const calibrate = () => {
     setStoppedSick(false);
     s.calibrate();
@@ -827,7 +959,9 @@ export function PhoneApp() {
   const ext = s.snap.extras;
   return (
     <Screen
-      title={ex.name}
+      who={phoneWho}
+      link={phoneLink}
+      title="Rehat"
       subtitle={
         placement && s.sourceKind === "phone"
           ? `HP di ${placementLabel(placement)}`
@@ -837,16 +971,10 @@ export function PhoneApp() {
               : "Lagi muter rekaman, bukan sensor langsung"
             : s.sourceKind === "ble"
               ? "Sensor Bluetooth (eksperimen)"
-              : undefined
+              : "Latihan pakai HP sebagai sensor"
       }
       narrow
       standalone
-      right={
-        <EmergencyCall
-          variant="icon"
-          extra={patientLive.isPatient ? <HelpButton /> : undefined}
-        />
-      }
       dock={
         <>
           <SensorPill status={s.sensor} dock />
@@ -854,309 +982,427 @@ export function PhoneApp() {
         </>
       }
     >
-      {relay.error && (
-        <Alert tone="warning" title="Layar">
-          {relay.error}
-        </Alert>
-      )}
-      {noVoice && (
-        <Alert
-          tone="warning"
-          title="Suara bahasa Indonesia nggak ada"
-          icon={VolumeX}
-        >
-          Peringatan pakai suara bawaan. Android: download suara Indonesia di
-          pengaturan Text-to-speech.
-        </Alert>
-      )}
+      {/* Starting an exercise: the screen rises in (blur + stretch settle). Nav stays outside. */}
+      <PageIn from="below">
+        {relay.error && (
+          <Alert tone="warning" title="Layar">
+            {relay.error}
+          </Alert>
+        )}
+        {noVoice && (
+          <Alert
+            tone="warning"
+            title="Suara bahasa Indonesia nggak ada"
+            icon={VolumeX}
+          >
+            Peringatan pakai suara bawaan. Android: download suara Indonesia di
+            pengaturan Text-to-speech.
+          </Alert>
+        )}
 
-      <Card>
-        <div className="mb-3">
+        {backend.acting && (
+          <ActingStrip
+            id={backend.acting.id}
+            name={backend.acting.displayName}
+            live={patientLive.state}
+            canLeave={phase === "idle"}
+          />
+        )}
+        {/* Always a visible way out (team, 1 Dec 2026: "I don't know how to get out"). While
+          an exercise runs, leaving goes through Selesai / Stop below so the session is saved. */}
+        <div className="flex min-h-10 items-center justify-between gap-2">
+          {phase === "idle" ? (
+            backend.acting ? (
+              <Link
+                href={`/care?p=${backend.acting.id}`}
+                className="inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+              >
+                <ArrowLeft size={16} aria-hidden /> Balik ke Care
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={exitToStart}
+                className="inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+              >
+                <ArrowLeft size={16} aria-hidden /> Keluar latihan
+              </button>
+            )
+          ) : (
+            <span />
+          )}
           <PhasePill phase={phase} />
         </div>
-        <div className="grid grid-cols-[1fr_auto] items-end gap-3">
-          <AngleGauge
-            angleDeg={live ? s.snap.angleDeg : null}
-            limitDeg={s.config.envelope.maxAngleDeg}
-            over={!!breach || s.snap.angleDeg > s.config.envelope.maxAngleDeg}
-          />
-          <div className="pb-3">
-            <Stat label="Repetisi" value={s.snap.reps} size="xl" />
-          </div>
-        </div>
+        <LiveHero
+          exercise={s.config.exercise}
+          name={ex.name}
+          placement={s.sourceKind === "phone" ? placement : null}
+          phase={phase}
+          angleDeg={s.snap.angleDeg}
+          limitDeg={s.config.envelope.maxAngleDeg}
+          reps={s.snap.reps}
+          breach={!!breach}
+          calibration={s.snap.calibrationProgress}
+        />
         {live && (
-          <p className="mt-3 text-lg font-medium tabular-nums">
-            {limitLabel} {s.config.envelope.maxAngleDeg}°
-          </p>
+          <Card>
+            <LiveInfo
+              phase={phase}
+              velDegS={s.snap.velDegS}
+              maxVelDegPerS={s.config.envelope.maxVelDegPerS}
+              peakDeg={s.snap.maxAngleDeg}
+              lastBreach={s.lastBreach}
+              battery={ext.battery}
+              nurse={
+                !patientLive.isPatient
+                  ? null
+                  : patientLive.state !== "open"
+                    ? "offline"
+                    : patientLive.screens > 0
+                      ? "watching"
+                      : "ready"
+              }
+            />
+          </Card>
         )}
-        {live && (
-          <LiveInfo
-            phase={phase}
-            velDegS={s.snap.velDegS}
-            maxVelDegPerS={s.config.envelope.maxVelDegPerS}
-            peakDeg={s.snap.maxAngleDeg}
-            lastBreach={s.lastBreach}
-            battery={ext.battery}
-            nurse={
-              !patientLive.isPatient
-                ? null
-                : patientLive.state !== "open"
-                  ? "offline"
-                  : patientLive.screens > 0
-                    ? "watching"
-                    : "ready"
-            }
-          />
-        )}
-      </Card>
 
-      <div className="sticky top-2 z-10 space-y-2 empty:hidden">
-        <AnimatePresence>
-          {breach && (
-            <Alert
-              key={`b-${breach.t}`}
-              tone="danger"
-              big
-              title={CUES[breach.kind]}
-            >
-              {breach.kind === "angle" ? "Sudut" : "Kecepatan"}{" "}
-              {breach.value.toFixed(0)}
-              {breach.kind === "angle" ? "°" : "°/s"} melewati batas{" "}
-              {breach.limit}
-              {breach.kind === "angle" ? "°" : "°/s"} yang diatur.
-            </Alert>
-          )}
-          {s.calibration && !s.calibration.ok && phase === "idle" && (
-            <Alert key="calib-fail" tone="warning" title="Kalibrasi gagal">
-              {s.calibration.reason === "moved"
-                ? `Lengan belum bisa diam 3 detik (goyang ${s.calibration.spreadDeg.toFixed(1)}°). Sandarkan lengan, lalu ulangi.`
-                : "Data sensornya kurang. Ulangi ya."}
-            </Alert>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {phase === "idle" && saved && (
-        <Alert tone="success" title="Sesi tersimpan di HP ini">
-          {saved.reps} repetisi, sudut puncak {saved.maxAngleDeg.toFixed(0)}°.{" "}
-          {saved.syncedAt
-            ? "Udah terkirim ke laptop."
-            : linked
-              ? "Ngirim ke laptop…"
-              : "Dikirim pas laptop nyambung."}
-        </Alert>
-      )}
-
-      {phase === "idle" && (
-        <>
-          {stoppedSick && (
-            <Alert tone="info" title="Latihan dihentikan">
-              Kabari pendamping atau terapis kamu ya.
-            </Alert>
-          )}
-          <p className="text-lg">{ex.placement}</p>
-          <Button
-            size="xl"
-            icon={Crosshair}
-            onClick={calibrate}
-            disabled={s.sensor !== "ok"}
-          >
-            Kalibrasi (diam 3 detik)
-          </Button>
-
-          <Card title="Atur latihan" icon={SlidersHorizontal}>
-            {serverExercises.length > 1 && (
-              <div className="mb-4">
-                <div className="mb-2 text-base font-medium">
-                  Latihan dari terapis
-                </div>
-                <Tabs<ExerciseId>
-                  stack
-                  items={serverExercises.map((id) => ({
-                    id,
-                    label: EXERCISES[id].name,
-                  }))}
-                  value={s.config.exercise}
-                  onChange={(exercise) =>
-                    changeConfig({ ...s.config, exercise })
-                  }
-                />
-              </div>
-            )}
-            <PlacementPicker value={placement} onChange={changePlacement} />
-            <p className="mt-2 text-sm text-muted">
-              Ganti posisi HP sebelum kalibrasi. Batasnya tetap dari terapis.
-            </p>
-            <div className="mt-4 grid gap-2">
-              <Button
-                variant="secondary"
-                icon={ArrowLeft}
-                onClick={exitToStart}
+        <div className="sticky top-2 z-10 space-y-2 empty:hidden">
+          <AnimatePresence>
+            {breach && (
+              <Alert
+                key={`b-${breach.t}`}
+                tone="danger"
+                big
+                title={CUES[breach.kind]}
               >
-                Kembali ke awal
+                {breach.kind === "angle" ? "Sudut" : "Kecepatan"}{" "}
+                {breach.value.toFixed(0)}
+                {breach.kind === "angle" ? "°" : "°/s"} melewati batas{" "}
+                {breach.limit}
+                {breach.kind === "angle" ? "°" : "°/s"} yang diatur.
+              </Alert>
+            )}
+            {s.calibration && !s.calibration.ok && phase === "idle" && (
+              <Alert key="calib-fail" tone="warning" title="Kalibrasi gagal">
+                {s.calibration.reason === "moved"
+                  ? `Lengan belum bisa diam 3 detik (goyang ${s.calibration.spreadDeg.toFixed(1)}°). Sandarkan lengan, lalu ulangi.`
+                  : "Data sensornya kurang. Ulangi ya."}
+              </Alert>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {phase === "idle" && saved && (
+          <Alert tone="success" title="Sesi tersimpan di HP ini">
+            {saved.reps} repetisi, sudut puncak {saved.maxAngleDeg.toFixed(0)}°.{" "}
+            {saved.syncedAt
+              ? "Udah terkirim ke laptop."
+              : linked
+                ? "Ngirim ke laptop…"
+                : "Dikirim pas laptop nyambung."}
+          </Alert>
+        )}
+
+        {phase === "idle" && (
+          <>
+            {stoppedSick && (
+              <Alert tone="info" title="Latihan dihentikan">
+                Kabari pendamping atau terapis kamu ya.
+              </Alert>
+            )}
+            {/* The main button sticks just above the bottom bar, so Start is always in reach
+                without scrolling (team, 1 Dec 2026). */}
+            {limitsMissing && (
+              <LimitsMissing
+                patientId={backend.acting?.id ?? null}
+                loading={cache === null}
+              />
+            )}
+            <div className={ACTION_DOCK}>
+              <Button
+                size="xl"
+                icon={Crosshair}
+                onClick={calibrate}
+                disabled={s.sensor !== "ok" || limitsMissing}
+                className="w-full"
+              >
+                Start latihan
               </Button>
-              {signedIn && (
-                <Button variant="ghost" icon={LogOut} onClick={switchPatient}>
-                  Keluar / ganti pasien
-                </Button>
-              )}
-              {signedIn && backend.pending > 0 && (
-                <p className="text-sm text-muted">
-                  {backend.pending} sesi belum terkirim. Tetap aman di HP ini
-                  dan dikirim pas akun ini masuk lagi.
+              {s.sensor !== "ok" && !limitsMissing && (
+                <p className="mt-1 text-center text-sm text-muted">
+                  Nunggu sensor nyala…
                 </p>
               )}
             </div>
-          </Card>
-          {historyButton}
-        </>
-      )}
-      {phase === "calibrating" && (
-        <div className="space-y-2" aria-live="polite">
-          <p className="text-xl font-semibold">Tahan di posisi awal…</p>
+            <Card title="Cara mulai" icon={ListChecks}>
+              <ol className="space-y-3">
+                {[
+                  ex.placement,
+                  "Tap Start latihan, lalu diam 3 detik di posisi awal, lengan santai.",
+                  "Gerak pelan. HP bunyi kalau lewat batas dari terapis.",
+                ].map((t, i) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-base font-bold text-primary">
+                      {i + 1}
+                    </span>
+                    <span className="pt-0.5 text-base">{t}</span>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+
+            <Disclosure
+              title="Ganti latihan / posisi HP"
+              icon={SlidersHorizontal}
+            >
+              {serverExercises.length > 1 && (
+                <div className="mb-4">
+                  <div className="mb-2 text-base font-medium">
+                    Latihan dari terapis
+                  </div>
+                  <Tabs<ExerciseId>
+                    stack
+                    items={serverExercises.map((id) => ({
+                      id,
+                      label: EXERCISES[id].name,
+                    }))}
+                    value={s.config.exercise}
+                    onChange={(exercise) =>
+                      changeConfig({ ...s.config, exercise })
+                    }
+                  />
+                </div>
+              )}
+              <PlacementPicker value={placement} onChange={changePlacement} />
+              <p className="mt-2 text-sm text-muted">
+                Ganti posisi HP sebelum kalibrasi. Batasnya tetap dari terapis.
+              </p>
+              <div className="mt-4 grid gap-2">
+                <Button
+                  variant="secondary"
+                  icon={ArrowLeft}
+                  onClick={exitToStart}
+                >
+                  Kembali ke awal
+                </Button>
+                {signedIn && (
+                  <Button variant="ghost" icon={LogOut} onClick={switchPatient}>
+                    Keluar / ganti pasien
+                  </Button>
+                )}
+                {signedIn && backend.pending > 0 && (
+                  <p className="text-sm text-muted">
+                    {backend.pending} sesi belum terkirim. Tetap aman di HP ini
+                    dan dikirim pas akun ini masuk lagi.
+                  </p>
+                )}
+              </div>
+            </Disclosure>
+          </>
+        )}
+        {phase === "calibrating" && (
           <p className="text-base text-muted">
             Goyang dikit nggak apa-apa. Kalau lengannya gerak, bar-nya mulai
             lagi dari awal.
           </p>
-          <div className="h-4 overflow-hidden rounded-full bg-surface-2">
-            <motion.div
-              className="h-full bg-primary"
-              animate={{ width: `${s.snap.calibrationProgress * 100}%` }}
+        )}
+        {phase === "running" && (
+          <>
+            <div className={cn(ACTION_DOCK, "grid grid-cols-2 gap-2")}>
+              <Button
+                size="xl"
+                variant="secondary"
+                icon={Square}
+                onClick={s.stop}
+              >
+                Selesai
+              </Button>
+              <Button
+                size="xl"
+                variant="danger"
+                icon={OctagonX}
+                onClick={stopSick}
+              >
+                Aku sakit
+              </Button>
+            </div>
+            <Button variant="ghost" icon={Crosshair} onClick={recalibrate}>
+              Kalibrasi ulang (reps balik ke 0)
+            </Button>
+          </>
+        )}
+        {phase === "paused" && (
+          <>
+            <div className="sticky top-2 z-10">
+              <Alert tone="danger" big title="Sensor putus, latihan dijeda">
+                Nggak terpantau = nggak aman. Pastikan layar nyala dan halaman
+                ini kebuka, lalu lanjut.
+              </Alert>
+            </div>
+            <Button
+              size="xl"
+              icon={RotateCcw}
+              onClick={s.resume}
+              disabled={s.sensor !== "ok"}
+            >
+              Lanjutkan
+            </Button>
+            <Button
+              variant="secondary"
+              icon={Crosshair}
+              onClick={recalibrate}
+              disabled={s.sensor !== "ok"}
+            >
+              Kalibrasi ulang
+            </Button>
+            <Button
+              size="xl"
+              variant="secondary"
+              icon={Square}
+              onClick={s.stop}
+            >
+              Selesai dan simpan
+            </Button>
+            <Button
+              size="xl"
+              variant="danger"
+              icon={OctagonX}
+              onClick={stopSick}
+            >
+              Stop, aku sakit
+            </Button>
+          </>
+        )}
+
+        <NurseMessageCard
+          message={patientLive.message}
+          onClose={patientLive.clearMessage}
+          speak={sayNurse}
+        />
+        {patientLive.isPatient && phase !== "calibrating" && <HelpButton />}
+
+        {screenOwnsConfig || serverVersion !== null || therapistOnly
+          ? null
+          : phase !== "calibrating" && (
+              <Disclosure title="Atur latihan & batas" icon={ShieldAlert}>
+                {signedIn && (
+                  <p className="text-sm text-muted">
+                    Mode lokal, nggak dikirim.
+                  </p>
+                )}
+                <EnvelopeCard config={s.config} onChange={changeConfig} />
+              </Disclosure>
+            )}
+
+        <Disclosure title="Detail teknis" icon={Wrench}>
+          <p className="text-sm tabular-nums text-muted">
+            Batas dari {screenOwnsConfig ? "layar terapis" : "terapis"}: sudut
+            maks {s.config.envelope.maxAngleDeg}° · speed maks{" "}
+            {s.config.envelope.maxVelDegPerS}°/s
+            {serverVersion !== null ? ` · versi ${serverVersion}` : ""}
+          </p>
+          {live && (
+            <LiveChart
+              points={s.points}
+              limit={s.config.envelope.maxAngleDeg}
+              height={120}
+              label="Grafik sudut 10 detik terakhir"
+            />
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <Stat
+              label="Sudut maks"
+              value={s.snap.maxAngleDeg.toFixed(0)}
+              unit="°"
+            />
+            <Stat
+              label="Kecepatan"
+              value={s.snap.velDegS.toFixed(0)}
+              unit="°/s"
             />
           </div>
-        </div>
-      )}
-      {phase === "running" && (
-        <>
-          <Button size="xl" variant="secondary" icon={Square} onClick={s.stop}>
-            Selesai dan simpan
-          </Button>
-          <Button variant="ghost" icon={Crosshair} onClick={recalibrate}>
-            Kalibrasi ulang (hitungan balik ke 0)
-          </Button>
-          <Button size="xl" variant="danger" icon={OctagonX} onClick={stopSick}>
-            Berhenti, saya sakit
-          </Button>
-        </>
-      )}
-      {phase === "paused" && (
-        <>
-          <div className="sticky top-2 z-10">
-            <Alert tone="danger" big title="Sensor putus, latihan dijeda">
-              Nggak terpantau = nggak aman. Pastikan layar nyala dan halaman ini
-              kebuka, lalu lanjut.
-            </Alert>
-          </div>
-          <Button
-            size="xl"
-            icon={RotateCcw}
-            onClick={s.resume}
-            disabled={s.sensor !== "ok"}
-          >
-            Lanjutkan
-          </Button>
-          <Button
-            variant="secondary"
-            icon={Crosshair}
-            onClick={recalibrate}
-            disabled={s.sensor !== "ok"}
-          >
-            Kalibrasi ulang
-          </Button>
-          <Button size="xl" variant="secondary" icon={Square} onClick={s.stop}>
-            Selesai dan simpan
-          </Button>
-          <Button size="xl" variant="danger" icon={OctagonX} onClick={stopSick}>
-            Berhenti, saya sakit
-          </Button>
-        </>
-      )}
-
-      <NurseMessageCard
-        message={patientLive.message}
-        onClose={patientLive.clearMessage}
-        speak={sayNurse}
-      />
-      {patientLive.isPatient && phase !== "calibrating" && <HelpButton />}
-      {phase !== "calibrating" && (
-        <EmergencyCall
-          variant="block"
-          extra={patientLive.isPatient ? <HelpButton /> : undefined}
-        />
-      )}
-
-      {screenOwnsConfig ? (
-        <Card title="Batas dari layar terapis" icon={ShieldAlert}>
-          <p className="text-base tabular-nums">
-            Sudut maks {s.config.envelope.maxAngleDeg}° · kecepatan maks{" "}
-            {s.config.envelope.maxVelDegPerS}°/s
-          </p>
-          <div className="mt-2">
-            <ExampleBadge />
-          </div>
-        </Card>
-      ) : serverVersion !== null ? (
-        <Card title="Batas dari terapis (akun)" icon={ShieldAlert}>
-          <p className="text-base tabular-nums">
-            Sudut maks {s.config.envelope.maxAngleDeg}° · kecepatan maks{" "}
-            {s.config.envelope.maxVelDegPerS}°/s · versi {serverVersion}
-          </p>
-          <p className="mt-1 text-sm text-muted">
-            Sesi pakai batas ini dikirim ke server.
-          </p>
-        </Card>
-      ) : (
-        phase !== "calibrating" && (
-          <Disclosure title="Atur latihan & batas" icon={ShieldAlert}>
-            {signedIn && (
-              <p className="text-sm text-muted">Mode lokal, nggak dikirim.</p>
-            )}
-            <EnvelopeCard config={s.config} onChange={changeConfig} />
-          </Disclosure>
-        )
-      )}
-
-      <Disclosure title="Detail teknis" icon={Wrench}>
-        {live && (
-          <LiveChart
-            points={s.points}
-            limit={s.config.envelope.maxAngleDeg}
-            height={120}
-            label="Grafik sudut 10 detik terakhir"
+          <RawSampleCard
+            sample={s.latest}
+            rate={s.rate}
+            reportedIntervalMs={s.snap.reportedIntervalMs}
+            extra={[
+              ["Tanda gyro (dipelajari)", String(s.snap.gyroSign)],
+              ...extrasRows(ext, s.snap.lostPackets),
+            ]}
           />
+          <RecordingsCard
+            recording={s.recording}
+            onStart={s.startRecording}
+            onStop={s.stopRecording}
+            onSend={
+              relay.state === "open"
+                ? (r) => relay.send("recording", r)
+                : undefined
+            }
+          />
+        </Disclosure>
+      </PageIn>
+      {nav}
+    </Screen>
+  );
+}
+
+/** The first screen of /phone: one big choice, same header as every other page. */
+function WhoAreYou({
+  onPick,
+}: {
+  onPick: (w: "patient" | "caregiver") => void;
+}) {
+  const opt = (
+    w: "patient" | "caregiver",
+    Icon: typeof UserRound,
+    title: string,
+    sub: string,
+  ) => (
+    <motion.button
+      type="button"
+      onClick={() => onPick(w)}
+      whileTap={{ scale: 0.98 }}
+      className="flex w-full items-center gap-4 rounded-(--radius-card) border border-border/60 bg-surface p-5 text-left shadow-(--shadow-card)"
+    >
+      <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
+        <Icon size={28} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xl font-semibold">{title}</span>
+        <span className="block text-base text-muted">{sub}</span>
+      </span>
+      <ChevronRight className="text-muted" aria-hidden />
+    </motion.button>
+  );
+  return (
+    <Screen
+      title="Rehat"
+      subtitle="Latihan pakai HP sebagai sensor"
+      narrow
+      standalone
+    >
+      <div className="space-y-4">
+        <div className="px-1">
+          <h2 className="text-2xl font-bold">Kamu siapa?</h2>
+          <p className="text-base text-muted">
+            Biar app-nya pas buat kamu. Bisa diganti kapan aja.
+          </p>
+        </div>
+        {opt(
+          "patient",
+          UserRound,
+          "Aku pasien",
+          "Latihan hari ini, HP jadi sensor gerak",
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <Stat
-            label="Sudut maks"
-            value={s.snap.maxAngleDeg.toFixed(0)}
-            unit="°"
-          />
-          <Stat
-            label="Kecepatan"
-            value={s.snap.velDegS.toFixed(0)}
-            unit="°/s"
-          />
-        </div>
-        <RawSampleCard
-          sample={s.latest}
-          rate={s.rate}
-          reportedIntervalMs={s.snap.reportedIntervalMs}
-          extra={[
-            ["Tanda gyro (dipelajari)", String(s.snap.gyroSign)],
-            ...extrasRows(ext, s.snap.lostPackets),
-          ]}
-        />
-        <RecordingsCard
-          recording={s.recording}
-          onStart={s.startRecording}
-          onStop={s.stopRecording}
-          onSend={
-            relay.state === "open"
-              ? (r) => relay.send("recording", r)
-              : undefined
-          }
-        />
-      </Disclosure>
+        {opt(
+          "caregiver",
+          HeartHandshake,
+          "Aku pendamping",
+          "Keluarga / yang bantu: report, live, dan artinya",
+        )}
+        <EmergencyCall variant="block" />
+      </div>
     </Screen>
   );
 }

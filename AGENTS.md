@@ -12,7 +12,8 @@ Full background, reasoning and history: `docs/HANDOFF.md` (the v2 handoff prompt
 Home-based stroke rehabilitation platform: a closed loop between therapist and home, with a sensor-based safety layer. Full background, reasoning and history: docs/HANDOFF.md (the v2 handoff prompt). Read it before any design decision. This file is the short version that must always hold.
 
 How to work with this team
-Reply in the language the user writes in (usually casual Indonesian + English tech terms).
+Always reply to the user in English, even when they write in Indonesian (Indonesian costs more tokens). This is about chat replies only: in-app UI copy stays a casual Indonesian + English mix (see UI copy rule below).
+UI copy: casual, not formal. Mix Indonesian slang (kamu, nggak, udah, cek) with plain English (Live, Report, Reps, Alert, Done). Not every label has to be Indonesian; never formal Indonesian ("Anda", "apabila", "dapat").
 Label claims: FACT (with source), ASSUMPTION (not validated yet), RECOMMENDATION (a proposal the team can change).
 For key decisions use: Options → Trade-offs → Recommendation → What would change it.
 Explain the why behind code and design. The bar: a teammate could rebuild it without you. Code nobody understands is a liability.

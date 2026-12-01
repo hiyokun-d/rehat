@@ -31,7 +31,12 @@ import {
   type IslandTone,
   subscribeIsland,
 } from "./islandBus";
-import { LiveMark, type LiveMarkState } from "./LiveMark";
+import {
+  LiveMark,
+  type LiveMarkState,
+  type MarkSignal,
+  type MarkWho,
+} from "./LiveMark";
 
 function Backdrop() {
   const reduce = useReducedMotion();
@@ -84,15 +89,26 @@ export function BrandMark({
   state = "calm",
   beatKey,
   onDark,
+  who,
+  signal,
 }: {
   size?: number;
   state?: LiveMarkState;
   beatKey?: string | number;
   /** Always-dark surface (the island): white R. */
   onDark?: boolean;
+  who?: MarkWho;
+  signal?: MarkSignal | null;
 }) {
   return (
-    <LiveMark size={size} state={state} pulseKey={beatKey} onDark={onDark} />
+    <LiveMark
+      size={size}
+      state={state}
+      pulseKey={beatKey}
+      onDark={onDark}
+      who={who}
+      signal={signal}
+    />
   );
 }
 
@@ -395,13 +411,22 @@ export function Screen({
   title,
   subtitle,
   right,
-  dock,
+  dock: _dock,
   narrow,
   wide,
   standalone,
   islandAt = "right",
+  who,
+  link,
   children,
 }: {
+  /** Who uses this page: the logo wears their accessory (patient / caregiver / therapist). */
+  who?: MarkWho;
+  /**
+   * This page's link to another device (sensor, laptop, live room): null/undefined = none.
+   * The logo shows signal waves, worst of this link and the internet/server status.
+   */
+  link?: MarkSignal | null;
   /** Where the island sits: top-left, top-centre or top-right (default). Can also be changed at
    *  runtime with useIslandPlacement() or setIslandPlacement() from ./islandBus. */
   islandAt?: IslandPlacement;
@@ -681,6 +706,12 @@ export function Screen({
   // a live activity running -> leg breathes; degraded network -> eyes hop; otherwise calm
   // blinking. Every new event also squeezes it once (beatKey), and resizing the window makes
   // the eyes glance left and right (handled inside LiveMark).
+  const rank = { ok: 0, warn: 1, down: 2 } as const;
+  const signal: MarkSignal | null = link
+    ? rank[worstStatus.level] > rank[link]
+      ? worstStatus.level
+      : link
+    : null;
   const markState: LiveMarkState =
     actDanger || ev?.tone === "danger" || beating === "danger"
       ? "alert"
@@ -696,8 +727,8 @@ export function Screen({
                 ? "info"
                 : hasActs
                   ? "live"
-                  : worstStatus.level === "warn"
-                    ? "fast"
+                  : worstStatus.level === "warn" || signal === "warn"
+                    ? "weak"
                     : "calm";
   // The browser-tab icon follows the same state (src/lib/favicon.ts).
   useDynamicFavicon(markState);
@@ -725,7 +756,14 @@ export function Screen({
               : { duration: 1.2, repeat: Number.POSITIVE_INFINITY }
           }
         />
-        <BrandMark size={32} state={markState} beatKey={beatKey} onDark />
+        <BrandMark
+          size={32}
+          state={markState}
+          beatKey={beatKey}
+          onDark
+          who={who}
+          signal={signal}
+        />
       </span>
       {problem && (
         <span
@@ -1027,6 +1065,8 @@ export function Screen({
                           size={40}
                           state={markState}
                           beatKey={beatKey}
+                          who={who}
+                          signal={signal}
                         />
                         <div className="min-w-0">
                           <h1 className="max-w-[42vw] truncate text-lg leading-tight font-bold tracking-tight sm:max-w-none sm:text-2xl">
@@ -1059,7 +1099,8 @@ export function Screen({
                             ))}
                           </button>
                         )}
-                        {!dock && <StatusChip all={all} worst={worstStatus} />}
+                        {/* No status dot (team, 1 Dec 2026): the logo's face (markState) and the island
+                            are the connection indicator. */}
                         <ThemeToggle />
                         {right}
                       </div>
@@ -1138,81 +1179,3 @@ export function Screen({
 }
 
 /** In the full header: one chip with the overall state; hover/focus lists every line. */
-function StatusChip({
-  all,
-  worst,
-  dock = false,
-  extra,
-}: {
-  all: StatusItem[];
-  worst: StatusItem;
-  dock?: boolean;
-  extra?: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const items = all.length
-    ? all
-    : [{ level: "ok" as const, label: "Ngecek koneksi…" }];
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: hover only previews; the button toggles
-    <span
-      className="relative"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        onBlur={() => setOpen(false)}
-        aria-label={`${worst.label}. Ketuk buat lihat detail`}
-        title={worst.label}
-        aria-expanded={open}
-        className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-full ring-2",
-          dock ? "bg-[#0b1412]/95" : "bg-surface/80",
-          worst.level === "ok"
-            ? "ring-success"
-            : worst.level === "warn"
-              ? "ring-warning"
-              : "ring-danger",
-        )}
-      >
-        <span
-          className="size-3 rounded-full"
-          style={{ background: STATUS_RING[worst.level] }}
-          aria-hidden
-        />
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.ul
-            initial={{ opacity: 0, y: -6, scale: 0.95, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: -6, scale: 0.95, filter: "blur(6px)" }}
-            transition={{ duration: 0.2 }}
-            className={cn(
-              "absolute right-0 z-10 w-60 space-y-1.5 rounded-2xl border border-border/60 bg-surface p-3 text-text shadow-xl",
-              dock ? "bottom-full mb-2" : "top-full mt-2",
-            )}
-          >
-            {items.map((i) => (
-              <li key={i.label} className="flex items-center gap-2 text-sm">
-                <span
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ background: STATUS_RING[i.level] }}
-                  aria-hidden
-                />
-                {i.label}
-              </li>
-            ))}
-            {extra && (
-              <li className="mt-2 border-t border-border/60 pt-2">
-                <div className="flex flex-wrap gap-2">{extra}</div>
-              </li>
-            )}
-          </motion.ul>
-        )}
-      </AnimatePresence>
-    </span>
-  );
-}

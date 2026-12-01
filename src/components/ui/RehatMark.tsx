@@ -40,6 +40,7 @@ export const LOGO_TEAL = "#2fb39a";
 export const FACE: Record<string, string> = {
   ok: "#16a34a",
   warn: "#d97706",
+  weak: "#d97706",
   pause: "#d97706",
   alert: "#dc2626",
   flat: "#9ca3af",

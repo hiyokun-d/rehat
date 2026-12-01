@@ -5,7 +5,13 @@
 // had no content, the page got shorter and everything below jumped up and back. Now the box keeps
 // its last height until the new tab is in (then eases to the new height), and the cross-slide is
 // short and light (no skew, small blur that is removed afterwards).
-import { AnimatePresence, motion } from "motion/react";
+//
+// Apple-style pass (team, 1 Dec 2026: "motion blur, move it, stretch it"): the new view slides in
+// on a spring from the side of the tab you picked, blurred and stretched along the direction of
+// travel (like a fast-moving object), then settles sharp at 1:1. The old view leaves the other
+// way, quicker. Lite / reduced motion: a plain fade, no blur (blur is the costly part on weak
+// phones), no movement.
+import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cine } from "./springs";
 
@@ -13,11 +19,15 @@ export function SwitchView<T extends string>({
   value,
   order,
   children,
+  className,
 }: {
   value: T;
   order: readonly T[];
   children: React.ReactNode;
+  /** Gap between several children (the wrapper is one box to its parent). */
+  className?: string;
 }) {
+  const reduce = useReducedMotionConfig();
   const prev = useRef(value);
   const dir = order.indexOf(value) >= order.indexOf(prev.current) ? 1 : -1;
   const box = useRef<HTMLDivElement>(null);
@@ -46,25 +56,54 @@ export function SwitchView<T extends string>({
       <AnimatePresence mode="wait" initial={false} custom={dir}>
         <motion.div
           key={value}
+          className={className}
           custom={dir}
-          variants={{
-            in: (d: number) => ({ opacity: 0, x: 24 * d, filter: "blur(4px)" }),
-            on: {
-              opacity: 1,
-              x: 0,
-              filter: "blur(0px)",
-              transitionEnd: { filter: "none" },
-            },
-            out: (d: number) => ({
-              opacity: 0,
-              x: -24 * d,
-              filter: "blur(4px)",
-            }),
-          }}
+          variants={
+            reduce
+              ? {
+                  in: { opacity: 0 },
+                  on: { opacity: 1, transition: { duration: 0.15 } },
+                  out: { opacity: 0, transition: { duration: 0.1 } },
+                }
+              : {
+                  in: (d: number) => ({
+                    opacity: 0,
+                    x: 56 * d,
+                    scaleX: 1.08,
+                    scaleY: 0.97,
+                    filter: "blur(10px)",
+                  }),
+                  on: {
+                    opacity: 1,
+                    x: 0,
+                    scaleX: 1,
+                    scaleY: 1,
+                    filter: "blur(0px)",
+                    transition: {
+                      type: "spring",
+                      stiffness: 420,
+                      damping: 36,
+                      mass: 0.8,
+                      opacity: { duration: 0.18, ease: cine },
+                      filter: { duration: 0.28, ease: cine },
+                    },
+                    transitionEnd: { filter: "none" },
+                  },
+                  out: (d: number) => ({
+                    opacity: 0,
+                    x: -40 * d,
+                    scaleX: 1.06,
+                    scaleY: 0.98,
+                    filter: "blur(8px)",
+                    transition: { duration: 0.14, ease: [0.4, 0, 1, 1] },
+                  }),
+                }
+          }
           initial="in"
           animate="on"
           exit="out"
-          transition={{ duration: 0.18, ease: cine }}
+          // Stretch from the side it travels from, so it reads as moving, not zooming.
+          style={{ transformOrigin: dir > 0 ? "100% 50%" : "0% 50%" }}
           onAnimationComplete={(def) => {
             if (def === "on") setHold(null);
           }}

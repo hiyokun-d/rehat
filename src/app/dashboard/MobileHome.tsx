@@ -21,6 +21,7 @@ import { Card } from "@/components/ui/Card";
 import { useIsland } from "@/components/ui/Screen";
 import { Sheet } from "@/components/ui/Sheet";
 import { api, fmtAgo, type OverviewRow } from "./_lib/api";
+import { CaregiverLine } from "./CaregiverLine";
 import { StatTile } from "./HomeParts";
 import { MessagePanel } from "./MessagePanel";
 import { Days7, FlagList, Num, TrendArrow } from "./OverviewParts";
@@ -253,6 +254,7 @@ function PatientCard({
           <span className="block text-base text-muted">
             Latihan terakhir {fmtAgo(r.lastSessionAt)}
           </span>
+          <CaregiverLine caregivers={r.caregivers} className="mt-0.5" />
         </span>
         <ChevronRight size={24} className="mt-1 text-muted" aria-hidden />
       </button>
