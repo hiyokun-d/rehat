@@ -20,7 +20,13 @@
 import { useReducedMotionConfig } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { faceColor, LOGO_VIEWBOX, LogoShapes } from "./RehatMark";
+import {
+  faceColor,
+  LOGO_NAVY,
+  LOGO_TEAL,
+  LOGO_VIEWBOX,
+  LogoShapes,
+} from "./RehatMark";
 
 export type LiveMarkState =
   | "calm"
@@ -36,7 +42,13 @@ export type LiveMarkState =
   | "pause"
   | "play"
   | "lookL" // eyes glance left (e.g. "Forearm kiri" picked)
-  | "lookR";
+  | "lookR"
+  | "weak"; // slow / unstable connection: amber face, eyes hop
+
+/** Who is using this screen: the mark wears a small accessory for them (no text). */
+export type MarkWho = "patient" | "caregiver" | "therapist";
+/** Link to another device (sensor, laptop, live room) and how good it is. */
+export type MarkSignal = "ok" | "warn" | "down";
 
 /** LiveMark state -> the CSS animation class (see .rehat-mark--* in globals.css). */
 const CSS_STATE: Record<LiveMarkState, string> = {
@@ -54,6 +66,7 @@ const CSS_STATE: Record<LiveMarkState, string> = {
   flat: "flat",
   lookL: "lookL",
   lookR: "lookR",
+  weak: "fast",
 };
 
 type Quirk = "look" | "double" | "hop" | "wiggle" | "squint" | "happy" | "tint";
@@ -85,9 +98,15 @@ export function LiveMark({
   pulseKey,
   onDark,
   className,
+  who,
+  signal,
 }: {
   size?: number;
   state?: LiveMarkState;
+  /** Accessory: patient = sweatband, caregiver = heart, therapist = clipboard. */
+  who?: MarkWho;
+  /** Connected to a device: little signal waves, coloured and counted by quality. */
+  signal?: MarkSignal | null;
   /** Squeeze on every tap / key press on the page, on hover, and react to window resizes. */
   react?: boolean;
   /** Change it to make the mark squeeze once (a new event arrived). */
@@ -158,6 +177,44 @@ export function LiveMark({
     return () => clearTimeout(t);
   }, [react, reduce, quiet]);
 
+  // Accessory: not always on. It is put on (animated), worn a few seconds, taken off (animated),
+  // then comes back now and then: first ~2 s after the page opens, then every 15-30 s, and on a
+  // tap when it is off. "in" -> "on" (quirks can play on it) -> "out" -> "off".
+  const [acc, setAcc] = useState<"off" | AccPhase>("off");
+  const accOn = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!who || !react || reduce) {
+      setAcc("off");
+      return;
+    }
+    let t: ReturnType<typeof setTimeout>;
+    let busy = false;
+    const off = () => {
+      setAcc("out");
+      t = setTimeout(() => {
+        setAcc("off");
+        busy = false;
+        t = setTimeout(on, 15000 + Math.random() * 15000);
+      }, 480);
+    };
+    const on = () => {
+      if (busy) return;
+      busy = true;
+      clearTimeout(t);
+      setAcc("in");
+      t = setTimeout(() => {
+        setAcc("on");
+        t = setTimeout(off, 3500 + Math.random() * 2500);
+      }, 650);
+    };
+    accOn.current = on;
+    t = setTimeout(on, 1800);
+    return () => {
+      clearTimeout(t);
+      accOn.current = () => {};
+    };
+  }, [who, react, reduce]);
+
   // One reaction per interaction, at most every 350 ms: a random face reaction (wink, surprised,
   // dizzy, big kick). The R itself never scales, so the header does not jitter on every tap.
   const [reaction, setReaction] = useState<string>(TAPS[0]);
@@ -168,6 +225,7 @@ export function LiveMark({
     if (now - last.current < 350) return;
     last.current = now;
     setKick((k) => k + 1);
+    accOn.current();
   };
   const [winking, setWinking] = useState(false);
   useEffect(() => {
@@ -217,6 +275,110 @@ export function LiveMark({
         face={quirk === "tint" ? tint : faceColor(shown)}
         body={onDark ? "#fff" : undefined}
       />
+      {who && acc !== "off" && (
+        <Accessory who={who} onDark={onDark} phase={acc} />
+      )}
+      {signal && <SignalWaves level={signal} />}
     </svg>
+  );
+}
+
+// --- accessories + signal (drawn in the logo's own coordinates, LOGO_VIEWBOX) ---------------
+// Small and wordless on purpose: a 40 px mark that tells you who this screen is for.
+
+type AccPhase = "in" | "on" | "out";
+
+function Accessory({
+  who,
+  onDark,
+  phase,
+}: {
+  who: MarkWho;
+  onDark?: boolean;
+  phase: AccPhase;
+}) {
+  const cls = (k: string) => `rm-acc ${k} rm-acc--${phase}`;
+  if (who === "patient")
+    // Sweatband over the top of the R (it is exercising), with two tails flying back.
+    return (
+      <g className={cls("rm-acc-band")} aria-hidden>
+        <path
+          d="M455 171.5 Q525.5 118 596 171.5"
+          fill="none"
+          stroke="#f26b5b"
+          strokeWidth="16"
+          strokeLinecap="round"
+        />
+        <path
+          d="M452 166 l-30 -16 M452 172 l-32 2"
+          stroke="#f26b5b"
+          strokeWidth="11"
+          strokeLinecap="round"
+        />
+      </g>
+    );
+  if (who === "caregiver")
+    // A little heart badge on the shoulder of the R.
+    return (
+      <g className={cls("rm-acc-heart")} aria-hidden>
+        <path
+          d="M618 176 C 584 154, 586 120, 618 134 C 650 120, 652 154, 618 176 Z"
+          fill="#f43f5e"
+          stroke={onDark ? "#0b0f0e" : "var(--color-surface, #fff)"}
+          strokeWidth="7"
+          strokeLinejoin="round"
+        />
+      </g>
+    );
+  // Therapist: a clipboard tucked beside the R.
+  return (
+    <g className={cls("rm-acc-clip")} aria-hidden>
+      <rect
+        x="596"
+        y="118"
+        width="44"
+        height="56"
+        rx="8"
+        fill="#fff"
+        stroke={onDark ? "#cbd5e1" : LOGO_NAVY}
+        strokeWidth="6"
+      />
+      <rect x="607" y="111" width="22" height="13" rx="4" fill={LOGO_TEAL} />
+      <path
+        d="M606 142 h24 M606 156 h16"
+        stroke={LOGO_TEAL}
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
+const WAVE_COLOR: Record<MarkSignal, string> = {
+  ok: "#16a34a",
+  warn: "#d97706",
+  down: "#9ca3af",
+};
+
+/** Wi-fi style waves at the top-left: 3 = good, 2 = slow, 1 grey = lost. */
+function SignalWaves({ level }: { level: MarkSignal }) {
+  const n = level === "ok" ? 3 : level === "warn" ? 2 : 1;
+  const c = WAVE_COLOR[level];
+  return (
+    <g key={level} className="rm-acc rm-waves" aria-hidden>
+      <circle cx="402" cy="176" r="8" fill={c} />
+      {[26, 44, 62].slice(0, n).map((r, i) => (
+        <path
+          key={r}
+          className="rm-wave"
+          style={{ animationDelay: `${i * 0.12}s` }}
+          d={`M${402 + r * Math.cos(-2.4)} ${176 + r * Math.sin(-2.4)} A${r} ${r} 0 0 1 ${402 + r * Math.cos(-0.75)} ${176 + r * Math.sin(-0.75)}`}
+          fill="none"
+          stroke={c}
+          strokeWidth="9"
+          strokeLinecap="round"
+        />
+      ))}
+    </g>
   );
 }

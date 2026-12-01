@@ -65,6 +65,7 @@ import { useUrlTab } from "@/hooks/useUrlTab";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { applyBundle, claimedVersion } from "@/lib/api/bundleCache";
 import { playChime, unlockAudioOnFirstTap } from "@/lib/chime";
+import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db";
 import { type DeviceIdentity, getDeviceIdentity } from "@/lib/device";
 import { vibrateCue } from "@/lib/haptics";
@@ -105,6 +106,10 @@ import { usePatientLive } from "./usePatientLive";
 type Problem = "insecure" | "denied" | "unsupported" | "ble" | null;
 const CONFIG_KEY = "phone-config";
 const WHO_KEY = "who";
+/** Main exercise buttons: sit right under the hero, and stick above the bottom bar when the
+ *  page is taller than the screen. Glass so the page shows through while scrolling. */
+const ACTION_DOCK =
+  "sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 rounded-(--radius-card) border border-border/50 bg-surface/80 p-2 shadow-(--shadow-card) backdrop-blur-xl";
 const PLACEMENT_KEY = "placement";
 /** Sessions per relay message: keeps each message well under ~200 KB. */
 const SYNC_CHUNK = 10;
@@ -416,6 +421,26 @@ export function PhoneApp() {
     </Button>
   );
 
+  // The logo's accessory + signal waves (Screen who/link): who is holding this phone, and how
+  // its links are doing: laptop pairing, the live room, an IoT / Bluetooth sensor. Worst wins.
+  const phoneWho = backend.acting ? "caregiver" : "patient";
+  const phoneLink = (() => {
+    const levels: ("ok" | "warn" | "down")[] = [];
+    const of = (st: string) =>
+      st === "open" ? "ok" : st === "error" ? "down" : "warn";
+    if (paired) levels.push(of(relay.state));
+    if (patientLive.isPatient || backend.acting)
+      levels.push(of(patientLive.state));
+    if (started && (s.sourceKind === "ble" || sensorMode === "iot"))
+      levels.push(s.sensor === "ok" ? "ok" : "down");
+    if (!levels.length) return null;
+    return levels.includes("down")
+      ? "down"
+      : levels.includes("warn")
+        ? "warn"
+        : "ok";
+  })();
+
   // One bottom bar for every /phone screen, including the running exercise (team, 1 Dec 2026:
   // "we lose our bottom navbar"). Switching tab mid-exercise keeps the session running (it lives
   // in usePhoneSession above); "Latihan" brings the exercise screen back.
@@ -452,6 +477,8 @@ export function PhoneApp() {
   if (started && view === "history") {
     return (
       <Screen
+        who={phoneWho}
+        link={phoneLink}
         title="Riwayat latihan"
         subtitle="Tersimpan di HP ini. Bisa dibuka tanpa internet."
         narrow
@@ -574,6 +601,8 @@ export function PhoneApp() {
   if (!started || tab !== "train") {
     return (
       <Screen
+        who={phoneWho}
+        link={phoneLink}
         title={sensorMode === "iot" ? "Sensor IoT" : "Rehat"}
         subtitle={
           sensorMode === "iot"
@@ -927,6 +956,8 @@ export function PhoneApp() {
   const ext = s.snap.extras;
   return (
     <Screen
+      who={phoneWho}
+      link={phoneLink}
       title="Rehat"
       subtitle={
         placement && s.sourceKind === "phone"
@@ -1068,6 +1099,24 @@ export function PhoneApp() {
                 Kabari pendamping atau terapis kamu ya.
               </Alert>
             )}
+            {/* The main button sticks just above the bottom bar, so Start is always in reach
+                without scrolling (team, 1 Dec 2026). */}
+            <div className={ACTION_DOCK}>
+              <Button
+                size="xl"
+                icon={Crosshair}
+                onClick={calibrate}
+                disabled={s.sensor !== "ok"}
+                className="w-full"
+              >
+                Start latihan
+              </Button>
+              {s.sensor !== "ok" && (
+                <p className="mt-1 text-center text-sm text-muted">
+                  Nunggu sensor nyala…
+                </p>
+              )}
+            </div>
             <Card title="Cara mulai" icon={ListChecks}>
               <ol className="space-y-3">
                 {[
@@ -1084,19 +1133,6 @@ export function PhoneApp() {
                 ))}
               </ol>
             </Card>
-            <Button
-              size="xl"
-              icon={Crosshair}
-              onClick={calibrate}
-              disabled={s.sensor !== "ok"}
-            >
-              Start latihan
-            </Button>
-            {s.sensor !== "ok" && (
-              <p className="text-center text-sm text-muted">
-                Nunggu sensor nyala…
-              </p>
-            )}
 
             <Disclosure
               title="Ganti latihan / posisi HP"
@@ -1155,22 +1191,24 @@ export function PhoneApp() {
         )}
         {phase === "running" && (
           <>
-            <Button
-              size="xl"
-              variant="secondary"
-              icon={Square}
-              onClick={s.stop}
-            >
-              Selesai dan simpan
-            </Button>
-            <Button
-              size="xl"
-              variant="danger"
-              icon={OctagonX}
-              onClick={stopSick}
-            >
-              Stop, aku sakit
-            </Button>
+            <div className={cn(ACTION_DOCK, "grid grid-cols-2 gap-2")}>
+              <Button
+                size="xl"
+                variant="secondary"
+                icon={Square}
+                onClick={s.stop}
+              >
+                Selesai
+              </Button>
+              <Button
+                size="xl"
+                variant="danger"
+                icon={OctagonX}
+                onClick={stopSick}
+              >
+                Aku sakit
+              </Button>
+            </div>
             <Button variant="ghost" icon={Crosshair} onClick={recalibrate}>
               Kalibrasi ulang (reps balik ke 0)
             </Button>

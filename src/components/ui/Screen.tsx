@@ -31,7 +31,12 @@ import {
   type IslandTone,
   subscribeIsland,
 } from "./islandBus";
-import { LiveMark, type LiveMarkState } from "./LiveMark";
+import {
+  LiveMark,
+  type LiveMarkState,
+  type MarkSignal,
+  type MarkWho,
+} from "./LiveMark";
 
 function Backdrop() {
   const reduce = useReducedMotion();
@@ -84,15 +89,26 @@ export function BrandMark({
   state = "calm",
   beatKey,
   onDark,
+  who,
+  signal,
 }: {
   size?: number;
   state?: LiveMarkState;
   beatKey?: string | number;
   /** Always-dark surface (the island): white R. */
   onDark?: boolean;
+  who?: MarkWho;
+  signal?: MarkSignal | null;
 }) {
   return (
-    <LiveMark size={size} state={state} pulseKey={beatKey} onDark={onDark} />
+    <LiveMark
+      size={size}
+      state={state}
+      pulseKey={beatKey}
+      onDark={onDark}
+      who={who}
+      signal={signal}
+    />
   );
 }
 
@@ -400,8 +416,17 @@ export function Screen({
   wide,
   standalone,
   islandAt = "right",
+  who,
+  link,
   children,
 }: {
+  /** Who uses this page: the logo wears their accessory (patient / caregiver / therapist). */
+  who?: MarkWho;
+  /**
+   * This page's link to another device (sensor, laptop, live room): null/undefined = none.
+   * The logo shows signal waves, worst of this link and the internet/server status.
+   */
+  link?: MarkSignal | null;
   /** Where the island sits: top-left, top-centre or top-right (default). Can also be changed at
    *  runtime with useIslandPlacement() or setIslandPlacement() from ./islandBus. */
   islandAt?: IslandPlacement;
@@ -681,6 +706,12 @@ export function Screen({
   // a live activity running -> leg breathes; degraded network -> eyes hop; otherwise calm
   // blinking. Every new event also squeezes it once (beatKey), and resizing the window makes
   // the eyes glance left and right (handled inside LiveMark).
+  const rank = { ok: 0, warn: 1, down: 2 } as const;
+  const signal: MarkSignal | null = link
+    ? rank[worstStatus.level] > rank[link]
+      ? worstStatus.level
+      : link
+    : null;
   const markState: LiveMarkState =
     actDanger || ev?.tone === "danger" || beating === "danger"
       ? "alert"
@@ -696,8 +727,8 @@ export function Screen({
                 ? "info"
                 : hasActs
                   ? "live"
-                  : worstStatus.level === "warn"
-                    ? "fast"
+                  : worstStatus.level === "warn" || signal === "warn"
+                    ? "weak"
                     : "calm";
   // The browser-tab icon follows the same state (src/lib/favicon.ts).
   useDynamicFavicon(markState);
@@ -725,7 +756,14 @@ export function Screen({
               : { duration: 1.2, repeat: Number.POSITIVE_INFINITY }
           }
         />
-        <BrandMark size={32} state={markState} beatKey={beatKey} onDark />
+        <BrandMark
+          size={32}
+          state={markState}
+          beatKey={beatKey}
+          onDark
+          who={who}
+          signal={signal}
+        />
       </span>
       {problem && (
         <span
@@ -1027,6 +1065,8 @@ export function Screen({
                           size={40}
                           state={markState}
                           beatKey={beatKey}
+                          who={who}
+                          signal={signal}
                         />
                         <div className="min-w-0">
                           <h1 className="max-w-[42vw] truncate text-lg leading-tight font-bold tracking-tight sm:max-w-none sm:text-2xl">

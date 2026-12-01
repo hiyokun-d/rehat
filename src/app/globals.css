@@ -368,6 +368,113 @@ body {
     transform: translateY(0) scaleY(1.1);
   }
 }
+/* Accessories (who uses this screen) come and go (LiveMark: in -> on -> out -> off).
+   Band drops onto the head and flies off upward; the heart pops up and floats away; the
+   clipboard slides in from the side and slides back. While "on", quirks can play on them. */
+.rehat-mark .rm-acc {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.rehat-mark.rm-q-happy .rm-acc-heart,
+.rehat-mark.rm-wink .rm-acc-heart,
+.rehat-mark.rm-surprise .rm-acc-heart {
+  animation: rm-heartbeat 0.7s ease-in-out;
+}
+.rehat-mark.rm-q-wiggle .rm-acc-band,
+.rehat-mark.rm-bigkick .rm-acc-band {
+  transform-origin: 100% 50%;
+  animation: rm-q-wiggle 0.8s ease-in-out;
+}
+.rehat-mark.rm-q-look .rm-acc-clip {
+  animation: rm-q-wiggle 0.9s ease-in-out;
+}
+.rehat-mark .rm-wave {
+  animation: rm-wave 0.5s ease-out both;
+}
+.rehat-mark .rm-acc-band.rm-acc--in {
+  transform-origin: 50% 100%;
+  animation: rm-band-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.rehat-mark .rm-acc-band.rm-acc--out {
+  animation: rm-band-out 0.45s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+.rehat-mark .rm-acc-heart.rm-acc--in {
+  animation: rm-heart-in 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.rehat-mark .rm-acc-heart.rm-acc--out {
+  animation: rm-heart-out 0.48s ease-in both;
+}
+.rehat-mark .rm-acc-clip.rm-acc--in {
+  animation: rm-clip-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.rehat-mark .rm-acc-clip.rm-acc--out {
+  animation: rm-clip-out 0.45s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+@keyframes rm-band-in {
+  from {
+    opacity: 0;
+    transform: translateY(-70px) rotate(-14deg) scaleX(0.7);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(6px) rotate(3deg) scaleX(1.08);
+  }
+}
+@keyframes rm-band-out {
+  to {
+    opacity: 0;
+    transform: translateY(-80px) rotate(16deg) scaleX(0.8);
+  }
+}
+@keyframes rm-heart-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.35);
+  }
+  75% {
+    transform: scale(0.92);
+  }
+}
+@keyframes rm-heart-out {
+  to {
+    opacity: 0;
+    transform: translateY(-70px) translateX(14px) scale(0.6) rotate(18deg);
+  }
+}
+@keyframes rm-clip-in {
+  from {
+    opacity: 0;
+    transform: translateX(70px) rotate(28deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateX(-6px) rotate(-6deg);
+  }
+}
+@keyframes rm-clip-out {
+  to {
+    opacity: 0;
+    transform: translateX(80px) rotate(30deg);
+  }
+}
+@keyframes rm-heartbeat {
+  20%,
+  60% {
+    transform: scale(1.3);
+  }
+  40% {
+    transform: scale(1);
+  }
+}
+@keyframes rm-wave {
+  from {
+    opacity: 0;
+  }
+}
 /* flat: eyes closed, R faded. */
 .rehat-mark--flat .rm-eye {
   transform: scaleY(0.18);
@@ -479,7 +586,9 @@ html.ecg-scroll::-webkit-scrollbar {
 :root[data-lite] .rehat-mark .rm-leg,
 :root[data-lite] .rehat-mark.rm-wink .rm-eye,
 :root[data-lite] .rehat-mark[class*="rm-q-"] .rm-eye,
-:root[data-lite] .rehat-mark[class*="rm-q-"] .rm-leg {
+:root[data-lite] .rehat-mark[class*="rm-q-"] .rm-leg,
+:root[data-lite] .rehat-mark .rm-acc,
+:root[data-lite] .rehat-mark .rm-wave {
   /* biome-ignore lint/complexity/noImportantStyles: must beat each state's own animation rule */
   animation: none !important;
 }

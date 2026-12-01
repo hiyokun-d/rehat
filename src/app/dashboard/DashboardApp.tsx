@@ -428,6 +428,7 @@ function DashboardInner() {
 
   return (
     <Screen
+      who="therapist"
       title="Rehat"
       subtitle="Pantau latihan stroke di rumah, buat perawat dan pendamping terlatih"
       right={right}

@@ -116,6 +116,7 @@ export function CareApp() {
   if (auth.kind === "loading")
     return (
       <Screen
+        who="caregiver"
         title="Rehat Care"
         subtitle="Buat pendamping di rumah"
         narrow
@@ -127,6 +128,7 @@ export function CareApp() {
   if (auth.kind === "unavailable")
     return (
       <Screen
+        who="caregiver"
         title="Rehat Care"
         subtitle="Buat pendamping di rumah"
         narrow
@@ -141,6 +143,7 @@ export function CareApp() {
   if (auth.me.role === "THERAPIST")
     return (
       <Screen
+        who="caregiver"
         title="Rehat Care"
         subtitle="Buat pendamping di rumah"
         narrow
@@ -183,6 +186,7 @@ function SignIn() {
   };
   return (
     <Screen
+      who="caregiver"
       title="Rehat Care"
       subtitle="Buat pendamping di rumah"
       narrow
@@ -406,6 +410,7 @@ function Linked({
   if (!links && !error)
     return (
       <Screen
+        who="caregiver"
         title="Rehat Care"
         subtitle="Buat pendamping di rumah"
         narrow
@@ -452,6 +457,7 @@ function Linked({
 
   return (
     <Screen
+      who="caregiver"
       title="Rehat Care"
       subtitle="Buat pendamping di rumah"
       narrow
@@ -592,6 +598,15 @@ function Dashboard({
     [deviceId, self],
   );
   const room = usePatientRoom(pid, me);
+  // Logo signal waves: the live room to the patient's phone (none until a phone is in it).
+  const roomLink =
+    room.state === "error"
+      ? ("down" as const)
+      : room.state === "connecting"
+        ? ("warn" as const)
+        : room.state === "open" && Object.keys(room.phones).length > 0
+          ? ("ok" as const)
+          : null;
   const running = Object.values(room.phones).some(
     (p) => p.state?.phase === "running" && Date.now() - p.receivedAt < 4000,
   );
@@ -603,6 +618,8 @@ function Dashboard({
 
   return (
     <Screen
+      who={self ? "patient" : "caregiver"}
+      link={roomLink}
       title="Rehat Care"
       subtitle="Buat pendamping di rumah"
       narrow
