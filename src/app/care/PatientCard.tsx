@@ -16,7 +16,7 @@ import {
   zoneOf,
 } from "@/lib/care/explain";
 import { cn } from "@/lib/cn";
-import { PosePic } from "./views";
+import { PosePic } from "./visuals";
 
 type Summary = NonNullable<CaregiverLinks[number]["summary"]>;
 

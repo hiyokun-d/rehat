@@ -14,6 +14,7 @@ import {
   Hand,
   OctagonAlert,
   PauseCircle,
+  Play,
   Radio,
   Repeat,
   Siren,
@@ -22,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { CaregiverReport } from "@/app/api/_domain/caregiver";
 import {
@@ -57,79 +59,13 @@ import {
   worst,
 } from "@/lib/live/condition";
 import { drawAngle, exercisePlacement } from "@/lib/live/preview";
+import { Legend, PosePic, SessionChart, SessionReplay } from "./visuals";
 
 type Room = ReturnType<typeof usePatientRoom>;
 type Tab = "home" | "live" | "report" | "guide";
 type Sess = CaregiverReport["sessions"][number];
 
 // --- shared bits -------------------------------------------------------------
-
-/** Static stickman for one exercise: arm at `angle`, therapist's limit as a dashed ghost. */
-export function PosePic({
-  slug,
-  angle,
-  limit,
-  size = 140,
-  bubble = null,
-}: {
-  slug: string | undefined;
-  angle: number | null;
-  limit: number | null | undefined;
-  size?: number;
-  bubble?: string | null;
-}) {
-  const pl = exercisePlacement(slug) ?? {
-    segment: "upper-arm" as const,
-    side: "R" as const,
-  };
-  const z = zoneOf(angle, limit);
-  const tone =
-    z === "over"
-      ? "danger"
-      : z === "near"
-        ? "warning"
-        : z === "none"
-          ? "muted"
-          : "ok";
-  const seg: BuddySegment[] = [
-    { segment: pl.segment, side: pl.side, angleDeg: angle, tone },
-  ];
-  const ghosts: BuddyGhost[] =
-    limit && (pl.segment === "upper-arm" || pl.segment === "forearm")
-      ? [{ segment: pl.segment, side: pl.side, limitDeg: limit }]
-      : [];
-  const mood: Cond | null =
-    z === "over"
-      ? { code: "breach", tone: "danger", label: "", hint: "" }
-      : z === "near"
-        ? { code: "near-limit", tone: "warning", label: "", hint: "" }
-        : { code: "running", tone: "ok", label: "", hint: "" };
-  return (
-    <BodyBuddy
-      segments={seg}
-      worst={mood}
-      ghosts={ghosts}
-      size={size}
-      bubble={bubble}
-      caption={null}
-    />
-  );
-}
-
-function Legend() {
-  return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-      <span className="inline-flex items-center gap-1.5">
-        <span className="inline-block h-0 w-5 border-t-2 border-dashed border-danger" />{" "}
-        batas dari terapis
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span className="inline-block size-3 rounded-sm bg-success/25" /> zona
-        aman
-      </span>
-    </div>
-  );
-}
 
 const STATUS_ICON: Record<SessionStatus, typeof Check> = {
   COMPLETED: Check,
@@ -202,16 +138,50 @@ function caregiverBubble(c: Cond | null): string {
 
 // --- HOME ----------------------------------------------------------------------
 
+/**
+ * Patient's phone died or they have none: the caregiver runs the exercise on THEIR phone (phone
+ * sensor or IoT) for this patient. Opens the normal exercise app; it uses this patient's limits
+ * from the therapist and logs the session to this patient, reported by the caregiver.
+ */
+export function StartHere({ href, name }: { href: string; name: string }) {
+  return (
+    <Card>
+      <div className="flex items-start gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
+          <Smartphone size={20} aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <div className="text-lg font-semibold">
+            HP {name} mati / nggak ada?
+          </div>
+          <p className="text-sm text-muted">
+            Mulai latihan dari HP kamu: pakai sensor HP ini atau sensor IoT.
+            Batasnya tetap dari terapis {name}.
+          </p>
+        </div>
+      </div>
+      <Link
+        href={href}
+        className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-(--radius-control) bg-primary px-4 text-lg font-semibold text-primary-fg hover:bg-primary-hover"
+      >
+        <Play size={20} aria-hidden /> Mulai dari HP aku
+      </Link>
+    </Card>
+  );
+}
+
 export function HomeView({
   name,
   report,
   room,
   go,
+  startHref,
 }: {
   name: string;
   report: CaregiverReport | null;
   room: Room;
   go: (t: Tab) => void;
+  startHref: string;
 }) {
   const now = useNow(1000);
   const rows = liveRows(room, now);
@@ -269,6 +239,8 @@ export function HomeView({
         </Card>
       </button>
 
+      {!running && <StartHere href={startHref} name={name} />}
+
       {todayAlerts.length > 0 && (
         <Alert tone="danger" title={`${todayAlerts.length} alert hari ini`}>
           Gerakan sempat lewat batas dari terapis. Cek dia oke nggak, terus
@@ -321,31 +293,24 @@ export function HomeView({
       {/* Last real session as a picture. */}
       {last?.attempt && (
         <Card title="Latihan terakhir" icon={Activity}>
-          <div className="grid grid-cols-[auto_1fr] items-center gap-3">
-            <PosePic
-              slug={last.exercise.slug}
-              angle={last.attempt.maxAngleDeg}
-              limit={last.limit.maxAngleDeg}
-              size={120}
-            />
-            <div className="space-y-2">
-              <div className="font-semibold">
-                {exerciseInfo(last.exercise.slug, last.exercise.name).title}
-              </div>
-              <div className="text-sm text-muted">
-                {dayWord(last.startedAt, now)}, {time(last.startedAt)}
-              </div>
-              <p className="text-base">
-                {angleSentence(
-                  last.attempt.maxAngleDeg,
-                  last.limit.maxAngleDeg,
-                )}
-              </p>
+          <div className="mb-3">
+            <div className="font-semibold">
+              {exerciseInfo(last.exercise.slug, last.exercise.name).title}
+            </div>
+            <div className="text-sm text-muted">
+              {dayWord(last.startedAt, now)}, {time(last.startedAt)} ·{" "}
+              {last.attempt.reps} reps
             </div>
           </div>
-          <div className="mt-3">
-            <Legend />
-          </div>
+          <SessionReplay
+            slug={last.exercise.slug}
+            peak={last.attempt.maxAngleDeg}
+            limit={last.limit.maxAngleDeg}
+            size={120}
+          />
+          <p className="mt-3 text-base">
+            {angleSentence(last.attempt.maxAngleDeg, last.limit.maxAngleDeg)}
+          </p>
         </Card>
       )}
 
@@ -403,7 +368,15 @@ export function HomeView({
 
 // --- LIVE ----------------------------------------------------------------------
 
-export function LiveView({ name, room }: { name: string; room: Room }) {
+export function LiveView({
+  name,
+  room,
+  startHref,
+}: {
+  name: string;
+  room: Room;
+  startHref: string;
+}) {
   const now = useNow(250);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -514,6 +487,8 @@ export function LiveView({ name, room }: { name: string; room: Room }) {
           </p>
         )}
       </Card>
+
+      {!anyRunning && <StartHere href={startHref} name={name} />}
 
       {st && env && (
         <Card title="Lagi ngapain sekarang" icon={Activity}>
@@ -665,69 +640,6 @@ function WeekStrip({ sessions, now }: { sessions: Sess[]; now: number }) {
   );
 }
 
-/** Highest point per session as bars, with the limit as one dashed line at the same height. */
-function PeakBars({ sessions }: { sessions: Sess[] }) {
-  const done = sessions
-    .filter((s) => s.attempt)
-    .slice(0, 12)
-    .reverse();
-  if (done.length === 0)
-    return (
-      <p className="text-base text-muted">Belum ada gerakan yang keukur.</p>
-    );
-  const H = 120;
-  const LIMIT_Y = 0.75; // the limit always at 75% height
-  return (
-    <div>
-      <div className="relative" style={{ height: H }}>
-        <div
-          className="absolute inset-x-0 border-t-2 border-dashed border-danger"
-          style={{ bottom: H * LIMIT_Y }}
-          aria-hidden
-        />
-        <span
-          className="absolute right-0 text-[10px] font-semibold text-danger"
-          style={{ bottom: H * LIMIT_Y + 2 }}
-        >
-          batas terapis
-        </span>
-        <div className="absolute inset-0 flex items-end gap-1.5">
-          {done.map((s) => {
-            const r = Math.min(
-              1.3,
-              (s.attempt?.maxAngleDeg ?? 0) / (s.limit.maxAngleDeg || 1),
-            );
-            const z = zoneOf(s.attempt?.maxAngleDeg, s.limit.maxAngleDeg);
-            return (
-              <div key={s.id} className="flex h-full flex-1 items-end">
-                <motion.div
-                  className={cn(
-                    "w-full origin-bottom rounded-t-md",
-                    z === "over"
-                      ? "bg-danger"
-                      : z === "near"
-                        ? "bg-warning"
-                        : "bg-success",
-                  )}
-                  style={{ height: `${r * LIMIT_Y * 100}%` }}
-                  initial={{ scaleY: 0 }}
-                  animate={{ scaleY: 1 }}
-                  transition={{ duration: 0.4 }}
-                  title={`${Math.round(s.attempt?.maxAngleDeg ?? 0)}° / batas ${Math.round(s.limit.maxAngleDeg)}°`}
-                />
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div className="mt-1 flex justify-between text-[10px] text-muted">
-        <span>lama</span>
-        <span>terbaru</span>
-      </div>
-    </div>
-  );
-}
-
 function SessionRow({ s, now }: { s: Sess; now: number }) {
   const [open, setOpen] = useState(false);
   const info = exerciseInfo(s.exercise.slug, s.exercise.name);
@@ -769,25 +681,16 @@ function SessionRow({ s, now }: { s: Sess; now: number }) {
             <div className="space-y-3 px-3 pb-3">
               {s.attempt ? (
                 <>
-                  <div className="grid grid-cols-[auto_1fr] items-center gap-3">
-                    <PosePic
-                      slug={s.exercise.slug}
-                      angle={s.attempt.maxAngleDeg}
-                      limit={s.limit.maxAngleDeg}
-                      size={100}
-                    />
-                    <p className="text-base">
-                      {angleSentence(
-                        s.attempt.maxAngleDeg,
-                        s.limit.maxAngleDeg,
-                      )}
-                    </p>
-                  </div>
-                  <ZoneBar
-                    label="Paling tinggi"
-                    value={s.attempt.maxAngleDeg}
+                  <SessionReplay
+                    slug={s.exercise.slug}
+                    peak={s.attempt.maxAngleDeg}
                     limit={s.limit.maxAngleDeg}
+                    size={110}
+                    title="Replay sesi ini"
                   />
+                  <p className="text-base">
+                    {angleSentence(s.attempt.maxAngleDeg, s.limit.maxAngleDeg)}
+                  </p>
                   <ZoneBar
                     label="Paling cepat"
                     value={s.attempt.maxVelDegPerS}
@@ -855,6 +758,78 @@ function SessionRow({ s, now }: { s: Sess; now: number }) {
   );
 }
 
+/** One exercise: chart of every session; tap a bar and the stickman replays that session. */
+function ExerciseReport({
+  title,
+  slug,
+  sessions,
+  best,
+  now,
+}: {
+  title: string;
+  slug: string;
+  sessions: Sess[];
+  best: Sess | undefined;
+  now: number;
+}) {
+  const measured = sessions
+    .filter((x) => x.attempt)
+    .slice(0, 10)
+    .reverse();
+  const [sel, setSel] = useState<string | null>(
+    measured[measured.length - 1]?.id ?? null,
+  );
+  const pick = measured.find((x) => x.id === sel) ?? measured.at(-1);
+  const over = measured.filter(
+    (x) => zoneOf(x.attempt?.maxAngleDeg, x.limit.maxAngleDeg) === "over",
+  ).length;
+  return (
+    <Card title={title} icon={Activity}>
+      <p className="mb-3 text-sm text-muted">
+        Satu bar = satu kali latihan. Makin tinggi bar-nya, makin tinggi
+        lengannya diangkat. Tap bar buat replay gerakannya.
+      </p>
+      <SessionChart
+        sessions={measured.map((x) => ({
+          id: x.id,
+          startedAt: x.startedAt,
+          peak: x.attempt?.maxAngleDeg ?? 0,
+          limit: x.limit.maxAngleDeg,
+          label: new Date(x.startedAt).toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "numeric",
+          }),
+        }))}
+        selected={pick?.id ?? null}
+        onSelect={setSel}
+      />
+      {measured.length > 0 && (
+        <p className="mt-3 text-base">
+          {over === 0
+            ? `${measured.length} latihan terakhir semuanya di bawah garis merah. Mantap.`
+            : `${over} dari ${measured.length} latihan sempat lewat garis merah. Cek bar merahnya.`}
+        </p>
+      )}
+      {pick?.attempt && (
+        <SessionReplay
+          key={pick.id}
+          className="mt-3"
+          slug={slug}
+          peak={pick.attempt.maxAngleDeg}
+          limit={pick.limit.maxAngleDeg}
+          title={`Replay: ${dayWord(pick.startedAt, now)} ${time(pick.startedAt)}`}
+        />
+      )}
+      {best?.attempt && (
+        <p className="mt-2 text-sm text-muted">
+          Paling tinggi 2 minggu ini: {Math.round(best.attempt.maxAngleDeg)}°
+          (batas terapis {Math.round(best.limit.maxAngleDeg)}°).
+        </p>
+      )}
+    </Card>
+  );
+}
+
 export function ReportView({ report }: { report: CaregiverReport | null }) {
   const now = useNow(60_000);
   const [show, setShow] = useState(8);
@@ -895,34 +870,14 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
               (b.attempt?.maxAngleDeg ?? 0) - (a.attempt?.maxAngleDeg ?? 0),
           )[0];
         return (
-          <Card key={e.planExerciseId} title={info.title} icon={Activity}>
-            <p className="mb-3 text-sm text-muted">
-              Tiap batang = satu sesi. Tinggi batang = lengan paling tinggi di
-              sesi itu.
-            </p>
-            <PeakBars sessions={s} />
-            {best?.attempt && (
-              <div className="mt-4 grid grid-cols-[auto_1fr] items-center gap-3 rounded-(--radius-control) bg-surface-2 p-3">
-                <PosePic
-                  slug={e.slug}
-                  angle={best.attempt.maxAngleDeg}
-                  limit={best.limit.maxAngleDeg}
-                  size={96}
-                />
-                <div>
-                  <div className="text-sm text-muted">
-                    Paling tinggi 2 minggu ini
-                  </div>
-                  <div className="text-2xl font-bold tabular-nums">
-                    {Math.round(best.attempt.maxAngleDeg)}°
-                  </div>
-                  <div className="text-sm">
-                    batas terapis {Math.round(best.limit.maxAngleDeg)}°
-                  </div>
-                </div>
-              </div>
-            )}
-          </Card>
+          <ExerciseReport
+            key={e.planExerciseId}
+            title={info.title}
+            slug={e.slug}
+            sessions={s}
+            best={best}
+            now={now}
+          />
         );
       })}
 
@@ -1004,7 +959,12 @@ function RepDemo() {
   const [up, setUp] = useState(false);
   useEffect(() => {
     if (reduce) return;
-    const id = setInterval(() => setUp((u) => !u), 1400);
+    // 3 reps then stop: nothing animates forever (lowest-end phones).
+    let n = 0;
+    const id = setInterval(() => {
+      setUp((u) => !u);
+      if (++n >= 6) clearInterval(id);
+    }, 1400);
     return () => clearInterval(id);
   }, [reduce]);
   return (
@@ -1045,34 +1005,52 @@ export function GuideView() {
       <p className="px-1 text-base text-muted">
         Nggak perlu ngerti medis. Ini cara baca semua yang ada di app.
       </p>
-      <GuideItem
-        pic={
-          <PosePic slug="shoulder-flexion" angle={60} limit={90} size={110} />
-        }
-        title="Garis merah = batas"
-      >
-        <p>
+      <Card title="Garis merah = batas" icon={Hand}>
+        <p className="text-base">
           Terapis yang nentuin seberapa tinggi lengan boleh naik. Itu garis
-          putus-putus merah.
+          putus-putus merah. Area hijau = zona aman.
         </p>
-        <p className="text-muted">
-          Area hijau = zona aman. Selama lengan di situ, all good.
+        <SessionReplay
+          className="mt-3"
+          slug="shoulder-flexion"
+          peak={78}
+          limit={90}
+          title="Contoh: latihan yang aman"
+        />
+        <p className="mt-2 text-sm text-muted">
+          Lihat: lengan naik turun, nggak nyentuh garis merah. Angka & bar ikut
+          hijau.
         </p>
-      </GuideItem>
-      <GuideItem
-        pic={
-          <PosePic slug="shoulder-flexion" angle={105} limit={90} size={110} />
-        }
-        title="Lewat batas"
-      >
-        <p>
-          Lengan lewat garis merah. HP bunyi, dan bisa auto-pause kalau terapis
-          set begitu.
+      </Card>
+      <Card title="Lewat batas" icon={OctagonAlert}>
+        <p className="text-base">
+          Lengan ngelewatin garis merah. HP bunyi, dan bisa auto-pause kalau
+          terapis set begitu.
         </p>
-        <p className="text-muted">
+        <SessionReplay
+          className="mt-3"
+          slug="shoulder-flexion"
+          peak={104}
+          limit={90}
+          title="Contoh: lewat batas"
+        />
+        <p className="mt-2 text-sm text-muted">
           Kamu: suruh berhenti, istirahat, tanya dia oke nggak.
         </p>
-      </GuideItem>
+      </Card>
+      <Card title="Tekuk siku di meja" icon={Hand}>
+        <p className="text-base">
+          Latihan kedua: siku diam di meja, lengan bawah yang naik. Garis merah
+          sama aja artinya.
+        </p>
+        <SessionReplay
+          className="mt-3"
+          slug="elbow-flexion"
+          peak={95}
+          limit={110}
+          title="Contoh: tekuk siku"
+        />
+      </Card>
       <GuideItem pic={<RepDemo />} title="Reps">
         <p>1 rep = lengan naik, terus turun lagi. Dihitung otomatis sama HP.</p>
       </GuideItem>

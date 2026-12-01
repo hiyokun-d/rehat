@@ -30,6 +30,7 @@ const FORWARD = new Set(["hello", "state", "breach"]);
 
 export function usePatientLive({
   userId,
+  actingFor = null,
   device,
   placement,
   onPause,
@@ -37,6 +38,8 @@ export function usePatientLive({
   onPing,
 }: {
   userId: string | null;
+  /** Caregiver login exercising for this linked patient: join THEIR room (RLS checks the link). */
+  actingFor?: string | null;
   device: DeviceIdentity | null;
   placement: Placement | null;
   onPause: () => void;
@@ -69,16 +72,16 @@ export function usePatientLive({
             deviceId: device.id,
             role: "phone",
             label: device.label,
-            account: "PATIENT",
+            account: actingFor ? "CAREGIVER" : "PATIENT",
             ...(placement ? { placement } : {}),
           }
         : null,
-    [device, placement],
+    [device, placement, actingFor],
   );
 
   const live = useLiveChannel({
-    patientId: userId,
-    enabled: !!userId && isPatient === true && !!me,
+    patientId: actingFor ?? userId,
+    enabled: !!userId && (isPatient === true || !!actingFor) && !!me,
     me,
     onMessage: (m) => {
       const to = (m.payload as { to?: string }).to;

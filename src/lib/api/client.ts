@@ -91,9 +91,12 @@ export function createApiClient(
   return {
     async fetchBundle(since, patientId) {
       const q = patientId ? `&patientId=${encodeURIComponent(patientId)}` : "";
-      const body = await call(`/api/bundle?since=${Math.max(0, since | 0)}${q}`, {
-        method: "GET",
-      });
+      const body = await call(
+        `/api/bundle?since=${Math.max(0, since | 0)}${q}`,
+        {
+          method: "GET",
+        },
+      );
       const b = body as Partial<Bundle> | null;
       if (
         typeof b?.version !== "number" ||

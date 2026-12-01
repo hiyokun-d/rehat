@@ -395,7 +395,7 @@ export function Screen({
   title,
   subtitle,
   right,
-  dock,
+  dock: _dock,
   narrow,
   wide,
   standalone,
@@ -1059,10 +1059,8 @@ export function Screen({
                             ))}
                           </button>
                         )}
-                        {/* Shown only when something is wrong: the green "all good" dot was noise (team, 1 Dec). */}
-                        {!dock && worstStatus.level !== "ok" && (
-                          <StatusChip all={all} worst={worstStatus} />
-                        )}
+                        {/* No status dot (team, 1 Dec 2026): the logo's face (markState) and the island
+                            are the connection indicator. */}
                         <ThemeToggle />
                         {right}
                       </div>
@@ -1141,81 +1139,3 @@ export function Screen({
 }
 
 /** In the full header: one chip with the overall state; hover/focus lists every line. */
-function StatusChip({
-  all,
-  worst,
-  dock = false,
-  extra,
-}: {
-  all: StatusItem[];
-  worst: StatusItem;
-  dock?: boolean;
-  extra?: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const items = all.length
-    ? all
-    : [{ level: "ok" as const, label: "Ngecek koneksi…" }];
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: hover only previews; the button toggles
-    <span
-      className="relative"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        onBlur={() => setOpen(false)}
-        aria-label={`${worst.label}. Ketuk buat lihat detail`}
-        title={worst.label}
-        aria-expanded={open}
-        className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-full ring-2",
-          dock ? "bg-[#0b1412]/95" : "bg-surface/80",
-          worst.level === "ok"
-            ? "ring-success"
-            : worst.level === "warn"
-              ? "ring-warning"
-              : "ring-danger",
-        )}
-      >
-        <span
-          className="size-3 rounded-full"
-          style={{ background: STATUS_RING[worst.level] }}
-          aria-hidden
-        />
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.ul
-            initial={{ opacity: 0, y: -6, scale: 0.95, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: -6, scale: 0.95, filter: "blur(6px)" }}
-            transition={{ duration: 0.2 }}
-            className={cn(
-              "absolute right-0 z-10 w-60 space-y-1.5 rounded-2xl border border-border/60 bg-surface p-3 text-text shadow-xl",
-              dock ? "bottom-full mb-2" : "top-full mt-2",
-            )}
-          >
-            {items.map((i) => (
-              <li key={i.label} className="flex items-center gap-2 text-sm">
-                <span
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ background: STATUS_RING[i.level] }}
-                  aria-hidden
-                />
-                {i.label}
-              </li>
-            ))}
-            {extra && (
-              <li className="mt-2 border-t border-border/60 pt-2">
-                <div className="flex flex-wrap gap-2">{extra}</div>
-              </li>
-            )}
-          </motion.ul>
-        )}
-      </AnimatePresence>
-    </span>
-  );
-}

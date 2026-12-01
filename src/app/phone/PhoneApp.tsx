@@ -7,10 +7,12 @@
 import {
   ArrowLeft,
   Bluetooth,
+  ChevronRight,
   CloudCheck,
   Cpu,
   Crosshair,
   FlaskConical,
+  HeartHandshake,
   History,
   Link2Off,
   LogIn,
@@ -28,6 +30,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PhasePill, RelayPill, SensorPill } from "@/components/ConnectionPills";
 import { EmergencyCall } from "@/components/care/EmergencyCall";
@@ -98,7 +102,7 @@ import { usePatientLive } from "./usePatientLive";
 
 type Problem = "insecure" | "denied" | "unsupported" | "ble" | null;
 const CONFIG_KEY = "phone-config";
-const REPORTER_KEY = "reporter";
+const WHO_KEY = "who";
 const PLACEMENT_KEY = "placement";
 /** Sessions per relay message: keeps each message well under ~200 KB. */
 const SYNC_CHUNK = 10;
@@ -133,6 +137,32 @@ export function PhoneApp() {
   }, []);
   const allSessions = useSessions();
   const backend = useBackend();
+  const router = useRouter();
+  // First question on /phone: patient or caregiver? (team, 1 Dec 2026). Remembered on this
+  // phone. Caregivers go to /care; they come back here only through "Mulai dari HP aku"
+  // (?for=<patient>), which skips the question.
+  const [who, setWho] = useState<"patient" | "caregiver" | null | undefined>(
+    undefined,
+  );
+  const [forParam, setForParam] = useState(false);
+  useEffect(() => {
+    setForParam(new URLSearchParams(location.search).has("for"));
+    getDb()
+      .settings.get(WHO_KEY)
+      .then((r) =>
+        setWho(
+          r?.value === "patient" || r?.value === "caregiver" ? r.value : null,
+        ),
+      )
+      .catch(() => setWho(null));
+  }, []);
+  const chooseWho = (w: "patient" | "caregiver") => {
+    setWho(w);
+    getDb()
+      .settings.put({ key: WHO_KEY, value: w })
+      .catch(() => {});
+    if (w === "caregiver") router.push("/care");
+  };
   const signedIn = backend.auth.status === "in";
   const myId = backend.auth.status === "in" ? backend.auth.userId : null;
   // Local history per account: a shared phone shows each patient only their own sessions.
@@ -182,6 +212,7 @@ export function PhoneApp() {
   // dashboard sees it live, alongside any other phones on the same patient.
   const patientLive = usePatientLive({
     userId: backend.auth.status === "in" ? backend.auth.userId : null,
+    actingFor: backend.acting?.id ?? null,
     device,
     placement,
     onPause: () => sessionRef.current?.pause(),
@@ -257,10 +288,6 @@ export function PhoneApp() {
       .then(setDevice)
       .catch(() => {});
     getDb()
-      .settings.get(REPORTER_KEY)
-      .then((r) => r && setReporter(r.value as Reporter))
-      .catch(() => {});
-    getDb()
       .settings.get(PLACEMENT_KEY)
       .then((r) => r && isPlacement(r.value) && setPlacement(r.value))
       .catch(() => {});
@@ -312,12 +339,14 @@ export function PhoneApp() {
       .catch(() => {});
   };
 
-  const changeReporter = (r: Reporter) => {
-    setReporter(r);
-    getDb()
-      .settings.put({ key: REPORTER_KEY, value: r })
-      .catch(() => {});
-  };
+  // Who did the exercise follows the login: a caregiver exercising for a patient on their own
+  // phone is "caregiver"; everything else is the patient. (The server derives it from the role
+  // too; this keeps the local history label in step.) The old manual toggle is gone: picking
+  // "Pendamping" now opens the caregiver app (/care).
+  const actingId = backend.acting?.id ?? null;
+  useEffect(() => {
+    setReporter(actingId ? "caregiver" : "patient");
+  }, [actingId]);
 
   const onScanned = useCallback((c: string) => {
     setCode(c);
@@ -393,12 +422,14 @@ export function PhoneApp() {
         subtitle="Tersimpan di HP ini. Bisa dibuka tanpa internet."
         narrow
         standalone
-        right={
-          <Button variant="secondary" onClick={() => setView("main")}>
-            Kembali
-          </Button>
-        }
       >
+        <button
+          type="button"
+          onClick={() => setView("main")}
+          className="mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+        >
+          <ArrowLeft size={16} aria-hidden /> Balik ke latihan
+        </button>
         {paired && (
           <p className="flex items-center gap-2 text-sm text-muted">
             <CloudCheck size={16} aria-hidden />
@@ -491,6 +522,20 @@ export function PhoneApp() {
     </Card>
   );
 
+  const roleKnown =
+    backend.auth.status !== "loading" &&
+    (backend.auth.status !== "in" || backend.role !== null);
+  if (
+    !started &&
+    who !== undefined &&
+    who !== "patient" &&
+    roleKnown &&
+    !forParam &&
+    !backend.acting &&
+    backend.role !== "PATIENT"
+  )
+    return <WhoAreYou onPick={chooseWho} />;
+
   if (!started) {
     return (
       <Screen
@@ -502,7 +547,6 @@ export function PhoneApp() {
         }
         narrow
         standalone
-        right={undefined}
         dock={
           <>
             <SensorPill status={s.sensor} dock />
@@ -574,7 +618,34 @@ export function PhoneApp() {
                   Perangkatnya belum dipilih, atau bukan sensor Rehat.
                 </Alert>
               )}
+              {backend.acting && (
+                <Card
+                  title={`Latihan buat ${backend.acting.displayName}`}
+                  icon={HeartHandshake}
+                >
+                  <p className="text-base">
+                    Pakai HP kamu (sensor HP atau IoT) karena HP pasien lagi
+                    nggak ada atau mati. Batas dari terapis{" "}
+                    {backend.acting.displayName} yang dipakai, dan sesinya masuk
+                    ke report dia, dicatat pendamping.
+                  </p>
+                  <p className="mt-1 text-sm text-muted">
+                    {patientLive.state === "open"
+                      ? "Live nyambung: terapis bisa lihat gerakannya."
+                      : patientLive.state === "error"
+                        ? (patientLive.error ?? "Live gagal nyambung.")
+                        : "Nyambung ke live…"}
+                  </p>
+                  <Link
+                    href={`/care?p=${backend.acting.id}`}
+                    className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-primary"
+                  >
+                    <ArrowLeft size={18} aria-hidden /> Balik ke Care
+                  </Link>
+                </Card>
+              )}
               {sensorMode === "phone" &&
+                !backend.acting &&
                 (backend.auth.status === "out" ||
                   (signedIn && patientLive.isPatient === false)) && (
                   <Disclosure
@@ -605,19 +676,27 @@ export function PhoneApp() {
                     value={placement}
                     onChange={changePlacement}
                   />
-                  <div>
-                    <div className="mb-2 text-base font-medium">
-                      Siapa yang pegang HP?
+                  {!backend.acting && (
+                    <div>
+                      <div className="mb-2 text-base font-medium">
+                        Kamu siapa?
+                      </div>
+                      <Tabs<Reporter>
+                        items={[
+                          { id: "patient", label: "Pasien" },
+                          { id: "caregiver", label: "Pendamping" },
+                        ]}
+                        value="patient"
+                        onChange={(r) =>
+                          r === "caregiver" && router.push("/care")
+                        }
+                      />
+                      <p className="mt-1 text-sm text-muted">
+                        Pendamping punya app sendiri: report, live, dan
+                        penjelasannya.
+                      </p>
                     </div>
-                    <Tabs<Reporter>
-                      items={[
-                        { id: "patient", label: "Pasien" },
-                        { id: "caregiver", label: "Pendamping" },
-                      ]}
-                      value={reporter}
-                      onChange={changeReporter}
-                    />
-                  </div>
+                  )}
                 </>
               ) : (
                 <IoTPage
@@ -841,12 +920,6 @@ export function PhoneApp() {
       }
       narrow
       standalone
-      right={
-        <EmergencyCall
-          variant="icon"
-          extra={patientLive.isPatient ? <HelpButton /> : undefined}
-        />
-      }
       dock={
         <>
           <SensorPill status={s.sensor} dock />
@@ -1157,6 +1230,66 @@ export function PhoneApp() {
           }
         />
       </Disclosure>
+    </Screen>
+  );
+}
+
+/** The first screen of /phone: one big choice, same header as every other page. */
+function WhoAreYou({
+  onPick,
+}: {
+  onPick: (w: "patient" | "caregiver") => void;
+}) {
+  const opt = (
+    w: "patient" | "caregiver",
+    Icon: typeof UserRound,
+    title: string,
+    sub: string,
+  ) => (
+    <motion.button
+      type="button"
+      onClick={() => onPick(w)}
+      whileTap={{ scale: 0.98 }}
+      className="flex w-full items-center gap-4 rounded-(--radius-card) border border-border/60 bg-surface p-5 text-left shadow-(--shadow-card)"
+    >
+      <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
+        <Icon size={28} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xl font-semibold">{title}</span>
+        <span className="block text-base text-muted">{sub}</span>
+      </span>
+      <ChevronRight className="text-muted" aria-hidden />
+    </motion.button>
+  );
+  return (
+    <Screen
+      title="Rehat"
+      subtitle="Latihan pakai HP sebagai sensor"
+      narrow
+      standalone
+    >
+      <div className="space-y-4">
+        <div className="px-1">
+          <h2 className="text-2xl font-bold">Kamu siapa?</h2>
+          <p className="text-base text-muted">
+            Biar app-nya pas buat kamu. Bisa diganti kapan aja.
+          </p>
+        </div>
+        {opt(
+          "patient",
+          UserRound,
+          "Aku pasien",
+          "Latihan hari ini, HP jadi sensor gerak",
+        )}
+        {opt(
+          "caregiver",
+          HeartHandshake,
+          "Aku pendamping",
+          "Keluarga / yang bantu: report, live, dan artinya",
+        )}
+        <EmergencyCall variant="block" />
+      </div>
     </Screen>
   );
 }

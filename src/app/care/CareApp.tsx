@@ -39,6 +39,7 @@ import { Screen } from "@/components/ui/Screen";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { usePatientRoom } from "@/hooks/usePatientRoom";
 import { useUrlTab } from "@/hooks/useUrlTab";
+import { cn } from "@/lib/cn";
 import { deviceLabel, newId } from "@/lib/deviceLabel";
 import type { LivePeer } from "@/lib/live/protocol";
 import { createClient } from "@/lib/supabase/client";
@@ -108,13 +109,23 @@ export function CareApp() {
 
   if (auth.kind === "loading")
     return (
-      <Screen title="Rehat Care" narrow standalone>
+      <Screen
+        title="Rehat Care"
+        subtitle="Buat pendamping di rumah"
+        narrow
+        standalone
+      >
         <Skeleton className="h-40" />
       </Screen>
     );
   if (auth.kind === "unavailable")
     return (
-      <Screen title="Rehat Care" narrow standalone>
+      <Screen
+        title="Rehat Care"
+        subtitle="Buat pendamping di rumah"
+        narrow
+        standalone
+      >
         <Alert tone="warning" title="Login belum di-setup">
           Server login-nya belum diatur, jadi Care belum bisa dipakai.
         </Alert>
@@ -123,7 +134,12 @@ export function CareApp() {
   if (auth.kind === "out") return <SignIn />;
   if (auth.me.role === "THERAPIST")
     return (
-      <Screen title="Rehat Care" narrow standalone>
+      <Screen
+        title="Rehat Care"
+        subtitle="Buat pendamping di rumah"
+        narrow
+        standalone
+      >
         <Card title="Ini akun terapis" icon={LayoutDashboard}>
           <p className="mb-4 text-base text-muted">
             Care itu buat pendamping di rumah. Kamu pakai dashboard ya.
@@ -368,7 +384,12 @@ function Linked({
 
   if (!links && !error)
     return (
-      <Screen title="Rehat Care" narrow standalone right={signOut}>
+      <Screen
+        title="Rehat Care"
+        subtitle="Buat pendamping di rumah"
+        narrow
+        standalone
+      >
         <Skeleton className="h-40" />
       </Screen>
     );
@@ -381,29 +402,22 @@ function Linked({
         self={self}
         tab={tab}
         setTab={setTab}
-        header={
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={ArrowLeft}
-            onClick={() => setPick(null)}
-            aria-label="Balik ke daftar pasien"
-          >
-            Pasien
-          </Button>
-        }
+        onBack={() => setPick(null)}
       />
     );
 
   return (
     <Screen
-      title="Pasien kamu"
-      subtitle={`Hai, ${me.displayName}`}
+      title="Rehat Care"
+      subtitle="Buat pendamping di rumah"
       narrow
       standalone
-      right={signOut}
     >
       <div className="space-y-4">
+        <div className="px-1">
+          <div className="text-sm text-muted">Hai, {me.displayName}</div>
+          <h2 className="text-2xl font-bold">Pasien kamu</h2>
+        </div>
         {error && (
           <Alert tone="danger" title="Gagal load">
             {error}
@@ -444,6 +458,7 @@ function Linked({
         )}
         {invite}
         <EmergencyCall variant="block" />
+        <div className="flex justify-center">{signOut}</div>
       </div>
     </Screen>
   );
@@ -454,13 +469,13 @@ function Dashboard({
   self,
   tab,
   setTab,
-  header,
+  onBack,
 }: {
   patient: { id: string; displayName: string };
   self: boolean;
   tab: Tab;
   setTab: (t: Tab) => void;
-  header: React.ReactNode;
+  onBack: () => void;
 }) {
   const [report, setReport] = useState<CaregiverReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -503,18 +518,50 @@ function Dashboard({
   const running = Object.values(room.phones).some(
     (p) => p.state?.phase === "running" && Date.now() - p.receivedAt < 4000,
   );
+  // Exercising on the caregiver's own phone for this patient (phone sensor or IoT) in /phone.
+  const startHref = self ? "/phone" : `/phone?for=${patient.id}`;
   const newAlerts = (report?.alerts ?? []).filter(
     (a) => Date.now() - new Date(a.createdAt).getTime() < 86_400_000,
   ).length;
 
   return (
     <Screen
-      title={patient.displayName}
-      subtitle="Rehat Care"
+      title="Rehat Care"
+      subtitle="Buat pendamping di rumah"
       narrow
       standalone
-      right={header}
     >
+      <button
+        type="button"
+        onClick={onBack}
+        className="mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+      >
+        <ArrowLeft size={16} aria-hidden /> Semua pasien
+      </button>
+      {/* The patient gets their own area, not the header (team, 1 Dec 2026). */}
+      <section className="mb-4 flex items-center gap-3 rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
+        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-fg">
+          {patient.displayName.trim().charAt(0).toUpperCase() || "?"}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-semibold tracking-wide text-muted uppercase">
+            {self ? "Akun ini" : "Lagi kamu pantau"}
+          </div>
+          <h2 className="text-2xl leading-tight font-bold break-words">
+            {patient.displayName}
+          </h2>
+        </div>
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold",
+            running
+              ? "bg-success-soft text-success"
+              : "bg-surface-2 text-muted",
+          )}
+        >
+          <Radio size={14} aria-hidden /> {running ? "Live" : "Off"}
+        </span>
+      </section>
       {error && (
         <Alert tone="danger" title="Report gagal load">
           {error}
@@ -526,9 +573,16 @@ function Dashboard({
           report={report}
           room={room}
           go={setTab}
+          startHref={startHref}
         />
       )}
-      {tab === "live" && <LiveView name={patient.displayName} room={room} />}
+      {tab === "live" && (
+        <LiveView
+          name={patient.displayName}
+          room={room}
+          startHref={startHref}
+        />
+      )}
       {tab === "report" && <ReportView report={report} />}
       {tab === "guide" && <GuideView />}
       <NavSpacer bottomOnly={false} />
