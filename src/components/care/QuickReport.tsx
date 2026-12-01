@@ -12,7 +12,13 @@
 // Bars are "highest arm height / therapist's limit" so two exercises with different limits share
 // one scale; the limit itself always comes from the therapist's envelope stored with the session.
 // Reduced motion / lite: everything is drawn at once, nothing animates.
-import { BellRing, Dumbbell, MoveUp, RotateCcw } from "lucide-react";
+import {
+  BellRing,
+  ChevronDown,
+  Dumbbell,
+  MoveUp,
+  RotateCcw,
+} from "lucide-react";
 import { motion, useInView, useReducedMotionConfig } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { dayBuckets } from "@/lib/care/explain";
@@ -62,6 +68,7 @@ export function QuickReport({
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.35 });
   const [run, setRun] = useState(0);
+  const [min, setMin] = useState(false);
   const play = !reduce && inView;
 
   const data = useMemo(() => {
@@ -124,9 +131,9 @@ export function QuickReport({
       ? `${subj} belum latihan minggu ini.${skipped ? ` ${skipped} kali ditunda / nggak bisa, nggak apa-apa.` : ""}`
       : `${subj} latihan ${done} kali minggu ini. ${
           over
-            ? `${over} kali lewat batas dari terapis, sisanya aman.`
-            : "Semua gerakan masih di bawah batas dari terapis."
-        }${skipped ? ` ${skipped} kali ditunda / nggak bisa.` : ""}`;
+            ? `${over} kali lewat batas dari terapis. `
+            : "Semua gerakan masih di bawah batas dari terapis. "
+        }${skipped ? `${skipped} kali ditunda atau nggak bisa.` : ""}`;
 
   const t0 = 0.15;
   const barsEnd = t0 + 7 * 0.06 + 0.35;
@@ -147,7 +154,17 @@ export function QuickReport({
       className="rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)"
     >
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h3 className="text-lg font-bold">Quick report · 7 hari</h3>
+        <button
+          type="button"
+          onClick={() => setMin((v) => !v)}
+          aria-expanded={!min}
+          className="flex min-h-10 items-center gap-1 text-lg font-bold"
+        >
+          Quick report · 7 hari
+          <motion.span animate={{ rotate: min ? -90 : 0 }}>
+            <ChevronDown size={18} aria-hidden />
+          </motion.span>
+        </button>
         {!reduce && (
           <button
             type="button"
@@ -158,171 +175,180 @@ export function QuickReport({
           </button>
         )}
       </div>
-      <p className="text-base leading-snug">{sentence}</p>
+      {!min && (
+        <>
+          <p className="text-base leading-snug">{sentence}</p>
 
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <Fact
-          icon={Dumbbell}
-          label="Latihan"
-          value={done}
-          unit="kali"
-          tone="ok"
-          play={play}
-          k={run}
-        />
-        <Fact
-          icon={MoveUp}
-          label="Paling tinggi"
-          value={bestDeg != null ? Math.round(bestDeg) : null}
-          unit="°"
-          tone={bestRatio == null ? "muted" : toneOfRatio(bestRatio)}
-          play={play}
-          k={run}
-        />
-        <Fact
-          icon={BellRing}
-          label="Lewat batas"
-          value={over}
-          unit="kali"
-          tone={over ? "danger" : "muted"}
-          play={play}
-          k={run}
-        />
-      </div>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <Fact
+              icon={Dumbbell}
+              label="Latihan"
+              value={done}
+              unit="kali"
+              tone="ok"
+              play={play}
+              k={run}
+            />
+            <Fact
+              icon={MoveUp}
+              label="Paling tinggi"
+              value={bestDeg != null ? Math.round(bestDeg) : null}
+              unit="°"
+              tone={bestRatio == null ? "muted" : toneOfRatio(bestRatio)}
+              play={play}
+              k={run}
+            />
+            <Fact
+              icon={BellRing}
+              label="Lewat batas"
+              value={over}
+              unit="kali"
+              tone={over ? "danger" : "muted"}
+              play={play}
+              k={run}
+            />
+          </div>
 
-      <svg
-        key={run}
-        viewBox={`0 ${LIMIT_Y - 50} ${W} ${BASE - LIMIT_Y + 78}`}
-        className="mt-3 w-full"
-        role="img"
-        aria-label={`Grafik 7 hari. ${sentence}`}
-      >
-        {/* safe band under the limit */}
-        <motion.rect
-          x={X0 - 6}
-          y={LIMIT_Y}
-          width={7 * COL + 12}
-          height={LIMIT_H}
-          rx={8}
-          fill="var(--color-success)"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: play || reduce ? 0.07 : 0 }}
-          {...anim(0)}
-        />
-        <line
-          x1={X0 - 6}
-          x2={X0 + 7 * COL + 6}
-          y1={BASE}
-          y2={BASE}
-          stroke="var(--color-border)"
-          strokeWidth={2}
-        />
-        {bars.map((b) => {
-          const label = new Date(b.d.day).toLocaleDateString("id-ID", {
-            weekday: "short",
-          });
-          const today = b.i === 6;
-          return (
-            <g key={b.d.day}>
-              {b.r != null ? (
-                <motion.rect
-                  x={b.cx - BAR / 2}
-                  y={b.top}
-                  width={BAR}
-                  height={b.h}
-                  rx={6}
-                  fill={FILL[b.tone]}
-                  style={{ transformBox: "fill-box", originY: 1 }}
-                  initial={play ? { scaleY: 0 } : false}
-                  animate={{ scaleY: 1 }}
-                  transition={
-                    play
-                      ? {
-                          delay: t0 + b.i * 0.06,
-                          type: "spring",
-                          stiffness: 160,
-                          damping: 18,
-                        }
-                      : { duration: 0 }
-                  }
-                />
-              ) : b.d.cannot || b.d.postponed ? (
-                <circle
-                  cx={b.cx}
-                  cy={BASE - 8}
-                  r={5}
-                  fill="none"
-                  stroke="var(--color-muted)"
-                  strokeWidth={2}
-                />
-              ) : (
-                <line
-                  x1={b.cx - 6}
-                  x2={b.cx + 6}
-                  y1={BASE - 4}
-                  y2={BASE - 4}
-                  stroke="var(--color-muted)"
-                  strokeWidth={3}
-                  strokeLinecap="round"
-                  opacity={0.5}
-                />
-              )}
-              {b.d.breaches > 0 && (
-                <circle
-                  cx={b.cx}
-                  cy={b.top - 9}
-                  r={4}
-                  fill="var(--color-danger)"
-                />
-              )}
-              <text
-                x={b.cx}
-                y={BASE + 18}
-                textAnchor="middle"
-                fontSize={12}
-                fontWeight={today ? 700 : 500}
-                fill={today ? "var(--color-fg)" : "var(--color-muted)"}
-              >
-                {today ? "Hari ini" : label}
-              </text>
-            </g>
-          );
-        })}
-        {/* the therapist's limit */}
-        <motion.line
-          x1={X0 - 6}
-          x2={X0 + 7 * COL + 6}
-          y1={LIMIT_Y}
-          y2={LIMIT_Y}
-          stroke="var(--color-danger)"
-          strokeWidth={2.5}
-          strokeDasharray="7 5"
-          initial={play ? { pathLength: 0 } : false}
-          animate={{ pathLength: 1 }}
-          transition={
-            play ? { delay: barsEnd - 0.2, duration: 0.5 } : { duration: 0 }
-          }
-        />
+          <svg
+            key={run}
+            viewBox={`0 ${LIMIT_Y - 50} ${W} ${BASE - LIMIT_Y + 78}`}
+            className="mt-3 w-full"
+            role="img"
+            aria-label={`Grafik 7 hari. ${sentence}`}
+          >
+            {/* safe band under the limit */}
+            <motion.rect
+              x={X0 - 6}
+              y={LIMIT_Y}
+              width={7 * COL + 12}
+              height={LIMIT_H}
+              rx={8}
+              fill="var(--color-success)"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: play || reduce ? 0.07 : 0 }}
+              {...anim(0)}
+            />
+            <line
+              x1={X0 - 6}
+              x2={X0 + 7 * COL + 6}
+              y1={BASE}
+              y2={BASE}
+              stroke="var(--color-border)"
+              strokeWidth={2}
+            />
+            {bars.map((b) => {
+              const label = new Date(b.d.day).toLocaleDateString("id-ID", {
+                weekday: "short",
+              });
+              const today = b.i === 6;
+              return (
+                <g key={b.d.day}>
+                  {b.r != null ? (
+                    <motion.rect
+                      x={b.cx - BAR / 2}
+                      y={b.top}
+                      width={BAR}
+                      height={b.h}
+                      rx={6}
+                      fill={FILL[b.tone]}
+                      style={{ transformBox: "fill-box", originY: 1 }}
+                      initial={play ? { scaleY: 0 } : false}
+                      animate={{ scaleY: 1 }}
+                      transition={
+                        play
+                          ? {
+                              delay: t0 + b.i * 0.06,
+                              type: "spring",
+                              stiffness: 160,
+                              damping: 18,
+                            }
+                          : { duration: 0 }
+                      }
+                    />
+                  ) : b.d.cannot || b.d.postponed ? (
+                    <circle
+                      cx={b.cx}
+                      cy={BASE - 8}
+                      r={5}
+                      fill="none"
+                      stroke="var(--color-muted)"
+                      strokeWidth={2}
+                    />
+                  ) : (
+                    <line
+                      x1={b.cx - 6}
+                      x2={b.cx + 6}
+                      y1={BASE - 4}
+                      y2={BASE - 4}
+                      stroke="var(--color-muted)"
+                      strokeWidth={3}
+                      strokeLinecap="round"
+                      opacity={0.5}
+                    />
+                  )}
+                  {b.d.breaches > 0 && (
+                    <circle
+                      cx={b.cx}
+                      cy={b.top - 9}
+                      r={4}
+                      fill="var(--color-danger)"
+                    />
+                  )}
+                  <text
+                    x={b.cx}
+                    y={BASE + 18}
+                    textAnchor="middle"
+                    fontSize={12}
+                    fontWeight={today ? 700 : 500}
+                    fill={today ? "var(--color-fg)" : "var(--color-muted)"}
+                  >
+                    {today ? "Hari ini" : label}
+                  </text>
+                </g>
+              );
+            })}
+            {/* the therapist's limit */}
+            <motion.line
+              x1={X0 - 6}
+              x2={X0 + 7 * COL + 6}
+              y1={LIMIT_Y}
+              y2={LIMIT_Y}
+              stroke="var(--color-danger)"
+              strokeWidth={2.5}
+              strokeDasharray="7 5"
+              initial={play ? { pathLength: 0 } : false}
+              animate={{ pathLength: 1 }}
+              transition={
+                play ? { delay: barsEnd - 0.2, duration: 0.5 } : { duration: 0 }
+              }
+            />
 
-        <text
-          x={X0 + 7 * COL + 4}
-          y={LIMIT_Y - 6}
-          textAnchor="end"
-          fontSize={12}
-          fontWeight={700}
-          fill="var(--color-danger)"
-        >
-          batas terapis
-        </text>
-      </svg>
+            <rect
+              x={W - 96}
+              y={LIMIT_Y - 42}
+              width={92}
+              height={20}
+              rx={10}
+              fill="var(--color-surface)"
+            />
+            <text
+              x={W - 8}
+              y={LIMIT_Y - 28}
+              textAnchor="end"
+              fontSize={12}
+              fontWeight={700}
+              fill="var(--color-danger)"
+            >
+              batas terapis
+            </text>
+          </svg>
 
-      <p className="mt-1 text-sm text-muted">
-        1 bar = tinggi lengan hari itu. Hijau aman, kuning mepet, merah lewat
-        batas. Titik merah = ada alert. Kosong = libur.
-      </p>
-      <p className="mt-1 text-xs text-muted">
-        Ini catatan latihan aja, bukan nilai kesembuhan.
-      </p>
+          <p className="mt-1 text-sm text-muted">
+            1 bar = tinggi lengan hari itu. Hijau aman, kuning mepet, merah
+            lewat batas. Titik merah = ada alert. Kosong = libur.
+          </p>
+        </>
+      )}
     </section>
   );
 }
