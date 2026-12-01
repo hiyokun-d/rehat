@@ -99,10 +99,9 @@ export function LiveMark({
   // Follows MotionConfig, so lite mode (weak devices, MotionRoot sets "always") gets the cheap
   // path too: no squeeze, no tap listeners.
   const reduce = useReducedMotionConfig();
-  // Picked once per mount so a tint quirk is a surprise but stable while it shows.
-  const [tint] = useState(
-    () => TINTS[Math.floor(Math.random() * TINTS.length)],
-  );
+  // Colour for the "tint" quirk. Picked inside the quirk effect (client only), never during
+  // render: Next 16 prerenders client components and refuses Math.random() there.
+  const [tint, setTint] = useState(TINTS[0]);
 
   // Resizing the window: in a quiet moment, the eyes look left and right while you drag.
   const [resizing, setResizing] = useState(false);
@@ -144,6 +143,8 @@ export function LiveMark({
           // Never the same quirk twice in a row.
           const pool = QUIRKS.filter((q) => q !== prev);
           prev = pool[Math.floor(Math.random() * pool.length)];
+          if (prev === "tint")
+            setTint(TINTS[Math.floor(Math.random() * TINTS.length)]);
           setQuirk(prev);
           t = setTimeout(() => {
             setQuirk(null);

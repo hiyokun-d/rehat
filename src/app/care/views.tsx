@@ -476,6 +476,7 @@ export function LiveView({
           size={230}
           bubble={caregiverBubble(top)}
           caption={null}
+          annotate
         />
         <div className="mt-2">
           <Legend />

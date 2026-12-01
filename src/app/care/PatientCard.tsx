@@ -56,10 +56,7 @@ export function PatientCard({
       type="button"
       onClick={onOpen}
       whileTap={{ scale: 0.98 }}
-      className={cn(
-        "block w-full rounded-(--radius-card) border border-border/60 bg-surface p-4 text-left shadow-(--shadow-card)",
-        alerts > 0 && "ring-2 ring-danger/50",
-      )}
+      className="block w-full rounded-(--radius-card) border border-border/60 bg-surface p-4 text-left shadow-(--shadow-card)"
     >
       <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
         <div className="w-[84px]">

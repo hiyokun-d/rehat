@@ -22,6 +22,7 @@ import {
   LogOut,
   Radio,
   UserRound,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -30,6 +31,8 @@ import type {
   CaregiverReport,
 } from "@/app/api/_domain/caregiver";
 import { EmergencyCall } from "@/components/care/EmergencyCall";
+import { PageIn } from "@/components/fx/PageIn";
+import { SwitchView } from "@/components/fx/SwitchView";
 import { Alert } from "@/components/ui/Alert";
 import { AppNav, NavSpacer } from "@/components/ui/AppNav";
 import { Button } from "@/components/ui/Button";
@@ -48,6 +51,8 @@ import { PatientCard } from "./PatientCard";
 import { GuideView, HomeView, LiveView, ReportView } from "./views";
 
 type Tab = "home" | "live" | "report" | "guide";
+type ListTab = "patients" | "guide" | "account";
+const LIST_TABS: readonly ListTab[] = ["patients", "guide", "account"];
 const TABS: readonly Tab[] = ["home", "live", "report", "guide"];
 
 type Me = {
@@ -397,6 +402,7 @@ function Linked({
     </Button>
   );
 
+  const [listTab, setListTab] = useState<ListTab>("patients");
   if (!links && !error)
     return (
       <Screen
@@ -421,6 +427,29 @@ function Linked({
       />
     );
 
+  // Same shell as the patient dashboard (team, 1 Dec 2026: "keep the consistency"): standard
+  // header, a name block card at the top, bottom bar with SOS. Tabs: Pasien / Guide / Akun.
+  const greeting = (
+    <section className="flex items-center gap-3 rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
+      <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-fg">
+        {me.displayName.trim().charAt(0).toUpperCase() || "?"}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="text-xs font-semibold tracking-wide text-muted uppercase">
+          Hai, {me.displayName}
+        </div>
+        <h2 className="text-2xl leading-tight font-bold">
+          {listTab === "account" ? "Akun kamu" : "Pasien kamu"}
+        </h2>
+      </div>
+      {listTab === "patients" && active.length > 0 && (
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-sm font-semibold text-muted">
+          <Users size={14} aria-hidden /> {active.length}
+        </span>
+      )}
+    </section>
+  );
+
   return (
     <Screen
       title="Rehat Care"
@@ -428,53 +457,86 @@ function Linked({
       narrow
       standalone
     >
-      <div className="space-y-4">
-        <div className="px-1">
-          <div className="text-sm text-muted">Hai, {me.displayName}</div>
-          <h2 className="text-2xl font-bold">Pasien kamu</h2>
+      <PageIn from="left">
+        <div className="space-y-4">
+          {listTab !== "guide" && greeting}
+          <SwitchView value={listTab} order={LIST_TABS}>
+            {listTab === "patients" && (
+              <>
+                {error && (
+                  <Alert tone="danger" title="Gagal load">
+                    {error}
+                  </Alert>
+                )}
+                {active.length > 0 && (
+                  <p className="px-1 text-base text-muted">
+                    Report singkat 7 hari terakhir. Tap buat lihat semua + live.
+                  </p>
+                )}
+                <ul className="space-y-3">
+                  {active.map((l) =>
+                    l.patient ? (
+                      <li key={l.linkId}>
+                        <PatientCard
+                          name={l.patient.displayName}
+                          self={self}
+                          summary={l.summary}
+                          onOpen={() => l.patient && setPick(l.patient.id)}
+                        />
+                      </li>
+                    ) : null,
+                  )}
+                </ul>
+                {pending.length > 0 && (
+                  <Alert
+                    tone="info"
+                    title={`${pending.length} nunggu approval`}
+                  >
+                    Kode kamu udah masuk. Pasiennya muncul di list ini setelah
+                    pasien atau terapisnya approve.
+                  </Alert>
+                )}
+                {active.length === 0 && !error && (
+                  <Card title="Belum ada pasien" icon={UserRound}>
+                    <p className="text-base text-muted">
+                      Pasien yang nyambung ke akun kamu bakal muncul di sini,
+                      lengkap sama report-nya. Punya kode? Masukin di tab Akun.
+                    </p>
+                  </Card>
+                )}
+              </>
+            )}
+            {listTab === "guide" && <GuideView />}
+            {listTab === "account" && (
+              <>
+                {invite}
+                <Card>
+                  <div className="flex justify-center">{signOut}</div>
+                </Card>
+              </>
+            )}
+          </SwitchView>
         </div>
-        {error && (
-          <Alert tone="danger" title="Gagal load">
-            {error}
-          </Alert>
-        )}
-        {active.length > 0 && (
-          <p className="px-1 text-base text-muted">
-            Report singkat 7 hari terakhir. Tap buat lihat semua + live.
-          </p>
-        )}
-        <ul className="space-y-3">
-          {active.map((l) =>
-            l.patient ? (
-              <li key={l.linkId}>
-                <PatientCard
-                  name={l.patient.displayName}
-                  self={self}
-                  summary={l.summary}
-                  onOpen={() => l.patient && setPick(l.patient.id)}
-                />
-              </li>
-            ) : null,
-          )}
-        </ul>
-        {pending.length > 0 && (
-          <Alert tone="info" title={`${pending.length} nunggu approval`}>
-            Kode kamu udah masuk. Pasiennya muncul di list ini setelah pasien
-            atau terapisnya approve.
-          </Alert>
-        )}
-        {active.length === 0 && !error && (
-          <Card title="Belum ada pasien" icon={UserRound}>
-            <p className="text-base text-muted">
-              Pasien yang nyambung ke akun kamu bakal muncul di sini, lengkap
-              sama report-nya.
-            </p>
-          </Card>
-        )}
-        {invite}
-        <EmergencyCall variant="block" />
-        <div className="flex justify-center">{signOut}</div>
-      </div>
+      </PageIn>
+      <NavSpacer bottomOnly={false} />
+      <AppNav<ListTab>
+        label="Menu pendamping"
+        placement="bottom"
+        narrow
+        value={listTab}
+        onChange={setListTab}
+        action={<EmergencyCall variant="fab" />}
+        items={[
+          {
+            id: "patients",
+            label: "Pasien",
+            icon: Users,
+            count: pending.length || undefined,
+          },
+          { id: "guide", label: "Guide", icon: BookOpen },
+          { id: "account", label: "Akun", icon: UserRound },
+        ]}
+      />
     </Screen>
   );
 }
@@ -546,60 +608,66 @@ function Dashboard({
       narrow
       standalone
     >
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
-      >
-        <ArrowLeft size={16} aria-hidden /> Semua pasien
-      </button>
-      {/* The patient gets their own area, not the header (team, 1 Dec 2026). */}
-      <section className="mb-4 flex items-center gap-3 rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
-        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-fg">
-          {patient.displayName.trim().charAt(0).toUpperCase() || "?"}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold tracking-wide text-muted uppercase">
-            {self ? "Akun ini" : "Lagi kamu pantau"}
-          </div>
-          <h2 className="text-2xl leading-tight font-bold break-words">
-            {patient.displayName}
-          </h2>
-        </div>
-        <span
-          className={cn(
-            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold",
-            running
-              ? "bg-success-soft text-success"
-              : "bg-surface-2 text-muted",
-          )}
+      {/* Opening a patient: the page slides in from the right (going deeper). The bottom bar
+          stays outside: a transformed parent would break its position: fixed. */}
+      <PageIn from="right">
+        <button
+          type="button"
+          onClick={onBack}
+          className="mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
         >
-          <Radio size={14} aria-hidden /> {running ? "Live" : "Off"}
-        </span>
-      </section>
-      {error && (
-        <Alert tone="danger" title="Report gagal load">
-          {error}
-        </Alert>
-      )}
-      {tab === "home" && (
-        <HomeView
-          name={patient.displayName}
-          report={report}
-          room={room}
-          go={setTab}
-          startHref={startHref}
-        />
-      )}
-      {tab === "live" && (
-        <LiveView
-          name={patient.displayName}
-          room={room}
-          startHref={startHref}
-        />
-      )}
-      {tab === "report" && <ReportView report={report} />}
-      {tab === "guide" && <GuideView />}
+          <ArrowLeft size={16} aria-hidden /> Semua pasien
+        </button>
+        {/* The patient gets their own area, not the header (team, 1 Dec 2026). */}
+        <section className="mb-4 flex items-center gap-3 rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
+          <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-fg">
+            {patient.displayName.trim().charAt(0).toUpperCase() || "?"}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-semibold tracking-wide text-muted uppercase">
+              {self ? "Akun ini" : "Lagi kamu pantau"}
+            </div>
+            <h2 className="text-2xl leading-tight font-bold break-words">
+              {patient.displayName}
+            </h2>
+          </div>
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold",
+              running
+                ? "bg-success-soft text-success"
+                : "bg-surface-2 text-muted",
+            )}
+          >
+            <Radio size={14} aria-hidden /> {running ? "Live" : "Off"}
+          </span>
+        </section>
+        {error && (
+          <Alert tone="danger" title="Report gagal load">
+            {error}
+          </Alert>
+        )}
+        <SwitchView value={tab} order={TABS}>
+          {tab === "home" && (
+            <HomeView
+              name={patient.displayName}
+              report={report}
+              room={room}
+              go={setTab}
+              startHref={startHref}
+            />
+          )}
+          {tab === "live" && (
+            <LiveView
+              name={patient.displayName}
+              room={room}
+              startHref={startHref}
+            />
+          )}
+          {tab === "report" && <ReportView report={report} />}
+          {tab === "guide" && <GuideView />}
+        </SwitchView>
+      </PageIn>
       <NavSpacer bottomOnly={false} />
       <AppNav<Tab>
         label="Menu pendamping"

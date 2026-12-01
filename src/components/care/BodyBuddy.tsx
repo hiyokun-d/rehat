@@ -132,6 +132,7 @@ export function BodyBuddy({
   ghosts = [],
   bubble,
   caption,
+  annotate = false,
 }: {
   segments: BuddySegment[];
   worst: Cond | null;
@@ -141,6 +142,11 @@ export function BodyBuddy({
   bubble?: string | null;
   /** Override the caption under the figure; null hides it. */
   caption?: string | null;
+  /**
+   * Point at the parts with a line + a labelled box (team, 1 Dec 2026): the arm with the phone,
+   * the therapist's limit, the safe zone, the face. The figure then fills the width it gets.
+   */
+  annotate?: boolean;
 }) {
   const reduce = useReducedMotion();
   const mood = moodOf(worst);
@@ -162,6 +168,13 @@ export function BodyBuddy({
   const shoulder = end(hip.x, hip.y, -56, -trunkDeg, 1);
   const headDeg = ang("head", "C");
   const headC = end(neck.x, neck.y, -22, -headDeg, 1);
+
+  // Where the callouts point (filled in while drawing the arm that has a phone / a limit).
+  const anchors: {
+    seg?: { x: number; y: number };
+    limit?: { x: number; y: number };
+    zone?: { x: number; y: number };
+  } = {};
 
   const side = (s: Side, dx: number) => {
     // Rest pose for segments without any reading: arms hang slightly forward with a soft elbow,
@@ -204,6 +217,8 @@ export function BodyBuddy({
     ) => {
       if (!g) return null;
       const tip = end(c.x, c.y, len + 8, g.limitDeg, 1);
+      anchors.limit = tip;
+      anchors.zone = end(c.x, c.y, (len + 8) * 0.62, g.limitDeg / 2, 1);
       return (
         <g aria-hidden>
           <path
@@ -225,6 +240,10 @@ export function BodyBuddy({
         </g>
       );
     };
+    if (has("upper-arm", s))
+      anchors.seg = { x: (sh.x + el.x) / 2, y: (sh.y + el.y) / 2 };
+    else if (has("forearm", s))
+      anchors.seg = { x: (el.x + wr.x) / 2, y: (el.y + wr.y) / 2 };
     return (
       <g opacity={s === "L" ? 0.45 : 1}>
         {ghost(sh, 40, gUa)}
@@ -337,9 +356,10 @@ export function BodyBuddy({
         </motion.div>
       )}
       <motion.svg
-        viewBox="0 0 200 260"
-        width={size}
-        height={(size * 260) / 200}
+        viewBox={annotate ? "-112 -2 424 264" : "0 0 200 260"}
+        width={annotate ? "100%" : size}
+        height={annotate ? undefined : (size * 260) / 200}
+        style={annotate ? { maxWidth: (size * 424) / 200 } : undefined}
         role="img"
         aria-label={`Ilustrasi pasien: ${bubble ?? BUBBLE[mood]}`}
         animate={
@@ -422,6 +442,41 @@ export function BodyBuddy({
           )}
         </motion.g>
         {side("R", 6)}
+        {annotate && (
+          <Notes
+            reduce={!!reduce}
+            notes={[
+              {
+                key: "face",
+                at: { x: headC.x - 12, y: headC.y + 4 },
+                box: { x: -108, y: 10 },
+                label: "Muka = status",
+                color: "var(--color-text)",
+              },
+              anchors.seg && {
+                key: "seg",
+                at: anchors.seg,
+                box: { x: -108, y: 130 },
+                label: "HP di sini",
+                color: "var(--color-primary)",
+              },
+              anchors.limit && {
+                key: "limit",
+                at: anchors.limit,
+                box: { x: 204, y: 10 },
+                label: "Batas terapis",
+                color: "var(--color-danger)",
+              },
+              anchors.zone && {
+                key: "zone",
+                at: anchors.zone,
+                box: { x: 204, y: 196 },
+                label: "Zona aman",
+                color: "var(--color-success)",
+              },
+            ]}
+          />
+        )}
       </motion.svg>
       {caption !== null && (
         <figcaption className="mt-1 max-w-[16rem] text-center text-xs text-muted">
@@ -430,5 +485,127 @@ export function BodyBuddy({
         </figcaption>
       )}
     </figure>
+  );
+}
+
+// --- callouts: a dot on the part, a line, a box that names it ----------------------------------
+
+const NOTE_W = 104;
+const NOTE_H = 30;
+
+interface Note {
+  key: string;
+  at: { x: number; y: number };
+  box: { x: number; y: number };
+  label: string;
+  color: string;
+}
+
+/**
+ * Draws once per mount: each line grows from the part to its box, then the box pops in, one
+ * after another. The dots/lines then follow the arm live (plain attributes, no extra animation).
+ * Reduced motion / lite: drawn at once.
+ */
+function Notes({
+  notes,
+  reduce,
+}: {
+  notes: (Note | undefined | false)[];
+  reduce: boolean;
+}) {
+  return (
+    <g>
+      {notes
+        .filter((n): n is Note => !!n)
+        .map((n, i) => {
+          const left = n.box.x < 0;
+          const ex = left ? n.box.x + NOTE_W : n.box.x;
+          const ey = n.box.y + NOTE_H / 2;
+          const delay = 0.3 + i * 0.4;
+          const t = (d: number) =>
+            reduce ? { duration: 0 } : { delay: d, duration: 0.35 };
+          // Rough Poppins width per char at 13: squeeze only if the label would overflow.
+          const squeeze = n.label.length * 8 > NOTE_W - 18;
+          return (
+            <g key={n.key}>
+              <motion.path
+                d={`M${n.at.x.toFixed(1)},${n.at.y.toFixed(1)} L${ex},${ey}`}
+                fill="none"
+                stroke={n.color}
+                strokeWidth={1.6}
+                strokeLinecap="round"
+                initial={reduce ? false : { pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={t(delay)}
+              />
+              <motion.circle
+                cx={n.at.x}
+                cy={n.at.y}
+                r={3.8}
+                fill="var(--color-surface)"
+                stroke={n.color}
+                strokeWidth={2.2}
+                initial={reduce ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={t(delay - 0.1)}
+              />
+              <motion.g
+                initial={reduce ? false : { opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                style={{
+                  transformBox: "fill-box",
+                  originX: left ? 1 : 0,
+                  originY: 0.5,
+                }}
+                transition={
+                  reduce
+                    ? { duration: 0 }
+                    : {
+                        delay: delay + 0.3,
+                        type: "spring",
+                        stiffness: 320,
+                        damping: 20,
+                      }
+                }
+              >
+                <rect
+                  x={n.box.x}
+                  y={n.box.y}
+                  width={NOTE_W}
+                  height={NOTE_H}
+                  rx={9}
+                  fill="var(--color-surface)"
+                  stroke={n.color}
+                  strokeWidth={1.6}
+                />
+                <rect
+                  x={n.box.x + (left ? NOTE_W - 4 : 0)}
+                  y={n.box.y + 7}
+                  width={4}
+                  height={NOTE_H - 14}
+                  rx={2}
+                  fill={n.color}
+                />
+                <text
+                  x={n.box.x + NOTE_W / 2}
+                  y={n.box.y + NOTE_H / 2 + 4.5}
+                  textAnchor="middle"
+                  fontSize={13}
+                  fontWeight={700}
+                  fill="var(--color-text)"
+                  {...(squeeze
+                    ? {
+                        textLength: NOTE_W - 18,
+                        lengthAdjust: "spacingAndGlyphs" as const,
+                      }
+                    : {})}
+                >
+                  {n.label}
+                </text>
+              </motion.g>
+            </g>
+          );
+        })}
+    </g>
   );
 }

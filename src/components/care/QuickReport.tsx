@@ -29,17 +29,13 @@ export interface QuickSession {
 
 // --- chart geometry (SVG units; the card is ~320 px wide on a phone, so 1 unit ~ 1 px) -------
 const W = 320;
-const H = 330;
+const _H = 330;
 const BASE = 236; // bar baseline
 const LIMIT_H = 116; // bar height at 100% of the limit
 const LIMIT_Y = BASE - LIMIT_H;
 const COL = 40;
 const X0 = 20;
 const BAR = 22;
-const BOX_W = 150;
-const BOX_H = 46;
-const TOP_Y = 6;
-const BOT_Y = 276;
 
 type Tone = "danger" | "warning" | "ok" | "muted";
 const FILL: Record<Tone, string> = {
@@ -48,22 +44,6 @@ const FILL: Record<Tone, string> = {
   ok: "var(--color-success)",
   muted: "var(--color-muted)",
 };
-
-interface Callout {
-  key: string;
-  at: { x: number; y: number };
-  slot: "tl" | "tr" | "bl" | "br";
-  title: string;
-  sub: string;
-  tone: Tone;
-}
-
-const SLOT = {
-  tl: { x: 4, y: TOP_Y },
-  tr: { x: W - BOX_W - 4, y: TOP_Y },
-  bl: { x: 4, y: BOT_Y },
-  br: { x: W - BOX_W - 4, y: BOT_Y },
-} as const;
 
 const toneOfRatio = (r: number): Tone =>
   r > 1 ? "danger" : r >= 0.85 ? "warning" : "ok";
@@ -122,7 +102,7 @@ export function QuickReport({
   const { days, done, skipped, over, best, bestRatio } = data;
   const subj = name ?? "Kamu";
 
-  // Bars + which callouts to draw.
+  // One bar per day: highest arm height that day / the therapist's limit.
   const bars = days.map((d, i) => {
     const cx = X0 + i * COL + COL / 2;
     const r = d.peakRatio;
@@ -137,70 +117,7 @@ export function QuickReport({
       tone: r == null ? "muted" : toneOfRatio(r),
     } as const;
   });
-  const highest = bars.reduce<(typeof bars)[number] | null>(
-    (m, b) => (b.r != null && (!m || (m.r ?? 0) < b.r) ? b : m),
-    null,
-  );
-  const safe = [...bars]
-    .reverse()
-    .find((b) => b.r != null && b.tone === "ok" && b !== highest);
-  const empty = [...bars].reverse().find((b) => b.r == null);
   const bestDeg = best?.attempt?.maxAngleDeg;
-  const bestLimit = best?.limit?.maxAngleDeg;
-
-  const callouts: Callout[] = [
-    {
-      key: "limit",
-      at: { x: X0 + 18, y: LIMIT_Y },
-      slot: "tl",
-      title: "Garis merah",
-      sub: "= batas dari terapis",
-      tone: "danger",
-    },
-  ];
-  if (highest && bestDeg != null)
-    callouts.push({
-      key: "high",
-      at: { x: highest.cx, y: highest.top },
-      slot: "tr",
-      title: `Paling tinggi: ${Math.round(bestDeg)}°`,
-      sub:
-        (highest.r ?? 0) > 1
-          ? "Lewat batas, HP kasih alert"
-          : (highest.r ?? 0) >= 0.85
-            ? "Mepet batas, masih oke"
-            : `Aman, batasnya ${bestLimit ?? "–"}°`,
-      tone: highest.tone,
-    });
-  if (safe)
-    callouts.push({
-      key: "safe",
-      at: { x: safe.cx, y: safe.top + safe.h / 2 },
-      slot: "bl",
-      title: "Bar hijau = aman",
-      sub: "Tinggi lengan hari itu",
-      tone: "ok",
-    });
-  if (empty)
-    callouts.push({
-      key: "empty",
-      at: { x: empty.cx, y: BASE - 4 },
-      slot: safe && safe.i > empty.i ? "bl" : "br",
-      title:
-        empty.d.cannot || empty.d.postponed
-          ? "Ditunda / nggak bisa"
-          : "Kosong = nggak latihan",
-      sub: "Nggak apa-apa, bukan gagal",
-      tone: "muted",
-    });
-  // Two callouts must never share a box slot.
-  const used = new Set<string>();
-  for (const c of callouts) {
-    if (used.has(c.slot))
-      c.slot =
-        (["tl", "tr", "bl", "br"] as const).find((s) => !used.has(s)) ?? c.slot;
-    used.add(c.slot);
-  }
 
   const sentence =
     done === 0
@@ -275,7 +192,7 @@ export function QuickReport({
 
       <svg
         key={run}
-        viewBox={`0 0 ${W} ${H}`}
+        viewBox={`0 ${LIMIT_Y - 50} ${W} ${BASE - LIMIT_Y + 78}`}
         className="mt-3 w-full"
         role="img"
         aria-label={`Grafik 7 hari. ${sentence}`}
@@ -387,127 +304,26 @@ export function QuickReport({
           }
         />
 
-        {callouts.map((c, k) => (
-          <CalloutMark
-            key={c.key}
-            c={c}
-            delay={barsEnd + 0.25 + k * 0.55}
-            play={play}
-          />
-        ))}
+        <text
+          x={X0 + 7 * COL + 4}
+          y={LIMIT_Y - 6}
+          textAnchor="end"
+          fontSize={12}
+          fontWeight={700}
+          fill="var(--color-danger)"
+        >
+          batas terapis
+        </text>
       </svg>
 
+      <p className="mt-1 text-sm text-muted">
+        1 bar = tinggi lengan hari itu. Hijau aman, kuning mepet, merah lewat
+        batas. Titik merah = ada alert. Kosong = libur.
+      </p>
       <p className="mt-1 text-xs text-muted">
         Ini catatan latihan aja, bukan nilai kesembuhan.
       </p>
     </section>
-  );
-}
-
-/** A line from the thing to a box that names it: the line draws, then the box pops. */
-function CalloutMark({
-  c,
-  delay,
-  play,
-}: {
-  c: Callout;
-  delay: number;
-  play: boolean;
-}) {
-  const box = SLOT[c.slot];
-  const top = c.slot[0] === "t";
-  // Line ends on the box edge facing the chart, as close to the anchor as the box allows.
-  const ex = Math.min(box.x + BOX_W - 16, Math.max(box.x + 16, c.at.x));
-  const ey = top ? box.y + BOX_H : box.y;
-  const color = FILL[c.tone];
-  const d = `M ${c.at.x} ${c.at.y} L ${ex} ${ey}`;
-  return (
-    <g>
-      <motion.path
-        d={d}
-        fill="none"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-        initial={play ? { pathLength: 0, opacity: 0 } : false}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={
-          play ? { delay, duration: 0.35, ease: "easeOut" } : { duration: 0 }
-        }
-      />
-      <motion.circle
-        cx={c.at.x}
-        cy={c.at.y}
-        r={4.5}
-        fill="var(--color-surface)"
-        stroke={color}
-        strokeWidth={2.5}
-        initial={play ? { scale: 0 } : false}
-        animate={{ scale: 1 }}
-        style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
-        transition={
-          play
-            ? {
-                delay: delay - 0.1,
-                type: "spring",
-                stiffness: 400,
-                damping: 15,
-              }
-            : { duration: 0 }
-        }
-      />
-      <motion.g
-        initial={play ? { opacity: 0, scale: 0.85 } : false}
-        animate={{ opacity: 1, scale: 1 }}
-        style={{ transformBox: "fill-box", originX: 0.5, originY: top ? 1 : 0 }}
-        transition={
-          play
-            ? {
-                delay: delay + 0.3,
-                type: "spring",
-                stiffness: 320,
-                damping: 20,
-              }
-            : { duration: 0 }
-        }
-      >
-        <rect
-          x={box.x}
-          y={box.y}
-          width={BOX_W}
-          height={BOX_H}
-          rx={10}
-          fill="var(--color-surface)"
-          stroke={color}
-          strokeWidth={1.8}
-        />
-        <rect
-          x={box.x}
-          y={box.y + 8}
-          width={4}
-          height={BOX_H - 16}
-          rx={2}
-          fill={color}
-        />
-        <text
-          x={box.x + 12}
-          y={box.y + 19}
-          fontSize={13}
-          fontWeight={700}
-          fill="var(--color-fg)"
-        >
-          {c.title}
-        </text>
-        <text
-          x={box.x + 12}
-          y={box.y + 36}
-          fontSize={11.5}
-          fill="var(--color-muted)"
-        >
-          {c.sub}
-        </text>
-      </motion.g>
-    </g>
   );
 }
 

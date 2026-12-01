@@ -35,12 +35,15 @@ export function PosePic({
   limit,
   size = 140,
   bubble = null,
+  annotate = false,
 }: {
   slug: string | undefined;
   angle: number | null;
   limit: number | null | undefined;
   size?: number;
   bubble?: string | null;
+  /** Line + box callouts on the figure (wide layout). */
+  annotate?: boolean;
 }) {
   const pl = exercisePlacement(slug) ?? {
     segment: "upper-arm" as const,
@@ -76,6 +79,7 @@ export function PosePic({
       size={size}
       bubble={bubble}
       caption={null}
+      annotate={annotate}
     />
   );
 }
@@ -221,11 +225,18 @@ export function SessionReplay({
           )}
         </button>
       </div>
-      <div className="grid grid-cols-[auto_1fr] items-center gap-3">
-        <div style={{ width: size }}>
-          <PosePic slug={slug} angle={angle} limit={limit} size={size} />
-        </div>
-        <div className="min-w-0 space-y-2">
+      {/* Figure full width with callouts (what is the arm, the limit, the safe zone, the face). */}
+      <div className="flex justify-center">
+        <PosePic
+          slug={slug}
+          angle={angle}
+          limit={limit}
+          size={Math.max(size, 150)}
+          annotate
+        />
+      </div>
+      <div className="mt-2">
+        <div className="flex min-w-0 items-center gap-3">
           <div
             className={cn(
               "text-4xl font-bold tabular-nums transition-colors",

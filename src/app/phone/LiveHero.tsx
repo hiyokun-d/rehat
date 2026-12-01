@@ -116,28 +116,29 @@ export function LiveHero({
         </div>
       </div>
 
-      <div className="grid grid-cols-[auto_1fr] items-center gap-2 px-2 pt-2">
+      <div className="px-2 pt-2">
         <BodyBuddy
           segments={[{ segment, side, angleDeg: live ? angle : null, tone }]}
           worst={{ code, ...CONDITIONS[code] }}
           ghosts={[{ segment, side, limitDeg }]}
-          size={170}
+          size={190}
           bubble={bubble}
           caption={null}
+          annotate
         />
-        <div className="pr-3 text-center">
-          <div
-            className={cn(
-              "text-6xl leading-none font-bold tabular-nums transition-colors",
-              ZONE_TEXT[zone],
-            )}
-            aria-live="off"
-          >
-            {live ? `${Math.round(angle)}°` : "–"}
-          </div>
-          <div className="mt-1 text-sm text-muted">
-            batas terapis <span className="font-semibold">{limitDeg}°</span>
-          </div>
+      </div>
+      <div className="flex items-baseline justify-center gap-3 px-4 pb-2">
+        <div
+          className={cn(
+            "text-6xl leading-none font-bold tabular-nums transition-colors",
+            ZONE_TEXT[zone],
+          )}
+          aria-live="off"
+        >
+          {live ? `${Math.round(angle)}°` : "–"}
+        </div>
+        <div className="text-sm text-muted">
+          batas terapis <span className="font-semibold">{limitDeg}°</span>
         </div>
       </div>
 
