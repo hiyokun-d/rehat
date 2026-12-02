@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DemoLogin } from "@/components/ui/DemoLogin";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import type { AuthState } from "./useBackend";
 
 const field =
@@ -98,17 +99,21 @@ export function AccountCard({
             className={field}
           />
         </label>
-        <label className="block">
-          <span className="mb-1 block text-base font-medium">Password</span>
-          <input
-            type="password"
+        <div className="block">
+          <label
+            htmlFor="phone-account-password"
+            className="mb-1 block text-base font-medium"
+          >
+            Password
+          </label>
+          <PasswordInput
+            id="phone-account-password"
             autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={field}
           />
-        </label>
+        </div>
         {error && (
           <p role="alert" className="text-base text-danger">
             {error}

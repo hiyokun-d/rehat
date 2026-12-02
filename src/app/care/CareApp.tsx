@@ -39,6 +39,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DemoLogin } from "@/components/ui/DemoLogin";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Screen } from "@/components/ui/Screen";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { usePatientRoom } from "@/hooks/usePatientRoom";
@@ -223,17 +224,21 @@ function SignIn() {
               className={field}
             />
           </label>
-          <label className="block">
-            <span className="mb-1 block text-base font-medium">Password</span>
-            <input
-              type="password"
+          <div className="block">
+            <label
+              htmlFor="care-login-password"
+              className="mb-1 block text-base font-medium"
+            >
+              Password
+            </label>
+            <PasswordInput
+              id="care-login-password"
               autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={field}
             />
-          </label>
+          </div>
           {error && (
             <p role="alert" className="text-base text-danger">
               {error}

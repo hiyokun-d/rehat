@@ -35,6 +35,7 @@ import { AppNav, NavSpacer } from "@/components/ui/AppNav";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DemoLogin } from "@/components/ui/DemoLogin";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Screen } from "@/components/ui/Screen";
 import { Tabs } from "@/components/ui/Tabs";
 import { holdRoom } from "@/hooks/usePatientRoom";
@@ -241,23 +242,27 @@ function LoginCard({ onDone }: { onDone: () => void }) {
             className={field}
           />
         </label>
-        <label className="block">
-          <span className="mb-1 block text-base font-medium">Password</span>
-          <input
-            type="password"
+        <div className="block">
+          <label
+            htmlFor="dashboard-login-password"
+            className="mb-1 block text-base font-medium"
+          >
+            Password
+          </label>
+          <PasswordInput
+            id="dashboard-login-password"
             required
             minLength={mode === "up" ? 10 : undefined}
             autoComplete={mode === "in" ? "current-password" : "new-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={field}
           />
           {mode === "up" && (
             <span className="mt-1 block text-sm text-muted">
               Minimal 10 karakter.
             </span>
           )}
-        </label>
+        </div>
         {mode === "up" && (
           <label className="flex items-start gap-3 rounded-(--radius-control) bg-warning-soft p-3 text-base">
             <input
