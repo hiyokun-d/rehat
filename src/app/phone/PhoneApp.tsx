@@ -912,13 +912,14 @@ export function PhoneApp() {
                       </p>
                     )}
                     <p className="mb-3 text-base">
-                      Scan QR dari terapis pakai kamera HP, atau ketik kodenya
-                      di sini. Nggak perlu email atau password.
+                      Scan QR Code dari terapis atau masukkan kode untuk
+                      menghubungkan aplikasi dengan akun terapis.
                     </p>
                     <CodeSignIn signedIn={signedIn} />
                     <p className="mt-3 text-sm text-muted">
-                      Belum punya kode? Kamu tetap bisa coba latihan, tapi
-                      hasilnya nggak terkirim ke terapis.
+                      Belum punya kode penghubung? Kamu tetap bisa mencoba
+                      latihan tanpa menghubungkan akun terapis. Hasil latihan
+                      hanya tersimpan di perangkat dan tidak dikirim ke terapis.
                     </p>
                   </Card>
                 )}

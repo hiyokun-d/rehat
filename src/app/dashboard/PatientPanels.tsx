@@ -75,8 +75,9 @@ export function HistoryPanel({ patientId }: { patientId: string }) {
           sesi
         </p>
         <p className="mt-1 text-sm text-muted">
-          Jumlah sesi yang tercatat. Ini bukan tanda pemulihan, yang nilai
-          pemulihan itu terapis.
+          Jumlah sesi latihan yang tercatat dalam 7 hari terakhir. Angka ini
+          menunjukkan aktivitas latihan pasien, bukan tingkat pemulihan. Evaluasi
+          pemulihan tetap dilakukan oleh terapis.
         </p>
       </Card>
       <Card
@@ -408,14 +409,15 @@ export function QuickConnect({ patientId }: { patientId: string }) {
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm text-muted">
-              Scan pakai kamera HP pasien. Nggak bisa scan? Ketik kode ini di
-              halaman HP:
+              Scan QR Code ini menggunakan HP pasien. Jika tidak bisa memindai,
+              masukkan kode berikut pada halaman latihan di HP pasien.
             </p>
             <div className="font-mono text-2xl font-semibold tracking-widest tabular-nums select-all">
               {link.code}
             </div>
             <p className="text-xs text-muted">
-              Sampai {MAX_PHONES} HP. Jangan difoto atau dikirim ke grup.
+              Maksimal {MAX_PHONES} perangkat dapat terhubung ke satu sesi
+              latihan. Jangan bagikan kode ini kepada orang lain
             </p>
           </div>
         </div>

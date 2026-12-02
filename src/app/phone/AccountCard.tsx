@@ -84,10 +84,15 @@ export function AccountCard({
         onSubmit={() => formRef.current?.requestSubmit()}
       />
       <form ref={formRef} onSubmit={submit} className="space-y-3">
-        <p className="text-base text-muted">
-          Mode lokal: kamu belum masuk, jadi sesi cuma tersimpan di HP ini.
-          Masuk biar dapat batas dari terapis dan sesi terkirim.
-        </p>
+        <div className="space-y-1 text-base text-muted">
+          <p className="font-semibold text-text">Mode Lokal</p>
+          <p>
+            Kamu sedang menggunakan aplikasi tanpa terhubung ke akun terapis.
+            Sesi latihan hanya tersimpan di perangkat ini dan tidak dikirim ke
+            terapis. Hubungkan akun untuk menerima pengaturan latihan dari
+            terapis dan mengirimkan hasil sesi.
+          </p>
+        </div>
         <label className="block">
           <span className="mb-1 block text-base font-medium">Email</span>
           <input

@@ -102,14 +102,14 @@ export function exerciseInfo(slug: string | undefined, name: string) {
   if (slug === "shoulder-flexion")
     return {
       title: "Bicep",
-      sub: "angkat lengan (fleksi bahu)",
+      sub: "fleksi bahu",
       phone: "HP di lengan atas (sisi luar)",
       how: "Lengan lurus, diangkat pelan ke depan, terus turun lagi.",
     };
   if (slug === "elbow-flexion")
     return {
       title: "Forearm",
-      sub: "tekuk siku di meja (fleksi siku)",
+      sub: "tekuk siku di meja",
       phone: "HP di lengan bawah, lengan atas nempel di meja",
       how: "Siku diam di meja, lengan bawah ditekuk naik, terus turun lagi.",
     };
