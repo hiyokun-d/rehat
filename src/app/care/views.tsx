@@ -15,7 +15,6 @@ import {
   Hand,
   OctagonAlert,
   PauseCircle,
-  Play,
   Radio,
   Repeat,
   Siren,
@@ -24,7 +23,6 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { CaregiverReport } from "@/app/api/_domain/caregiver";
 import {
@@ -147,36 +145,6 @@ function caregiverBubble(c: Cond | null): string {
 // --- HOME ----------------------------------------------------------------------
 
 /**
- * Patient's phone died or they have none: the caregiver runs the exercise on THEIR phone (phone
- * sensor or IoT) for this patient. Opens the normal exercise app; it uses this patient's limits
- * from the therapist and logs the session to this patient, reported by the caregiver.
- */
-export function StartHere({ href, name }: { href: string; name: string }) {
-  return (
-    <Card>
-      <div className="flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
-          <Smartphone size={20} aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <div className="text-lg font-semibold">Pakai HP kamu</div>
-          <p className="text-sm text-muted">
-            Pasang HP kamu di lengan {name}, terus Start. Batasnya tetap dari
-            terapis, hasilnya masuk ke report {name}.
-          </p>
-        </div>
-      </div>
-      <Link
-        href={href}
-        className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-(--radius-control) bg-primary px-4 text-lg font-semibold text-primary-fg hover:bg-primary-hover"
-      >
-        <Play size={20} aria-hidden /> Start latihan
-      </Link>
-    </Card>
-  );
-}
-
-/**
  * Descriptive movement change, never a recovery claim. Only used when there are enough measured
  * sessions to compare; the wording says it is movement log, not a medical judgement.
  */
@@ -203,13 +171,11 @@ export function HomeView({
   report,
   room,
   go,
-  startHref,
 }: {
   name: string;
   report: CaregiverReport | null;
   room: Room;
   go: (t: Tab) => void;
-  startHref: string;
 }) {
   const now = useNow(1000);
   const rows = liveRows(room, now);
@@ -357,11 +323,9 @@ export function HomeView({
 export function LiveView({
   name,
   room,
-  startHref,
 }: {
   name: string;
   room: Room;
-  startHref: string;
 }) {
   const now = useNow(250);
   const [paused, setPaused] = useState(false);
@@ -474,8 +438,6 @@ export function LiveView({
           </p>
         )}
       </Card>
-
-      {!anyRunning && <StartHere href={startHref} name={name} />}
 
       {st && env && (
         <Card title="Lagi ngapain sekarang" icon={Activity}>

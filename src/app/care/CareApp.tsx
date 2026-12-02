@@ -637,8 +637,6 @@ function Dashboard({
     room.state === "open"
       ? room.peers.some((p) => p.account === "THERAPIST")
       : null;
-  // Exercising on the caregiver's own phone for this patient (phone sensor or IoT) in /phone.
-  const startHref = self ? "/phone" : `/phone?for=${patient.id}`;
   const newAlerts = (report?.alerts ?? []).filter(
     (a) => Date.now() - new Date(a.createdAt).getTime() < 86_400_000,
   ).length;
@@ -704,15 +702,10 @@ function Dashboard({
               report={report}
               room={room}
               go={setTab}
-              startHref={startHref}
             />
           )}
           {tab === "live" && (
-            <LiveView
-              name={patient.displayName}
-              room={room}
-              startHref={startHref}
-            />
+            <LiveView name={patient.displayName} room={room} />
           )}
           {tab === "report" && <ReportView report={report} />}
           {tab === "guide" && <GuideView />}
