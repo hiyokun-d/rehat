@@ -6,7 +6,6 @@
 import {
   Activity,
   BellRing,
-  Hand,
   Info,
   PauseCircle,
   PhoneCall,
@@ -35,10 +34,9 @@ import {
 } from "@/lib/live/condition";
 import {
   duplicateDisagreement,
-  jointsFor,
   type SegmentReading,
 } from "@/lib/live/fusion";
-import { placementLabel, SEGMENTS, SIDE_LABEL } from "@/lib/live/placement";
+import { placementLabel, SEGMENTS } from "@/lib/live/placement";
 import { drawAngle, exercisePlacement } from "@/lib/live/preview";
 import type { LivePeer } from "@/lib/live/protocol";
 import type { BreachEvent } from "@/lib/rehab/envelope";
@@ -248,7 +246,6 @@ export function LivePanel({
         ]
       : [],
   );
-  const joints = jointsFor(readings, now);
   const dupes = duplicateDisagreement(readings, now);
   const feed = Object.values(phones)
     .flatMap((p) => p.breaches.map((b) => ({ ...b, deviceId: p.deviceId })))
@@ -637,54 +634,6 @@ export function LivePanel({
           );
         })}
       </div>
-
-      {joints.length > 0 && (
-        <Card
-          title="Sudut sendi dari 2 HP"
-          icon={Hand}
-          actions={<Badge tone="warning">eksperimen</Badge>}
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            {joints.map((j) => (
-              <div
-                key={`${j.joint.id}-${j.side}`}
-                className="rounded-(--radius-control) bg-surface-2 p-3"
-              >
-                <div className="text-base font-semibold">
-                  {j.joint.label} {SIDE_LABEL[j.side]}
-                </div>
-                {j.result.status === "ok" ? (
-                  <>
-                    <div className="text-3xl font-bold tabular-nums">
-                      {j.result.angleDeg.toFixed(0)}°
-                    </div>
-                    <div className="text-sm text-muted tabular-nums">
-                      {SEGMENTS[j.joint.proximal].label}{" "}
-                      {j.result.proximalDeg.toFixed(0)}° ·{" "}
-                      {SEGMENTS[j.joint.distal].label}{" "}
-                      {j.result.distalDeg.toFixed(0)}°
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-sm text-muted">
-                    {j.result.status === "missing"
-                      ? `Butuh HP di ${SEGMENTS[j.joint.proximal].label.toLowerCase()} dan ${SEGMENTS[j.joint.distal].label.toLowerCase()} sisi yang sama.`
-                      : j.result.status === "stale"
-                        ? "Data dari salah satu HP telat."
-                        : "Dua HP-nya harus udah kalibrasi dan jalan."}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 text-sm text-muted">
-            Perkiraan = kemiringan lengan bawah dikurangi lengan atas,
-            anggapannya dua-duanya gerak di satu bidang dan dikalibrasi di
-            posisi awal yang sama. Cuma tampilan, batas aman tetap dicek di tiap
-            HP. Belum divalidasi tim.
-          </p>
-        </Card>
-      )}
 
       {dupes.map((d) => (
         <Alert
