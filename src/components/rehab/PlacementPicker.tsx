@@ -109,11 +109,6 @@ export function PlacementPicker({
       <div className="grid grid-cols-2 gap-2">
         {AXIAL_SEGMENTS.map(segChip)}
       </div>
-
-      <p className="mt-3 text-sm text-muted">
-        Boleh pakai beberapa {device} sekaligus, satu {device} per posisi. Yang
-        udah dites tim baru bicep dan forearm.
-      </p>
     </Card>
   );
 }
