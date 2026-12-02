@@ -101,21 +101,21 @@ export const STATUS_WORD: Record<SessionStatus, string> = {
 export function exerciseInfo(slug: string | undefined, name: string) {
   if (slug === "shoulder-flexion")
     return {
-      title: "Angkat lengan",
-      sub: "fleksi bahu",
+      title: "Bicep",
+      sub: "angkat lengan (fleksi bahu)",
       phone: "HP di lengan atas (sisi luar)",
       how: "Lengan lurus, diangkat pelan ke depan, terus turun lagi.",
     };
   if (slug === "elbow-flexion")
     return {
-      title: "Tekuk siku di meja",
-      sub: "fleksi siku",
+      title: "Forearm",
+      sub: "tekuk siku di meja (fleksi siku)",
       phone: "HP di lengan bawah, lengan atas nempel di meja",
       how: "Siku diam di meja, lengan bawah ditekuk naik, terus turun lagi.",
     };
   if (slug && slug in EXERCISES) {
     const def = EXERCISES[slug as ExerciseId];
-    return { title: name || def.name, sub: "eksperimen", phone: def.placement, how: "" };
+    return { title: def.name, sub: "eksperimen", phone: def.placement, how: "" };
   }
   return { title: name, sub: "", phone: "", how: "" };
 }

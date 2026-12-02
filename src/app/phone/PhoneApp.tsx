@@ -117,10 +117,48 @@ import { usePatientLive } from "./usePatientLive";
 type Problem = "insecure" | "denied" | "unsupported" | "ble" | null;
 const CONFIG_KEY = "phone-config";
 const WHO_KEY = "who";
-/** Main exercise buttons: sit right under the hero, and stick above the bottom bar when the
- *  page is taller than the screen. Glass so the page shows through while scrolling. */
+
+/** Shows the active therapist (or local example) limits alongside live angle and speed stats. */
+function TherapistLimitSummary({
+  fromScreen,
+  isExample,
+  maxAngleDeg,
+  maxVelDegPerS,
+  version,
+  peakAngleDeg,
+  velDegS,
+}: {
+  fromScreen: boolean;
+  isExample: boolean;
+  maxAngleDeg: number;
+  maxVelDegPerS: number;
+  version: number | null;
+  peakAngleDeg: number;
+  velDegS: number;
+}) {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm tabular-nums text-muted">
+        {isExample
+          ? "Batas contoh (mode lokal)"
+          : `Batas dari ${fromScreen ? "layar terapis" : "terapis"}`}
+        : sudut maks {maxAngleDeg}° · speed maks {maxVelDegPerS}°/s
+        {version !== null ? ` · versi ${version}` : ""}
+      </p>
+      <div className="grid grid-cols-2 gap-3">
+        <Stat label="Sudut maks" value={peakAngleDeg.toFixed(0)} unit="°" />
+        <Stat label="Kecepatan" value={velDegS.toFixed(0)} unit="°/s" />
+      </div>
+    </div>
+  );
+}
+
+/** Main exercise buttons: stay pinned above the bottom bar outside PageIn so parent
+ *  transforms never break sticky positioning or hide the calibrate/stop buttons. */
+const ACTION_DOCK_WRAP =
+  "pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 mx-auto w-full max-w-md px-4";
 const ACTION_DOCK =
-  "sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 rounded-(--radius-card) border border-border/50 bg-surface/80 p-2 shadow-(--shadow-card) backdrop-blur-xl";
+  "pointer-events-auto rounded-(--radius-card) border border-border/50 bg-surface/85 p-2 shadow-(--shadow-card) backdrop-blur-xl";
 const PLACEMENT_KEY = "placement";
 /** Sessions per relay message: keeps each message well under ~200 KB. */
 const SYNC_CHUNK = 10;
@@ -340,6 +378,8 @@ export function PhoneApp() {
   useEffect(() => {
     if (linked || phase0 !== "idle") return;
     let base = sessionConfig;
+    // Prefer the placement-matched exercise or switch to the first configured exercise
+    // instead of blocking Start when the current exercise has no therapist limits yet.
     if (cache && !envelopeFor(cache, base.exercise)) {
       const preferred = placement ? segmentExercise(placement.segment) : null;
       const available =
@@ -960,12 +1000,20 @@ export function PhoneApp() {
 
   const ex = EXERCISES[s.config.exercise] ?? EXERCISES["shoulder-flexion"];
   const serverVersion = claimedVersion(s.config, cache);
+  const therapistEnvelope = screenOwnsConfig
+    ? null
+    : envelopeFor(cache, s.config.exercise);
+  const displayEnvelope = therapistEnvelope?.envelope ?? s.config.envelope;
+  const displayVersion = screenOwnsConfig
+    ? null
+    : (therapistEnvelope?.version ?? serverVersion);
+  const isExampleLimits = !screenOwnsConfig && displayVersion === null;
   // Signed-in patient, or a caregiver exercising for one: limits come ONLY from the therapist
   // (server bundle) or the therapist's live screen. No local sliders, and no Start without them.
   // The slider editor stays only for the signed-out local demo / testing mode.
   const therapistOnly =
     !screenOwnsConfig && (patientLive.isPatient === true || !!backend.acting);
-  const limitsMissing = therapistOnly && !envelopeFor(cache, s.config.exercise);
+  const limitsMissing = therapistOnly && !therapistEnvelope;
   const serverExercises = (Object.keys(EXERCISES) as ExerciseId[]).filter(
     (id) => cache?.exercises[id]?.envelope,
   );
@@ -1146,30 +1194,25 @@ export function PhoneApp() {
                 Kabari pendamping atau terapis kamu ya.
               </Alert>
             )}
-            {/* The main button sticks just above the bottom bar, so Start is always in reach
-                without scrolling (team, 1 Dec 2026). */}
-            {limitsMissing && (
+            {/* The main action dock sits fixed below (outside PageIn) so it never gets clipped. */}
+            {limitsMissing ? (
               <LimitsMissing
                 patientId={backend.acting?.id ?? null}
                 loading={cache === null}
               />
+            ) : (
+              <Card>
+                <TherapistLimitSummary
+                  fromScreen={screenOwnsConfig}
+                  isExample={isExampleLimits}
+                  maxAngleDeg={displayEnvelope.maxAngleDeg}
+                  maxVelDegPerS={displayEnvelope.maxVelDegPerS}
+                  version={displayVersion}
+                  peakAngleDeg={s.snap.maxAngleDeg}
+                  velDegS={s.snap.velDegS}
+                />
+              </Card>
             )}
-            <div className={ACTION_DOCK}>
-              <Button
-                size="xl"
-                icon={Crosshair}
-                onClick={calibrate}
-                disabled={s.sensor !== "ok" || limitsMissing}
-                className="w-full"
-              >
-                Start latihan
-              </Button>
-              {s.sensor !== "ok" && !limitsMissing && (
-                <p className="mt-1 text-center text-sm text-muted">
-                  Nunggu sensor nyala…
-                </p>
-              )}
-            </div>
             <Card title="Cara mulai" icon={ListChecks}>
               <ol className="space-y-3">
                 {[
@@ -1243,29 +1286,9 @@ export function PhoneApp() {
           </p>
         )}
         {phase === "running" && (
-          <>
-            <div className={cn(ACTION_DOCK, "grid grid-cols-2 gap-2")}>
-              <Button
-                size="xl"
-                variant="secondary"
-                icon={Square}
-                onClick={s.stop}
-              >
-                Selesai
-              </Button>
-              <Button
-                size="xl"
-                variant="danger"
-                icon={OctagonX}
-                onClick={stopSick}
-              >
-                Aku sakit
-              </Button>
-            </div>
-            <Button variant="ghost" icon={Crosshair} onClick={recalibrate}>
-              Kalibrasi ulang (reps balik ke 0)
-            </Button>
-          </>
+          <Button variant="ghost" icon={Crosshair} onClick={recalibrate}>
+            Kalibrasi ulang (reps balik ke 0)
+          </Button>
         )}
         {phase === "paused" && (
           <>
@@ -1331,12 +1354,15 @@ export function PhoneApp() {
             )}
 
         <Disclosure title="Detail teknis" icon={Wrench}>
-          <p className="text-sm tabular-nums text-muted">
-            Batas dari {screenOwnsConfig ? "layar terapis" : "terapis"}: sudut
-            maks {s.config.envelope.maxAngleDeg}° · speed maks{" "}
-            {s.config.envelope.maxVelDegPerS}°/s
-            {serverVersion !== null ? ` · versi ${serverVersion}` : ""}
-          </p>
+          <TherapistLimitSummary
+            fromScreen={screenOwnsConfig}
+            isExample={isExampleLimits}
+            maxAngleDeg={displayEnvelope.maxAngleDeg}
+            maxVelDegPerS={displayEnvelope.maxVelDegPerS}
+            version={displayVersion}
+            peakAngleDeg={s.snap.maxAngleDeg}
+            velDegS={s.snap.velDegS}
+          />
           {live && (
             <LiveChart
               points={s.points}
@@ -1345,18 +1371,6 @@ export function PhoneApp() {
               label="Grafik sudut 10 detik terakhir"
             />
           )}
-          <div className="grid grid-cols-2 gap-3">
-            <Stat
-              label="Sudut maks"
-              value={s.snap.maxAngleDeg.toFixed(0)}
-              unit="°"
-            />
-            <Stat
-              label="Kecepatan"
-              value={s.snap.velDegS.toFixed(0)}
-              unit="°/s"
-            />
-          </div>
           <RawSampleCard
             sample={s.latest}
             rate={s.rate}
@@ -1377,7 +1391,63 @@ export function PhoneApp() {
             }
           />
         </Disclosure>
+        {phase !== "paused" && <div className="h-24" aria-hidden />}
       </PageIn>
+      {phase !== "paused" && (
+        <div className={ACTION_DOCK_WRAP}>
+          {phase === "idle" && (
+            <div className={ACTION_DOCK}>
+              <Button
+                size="xl"
+                icon={Crosshair}
+                onClick={calibrate}
+                disabled={s.sensor !== "ok" || limitsMissing}
+                className="w-full"
+              >
+                Start latihan
+              </Button>
+              {s.sensor !== "ok" && !limitsMissing && (
+                <p className="mt-1 text-center text-sm text-muted">
+                  Nunggu sensor nyala…
+                </p>
+              )}
+            </div>
+          )}
+          {phase === "calibrating" && (
+            <div className={ACTION_DOCK}>
+              <Button
+                size="xl"
+                variant="secondary"
+                icon={Square}
+                onClick={s.stop}
+                className="w-full"
+              >
+                Batalkan kalibrasi
+              </Button>
+            </div>
+          )}
+          {phase === "running" && (
+            <div className={cn(ACTION_DOCK, "grid grid-cols-2 gap-2")}>
+              <Button
+                size="xl"
+                variant="secondary"
+                icon={Square}
+                onClick={s.stop}
+              >
+                Selesai
+              </Button>
+              <Button
+                size="xl"
+                variant="danger"
+                icon={OctagonX}
+                onClick={stopSick}
+              >
+                Aku sakit
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
       {nav}
     </Screen>
   );

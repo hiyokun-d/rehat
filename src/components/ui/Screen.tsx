@@ -38,6 +38,10 @@ import {
   type MarkWho,
 } from "./LiveMark";
 
+const hasOpenModal = () =>
+  typeof document !== "undefined" &&
+  document.querySelector('[aria-modal="true"]') !== null;
+
 function Backdrop() {
   const reduce = useReducedMotion();
   const orb = (cls: string, x: number[], y: number[], d: number) => (
@@ -957,8 +961,10 @@ export function Screen({
                   // The island (dot / event / activity) is always on top: every state passes
                   // through it. The full header bar is not the island: it stays under dialogs and
                   // app windows (z-40) so it never covers them.
+                  // Keep peek at z-[9999] so ScrollEcg (z-[60]) never steals hover from the
+                  // expanded header; full bar stays at z-40 under dialogs when not peeking.
                   "pointer-events-none fixed inset-x-0 top-3 mx-auto px-3",
-                  island ? "z-[9999]" : "z-40",
+                  island || peek ? "z-[9999]" : "z-40",
                   narrow
                     ? "max-w-md"
                     : wide
@@ -997,14 +1003,18 @@ export function Screen({
                   </div>
                   <motion.header
                     ref={headerRef}
-                    onHoverStart={() => setPeek(true)}
+                    onHoverStart={() => {
+                      if (!hasOpenModal()) setPeek(true);
+                    }}
                     onHoverEnd={() => setPeek(false)}
-                    onFocusCapture={() => setPeek(true)}
+                    onFocusCapture={() => {
+                      if (!hasOpenModal()) setPeek(true);
+                    }}
                     onBlurCapture={() => setPeek(false)}
                     onClick={() => {
                       if (mode !== "compact") return;
                       if (hasActs) setExpanded(true);
-                      else setPeek(true);
+                      else if (!hasOpenModal()) setPeek(true);
                     }}
                     initial={false}
                     animate={{

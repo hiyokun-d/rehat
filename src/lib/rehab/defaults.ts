@@ -33,73 +33,74 @@ export interface CatalogExerciseDef {
 export const EXERCISE_CATALOG: readonly CatalogExerciseDef[] = [
   {
     slug: "shoulder-flexion",
-    name: "Angkat lengan (fleksi bahu)",
+    name: "Bicep",
     placement:
       "HP di sisi luar lengan atas, layar menghadap keluar, bagian atas HP ke arah bahu.",
-    description: "Posisi Bicep (MVP tervalidasi).",
+    description: "Angkat lengan (fleksi bahu) · posisi Bicep (MVP tervalidasi).",
     segment: "upper-arm",
     experimental: false,
   },
   {
     slug: "elbow-flexion",
-    name: "Tekuk siku di meja (fleksi siku)",
+    name: "Forearm",
     placement:
       "Lengan atas bersandar di meja. HP di lengan bawah, layar menghadap keluar.",
-    description: "Posisi Forearm (MVP tervalidasi).",
+    description:
+      "Tekuk siku di meja (fleksi siku) · posisi Forearm (MVP tervalidasi).",
     segment: "forearm",
     experimental: false,
   },
   {
     slug: "hand-tilt",
-    name: "Gerak tangan (eksperimen)",
+    name: "Tangan",
     placement: "HP di punggung atau sisi luar tangan, layar menghadap keluar.",
     description:
-      "Eksperimen posisi Tangan — belum divalidasi tim; batas tetap dari terapis.",
+      "Gerak tangan (eksperimen — belum divalidasi tim; batas tetap dari terapis).",
     segment: "hand",
     experimental: true,
   },
   {
     slug: "thigh-raise",
-    name: "Angkat paha (eksperimen)",
+    name: "Paha",
     placement: "HP di sisi depan atau luar paha, layar menghadap keluar.",
     description:
-      "Eksperimen posisi Paha — belum divalidasi tim; batas tetap dari terapis.",
+      "Angkat paha (eksperimen — belum divalidasi tim; batas tetap dari terapis).",
     segment: "thigh",
     experimental: true,
   },
   {
     slug: "shank-raise",
-    name: "Gerak betis (eksperimen)",
+    name: "Betis",
     placement: "HP di sisi depan atau luar betis, layar menghadap keluar.",
     description:
-      "Eksperimen posisi Betis — belum divalidasi tim; batas tetap dari terapis.",
+      "Gerak betis (eksperimen — belum divalidasi tim; batas tetap dari terapis).",
     segment: "shank",
     experimental: true,
   },
   {
     slug: "foot-tilt",
-    name: "Gerak kaki (eksperimen)",
+    name: "Kaki",
     placement: "HP di punggung telapak kaki, layar menghadap ke atas.",
     description:
-      "Eksperimen posisi Kaki — belum divalidasi tim; batas tetap dari terapis.",
+      "Gerak kaki (eksperimen — belum divalidasi tim; batas tetap dari terapis).",
     segment: "foot",
     experimental: true,
   },
   {
     slug: "trunk-tilt",
-    name: "Kemiringan dada / badan (eksperimen)",
+    name: "Dada",
     placement: "HP di dada menghadap ke depan, mulai dari posisi tegak.",
     description:
-      "Eksperimen posisi Dada — belum divalidasi tim; batas tetap dari terapis.",
+      "Kemiringan dada / badan (eksperimen — belum divalidasi tim; batas tetap dari terapis).",
     segment: "trunk",
     experimental: true,
   },
   {
     slug: "head-tilt",
-    name: "Kemiringan kepala (eksperimen)",
+    name: "Kepala",
     placement: "HP di dahi atau pelipis, mulai dari posisi kepala netral.",
     description:
-      "Eksperimen posisi Kepala — belum divalidasi tim; batas tetap dari terapis.",
+      "Kemiringan kepala (eksperimen — belum divalidasi tim; batas tetap dari terapis).",
     segment: "head",
     experimental: true,
   },

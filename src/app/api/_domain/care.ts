@@ -106,8 +106,8 @@ const CATALOG_ORDER = new Map(
 );
 
 /**
- * Keeps the therapist's DB exercise catalogue synced with all 8 body placements on /phone.
- * Only inserts missing slugs (skipDuplicates) so existing custom names in Supabase stay intact.
+ * Keeps the therapist's DB exercise catalogue synced with all 8 body placements on /phone
+ * using the exact standardized labels (Bicep, Forearm, Tangan, Paha, Betis, Kaki, Dada, Kepala).
  */
 async function ensureExerciseCatalog(
   db: Db,
@@ -118,9 +118,15 @@ async function ensureExerciseCatalog(
     description: string | null;
   }[],
 ) {
-  const present = new Set(current.map((x) => x.slug));
-  const missing = EXERCISE_CATALOG.filter((item) => !present.has(item.slug));
-  let rows = current;
+  const bySlug = new Map(current.map((x) => [x.slug, x]));
+  const missing = EXERCISE_CATALOG.filter((item) => !bySlug.has(item.slug));
+  const outdated = EXERCISE_CATALOG.filter((item) => {
+    const row = bySlug.get(item.slug);
+    return (
+      row && (row.name !== item.name || row.description !== item.description)
+    );
+  });
+  let changed = false;
   if (
     missing.length > 0 &&
     typeof (db.exercise as { createMany?: unknown }).createMany === "function"
@@ -133,11 +139,28 @@ async function ensureExerciseCatalog(
       })),
       skipDuplicates: true,
     });
-    rows = await db.exercise.findMany({
-      orderBy: { name: "asc" },
-      select: { id: true, slug: true, name: true, description: true },
-    });
+    changed = true;
   }
+  if (
+    outdated.length > 0 &&
+    typeof (db.exercise as { update?: unknown }).update === "function"
+  ) {
+    await Promise.all(
+      outdated.map(({ slug, name, description }) =>
+        db.exercise.update({
+          where: { slug },
+          data: { name, description },
+        }),
+      ),
+    );
+    changed = true;
+  }
+  const rows = changed
+    ? await db.exercise.findMany({
+        orderBy: { name: "asc" },
+        select: { id: true, slug: true, name: true, description: true },
+      })
+    : current;
   return [...rows].sort(
     (a, b) =>
       (CATALOG_ORDER.get(a.slug) ?? 999) - (CATALOG_ORDER.get(b.slug) ?? 999),

@@ -17,6 +17,7 @@ describe("exercise catalog and phone placement sync", () => {
     for (const seg of segments) {
       const slug = segmentExercise(seg);
       expect(slug in EXERCISES).toBe(true);
+      expect(EXERCISES[slug].name).toBe(SEGMENTS[seg].label);
       expect(exerciseSegment(slug)).toBe(seg);
       expect(exercisePlacement(slug)?.segment).toBe(seg);
     }

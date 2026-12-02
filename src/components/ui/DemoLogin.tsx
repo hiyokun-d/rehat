@@ -44,8 +44,13 @@ const ACCOUNTS: Record<
     icon: LayoutDashboard,
   },
   caregiver: {
-    email: process.env.NEXT_PUBLIC_DEMO_CAREGIVER_EMAIL,
-    password: process.env.NEXT_PUBLIC_DEMO_CAREGIVER_PASSWORD,
+    // Rehat Care uses the patient credentials when no separate caregiver demo account is configured.
+    email:
+      process.env.NEXT_PUBLIC_DEMO_CAREGIVER_EMAIL ||
+      process.env.NEXT_PUBLIC_DEMO_PATIENT_EMAIL,
+    password:
+      process.env.NEXT_PUBLIC_DEMO_CAREGIVER_PASSWORD ||
+      process.env.NEXT_PUBLIC_DEMO_PATIENT_PASSWORD,
     label: "Pendamping",
     sub: "Report, live, dan artinya, dari HP",
     icon: HeartHandshake,
