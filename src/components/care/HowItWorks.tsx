@@ -12,10 +12,22 @@ const CYCLE = [20, 60, 90, 112, 112, 60, 20]; // one rep that goes past the exam
 const STEP_MS = 700;
 
 const STEPS = [
-  { t: "HP di lengan", d: "Sensor gerak HP mengukur sudut lengan" },
-  { t: "Batas dari terapis", d: "Dibandingkan dengan batas per pasien" },
-  { t: "Suara + jeda", d: "Lewat batas: HP ngomong dan latihan dijeda" },
-  { t: "Terapis tahu", d: "Tercatat dan tampil di dashboard" },
+  {
+    t: "HP sebagai sensor gerak",
+    d: "Sensor pada HP memantau gerakan lengan pasien.",
+  },
+  {
+    t: "Batas dari terapis",
+    d: "Gerakan dibandingkan dengan batas yang telah ditetapkan untuk setiap pasien.",
+  },
+  {
+    t: "Peringatan suara dan jeda",
+    d: "Jika gerakan melewati batas, HP memberikan peringatan suara dan latihan dijeda.",
+  },
+  {
+    t: "Tercatat di dashboard",
+    d: "Hasil latihan dan peringatan tercatat agar dapat ditinjau oleh terapis.",
+  },
 ];
 
 export function HowItWorks() {

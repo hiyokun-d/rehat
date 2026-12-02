@@ -990,12 +990,13 @@ export function GuideView() {
   return (
     <div className="space-y-4">
       <p className="px-1 text-base text-muted">
-        Nggak perlu ngerti medis. Ini cara baca semua yang ada di app.
+        Panduan membaca informasi di aplikasi
       </p>
-      <Card title="Garis merah = batas" icon={Hand}>
+      <Card title="Garis merah menunjukkan batas gerakan" icon={Hand}>
         <p className="text-base">
-          Terapis yang nentuin seberapa tinggi lengan boleh naik. Itu garis
-          putus-putus merah. Area hijau = zona aman.
+          Terapis menentukan batas maksimal gerakan lengan pasien. Garis
+          putus-putus merah menunjukkan batas tersebut, sedangkan area hijau
+          menunjukkan zona gerakan yang masih diperbolehkan.
         </p>
         <SessionReplay
           className="mt-3"
@@ -1005,14 +1006,16 @@ export function GuideView() {
           title="Contoh: latihan yang aman"
         />
         <p className="mt-2 text-sm text-muted">
-          Lihat: lengan naik turun, nggak nyentuh garis merah. Angka & bar ikut
-          hijau.
+          Perhatikan gerakan lengan yang naik dan turun tanpa melewati garis
+          merah. Angka sudut dan bar akan tetap berwarna hijau selama gerakan
+          berada dalam batas.
         </p>
       </Card>
-      <Card title="Lewat batas" icon={OctagonAlert}>
+      <Card title="Gerakan melewati batas" icon={OctagonAlert}>
         <p className="text-base">
-          Lengan ngelewatin garis merah. HP bunyi, dan bisa auto-pause kalau
-          terapis set begitu.
+          Ketika lengan melewati garis merah, HP akan memberikan peringatan
+          suara. Latihan juga dapat dijeda otomatis jika fitur tersebut
+          diaktifkan oleh terapis.
         </p>
         <SessionReplay
           className="mt-3"
@@ -1022,13 +1025,16 @@ export function GuideView() {
           title="Contoh: lewat batas"
         />
         <p className="mt-2 text-sm text-muted">
-          Kamu: suruh berhenti, istirahat, tanya dia oke nggak.
+          Jika peringatan muncul, bantu pasien menghentikan gerakan dan
+          beristirahat sejenak. Tanyakan apakah pasien merasa nyaman atau
+          mengalami keluhan.
         </p>
       </Card>
       <Card title="Tekuk siku di meja" icon={Hand}>
         <p className="text-base">
-          Latihan kedua: siku diam di meja, lengan bawah yang naik. Garis merah
-          sama aja artinya.
+          Pada latihan kedua, siku tetap bertumpu di meja sementara lengan bawah
+          diangkat dan diturunkan. Garis merah tetap menunjukkan batas gerakan
+          yang ditetapkan terapis.
         </p>
         <SessionReplay
           className="mt-3"
@@ -1038,8 +1044,11 @@ export function GuideView() {
           title="Contoh: tekuk siku"
         />
       </Card>
-      <GuideItem pic={<RepDemo />} title="Reps">
-        <p>1 rep = lengan naik, terus turun lagi. Dihitung otomatis sama HP.</p>
+      <GuideItem pic={<RepDemo />} title="Repetisi (Reps)">
+        <p>
+          1 repetisi dihitung setiap kali lengan diangkat lalu diturunkan
+          kembali. HP menghitungnya secara otomatis selama latihan.
+        </p>
       </GuideItem>
       <GuideItem
         pic={
@@ -1047,13 +1056,16 @@ export function GuideView() {
             <Gauge size={42} className="text-warning" aria-hidden />
           </div>
         }
-        title="Speed"
+        title="Kecepatan Gerakan (Speed)"
       >
         <p>
-          Seberapa cepat lengannya gerak. Pelan = bagus. Kecepetan = bisa lewat
-          batas speed dari terapis.
+          Menunjukkan seberapa cepat lengan bergerak. Kecepatan gerakan dipantau
+          berdasarkan batas yang ditetapkan terapis.
         </p>
         <ZoneBar value={40} limit={120} unit="°/s" />
+        <p className="text-sm font-medium text-muted">
+          Batas kecepatan: 120°/detik
+        </p>
       </GuideItem>
       <GuideItem
         pic={
@@ -1061,14 +1073,17 @@ export function GuideView() {
             <Unplug size={42} className="text-danger" aria-hidden />
           </div>
         }
-        title="Nggak kepantau"
+        title="Pemantauan Terhenti"
       >
         <p>
-          Layar HP kekunci atau app ketutup, sensornya berhenti. Latihan
-          langsung di-pause.
+          Jika layar HP terkunci atau aplikasi tertutup, sensor tidak dapat
+          memantau gerakan. Latihan akan dijeda otomatis sampai pemantauan
+          kembali tersedia.
         </p>
+        <p className="pt-1 font-semibold">Apa yang perlu dilakukan?</p>
         <p className="text-muted">
-          Nggak kepantau = nggak aman. Buka lagi app-nya di HP pasien.
+          Buka kembali aplikasi Rehat di HP pasien dan pastikan sensor dapat
+          memantau gerakan sebelum melanjutkan latihan.
         </p>
       </GuideItem>
       <GuideItem
@@ -1087,11 +1102,16 @@ export function GuideView() {
             </span>
           </div>
         }
-        title="Done, ditunda, nggak bisa"
+        title="Status Latihan"
       >
+        <p className="font-semibold">
+          Selesai, Ditunda, atau Tidak Dapat Diselesaikan
+        </p>
         <p>
-          Cuma catatan. "Nggak bisa" itu bukan gagal, justru bantu terapis
-          nyesuaiin program.
+          Status ini merupakan catatan aktivitas latihan, bukan penilaian
+          keberhasilan pasien. Jika latihan tidak dapat diselesaikan, informasi
+          tersebut tetap membantu terapis mengevaluasi dan menyesuaikan program
+          latihan.
         </p>
       </GuideItem>
       <GuideItem
@@ -1100,14 +1120,23 @@ export function GuideView() {
             <Siren size={42} className="text-danger-fg" aria-hidden />
           </div>
         }
-        title="Kapan pencet SOS"
+        title="Kapan Menggunakan SOS?"
       >
         <p>
-          Ada gejala baru: wajah mencong, lengan lemas tiba-tiba, ngomong pelo,
-          jatuh. Jangan nunggu, langsung SOS (119 / 112).
+          Segera cari bantuan medis jika pasien mengalami gejala baru seperti
+          wajah mencong, lengan tiba-tiba melemah, bicara pelo, atau terjatuh.
+          Jangan menunggu gejala membaik. Gunakan tombol <b>SOS</b> untuk
+          menghubungi layanan darurat.
         </p>
-        <p className="text-muted">
-          App ini nggak bisa nilai kondisi medis. Kalau ragu, telepon.
+        <p className="pt-1 text-sm">
+          <b>119</b> · Layanan darurat medis
+          <br />
+          <b>112</b> · Layanan darurat umum (sesuai ketersediaan wilayah)
+        </p>
+        <p className="pt-1 text-sm text-muted">
+          <b>Penting:</b> Rehat bukan alat diagnosis medis dan tidak dapat
+          menilai kondisi pasien. Jika muncul gejala yang mengkhawatirkan,
+          segera cari bantuan medis.
         </p>
       </GuideItem>
     </div>
