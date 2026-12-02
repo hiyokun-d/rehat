@@ -39,6 +39,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DemoLogin } from "@/components/ui/DemoLogin";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Screen } from "@/components/ui/Screen";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { usePatientRoom } from "@/hooks/usePatientRoom";
@@ -223,17 +224,21 @@ function SignIn() {
               className={field}
             />
           </label>
-          <label className="block">
-            <span className="mb-1 block text-base font-medium">Password</span>
-            <input
-              type="password"
+          <div className="block">
+            <label
+              htmlFor="care-login-password"
+              className="mb-1 block text-base font-medium"
+            >
+              Password
+            </label>
+            <PasswordInput
+              id="care-login-password"
               autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={field}
             />
-          </label>
+          </div>
           {error && (
             <p role="alert" className="text-base text-danger">
               {error}
@@ -400,11 +405,12 @@ function Linked({
 
   const signOut = (
     <Button
-      variant="ghost"
+      variant="danger"
       size="sm"
       icon={LogOut}
       onClick={onSignOut}
       aria-label="Keluar"
+      className="rounded-full"
     >
       Keluar
     </Button>
@@ -417,7 +423,7 @@ function Linked({
         who="caregiver"
         title="Rehat Care"
         subtitle="Buat pendamping di rumah"
-        leftOfTheme={signOut}
+        right={signOut}
         narrow
         standalone
       >
@@ -466,7 +472,7 @@ function Linked({
       who="caregiver"
       title="Rehat Care"
       subtitle="Buat pendamping di rumah"
-      leftOfTheme={signOut}
+      right={signOut}
       narrow
       standalone
     >
@@ -636,8 +642,6 @@ function Dashboard({
     room.state === "open"
       ? room.peers.some((p) => p.account === "THERAPIST")
       : null;
-  // Exercising on the caregiver's own phone for this patient (phone sensor or IoT) in /phone.
-  const startHref = self ? "/phone" : `/phone?for=${patient.id}`;
   const newAlerts = (report?.alerts ?? []).filter(
     (a) => Date.now() - new Date(a.createdAt).getTime() < 86_400_000,
   ).length;
@@ -648,7 +652,7 @@ function Dashboard({
       link={roomLink}
       title="Rehat Care"
       subtitle="Buat pendamping di rumah"
-      leftOfTheme={signOut}
+      right={signOut}
       narrow
       standalone
     >
@@ -703,15 +707,10 @@ function Dashboard({
               report={report}
               room={room}
               go={setTab}
-              startHref={startHref}
             />
           )}
           {tab === "live" && (
-            <LiveView
-              name={patient.displayName}
-              room={room}
-              startHref={startHref}
-            />
+            <LiveView name={patient.displayName} room={room} />
           )}
           {tab === "report" && <ReportView report={report} />}
           {tab === "guide" && <GuideView />}

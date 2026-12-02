@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { signInTherapist, signOutTherapist } from "./_lib/auth";
 import {
   fetchBreaches,
@@ -111,17 +112,19 @@ function LoginForm({
           className="mt-1 h-11 w-full rounded-lg border border-border bg-surface px-3"
         />
       </label>
-      <label className="block text-base">
-        Password
-        <input
-          type="password"
+      <div className="block text-base">
+        <label htmlFor="screen-login-password" className="block">
+          Password
+        </label>
+        <PasswordInput
+          id="screen-login-password"
           required
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 h-11 w-full rounded-lg border border-border bg-surface px-3"
+          className="mt-1 h-11 rounded-lg border border-border px-3 text-base"
         />
-      </label>
+      </div>
       {error && (
         <p role="alert" className="text-base text-danger">
           {error}
