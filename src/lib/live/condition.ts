@@ -72,7 +72,7 @@ export const CONDITIONS: Record<CondCode, Omit<Cond, "code">> = {
   paused: {
     tone: "warning",
     label: "Dijeda",
-    hint: "Latihan berhenti sebentar (sama pasien, perawat, atau otomatis).",
+    hint: "Latihan berhenti sebentar (sama pasien, terapis, atau otomatis).",
   },
   calibrating: {
     tone: "info",

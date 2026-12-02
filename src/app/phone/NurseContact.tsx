@@ -22,7 +22,7 @@ export function NurseMessageCard({
   useEffect(() => {
     if (!message || said.current === message.at) return;
     said.current = message.at;
-    speak(`Pesan dari perawat. ${message.text}`);
+    speak(`Pesan dari terapis. ${message.text}`);
     navigator.vibrate?.([120, 80, 120]);
   }, [message, speak]);
   if (!message) return null;
@@ -77,7 +77,7 @@ export function HelpButton() {
       setErr(
         e instanceof Error && e.message !== "Failed to fetch"
           ? e.message
-          : "Nggak ada internet. Telepon perawat, atau 119 kalau darurat.",
+          : "Nggak ada internet. Telepon terapis, atau 119 kalau darurat.",
       );
     }
   };
@@ -90,11 +90,11 @@ export function HelpButton() {
         onClick={send}
         disabled={st === "sending"}
       >
-        {st === "sent" ? "Perawat udah dikabari" : "Minta bantuan perawat"}
+        {st === "sent" ? "Terapis udah dikabari" : "Minta bantuan terapis"}
       </Button>
       {st === "sent" && (
         <p className="text-base text-muted">
-          Tunggu perawat hubungi kamu. Kalau darurat (wajah mencong, lengan
+          Tunggu terapis hubungi kamu. Kalau darurat (wajah mencong, lengan
           lemas, bicara pelo), langsung pencet SOS.
         </p>
       )}

@@ -437,7 +437,7 @@ export const claimSchema = z
   })
   .refine((x) => !!x.token !== !!x.code, { message: "token atau code" });
 
-const BAD_LINK = "Kodenya udah nggak berlaku. Minta kode baru ke perawat.";
+const BAD_LINK = "Kodenya udah nggak berlaku. Minta kode baru ke terapis.";
 
 /** Code -> the same claims a QR token carries, from the mint row. Null if unknown/expired. */
 async function claimsFromCode(
@@ -654,7 +654,7 @@ export async function requestHelp(
   push: (staffId: string, payload: Record<string, unknown>) => Promise<unknown>,
 ) {
   if (patient.role !== Role.PATIENT || !patient.therapistId)
-    throw new HttpError(409, "Akun ini belum nyambung ke perawat.");
+    throw new HttpError(409, "Akun ini belum nyambung ke terapis.");
   const row = await db.auditLog.create({
     data: {
       actorId: patient.id,

@@ -85,7 +85,7 @@ type Pattern = {
 const PATTERNS: Pattern[] = [
   {
     name: "Bu Sri",
-    story: "rutin, sudut puncak naik pelan, ada catatan perawat",
+    story: "rutin, sudut puncak naik pelan, ada catatan terapis",
     exercises: ["shoulder-flexion"],
     days: [0, 1, 2, 3, 5, 6, 8, 9, 10, 12, 14, 16, 19, 21, 23, 26],
     base: 70,

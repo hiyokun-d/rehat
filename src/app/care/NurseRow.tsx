@@ -19,7 +19,7 @@ export function NurseRow({
   if (!nurses.length)
     return (
       <p className="flex items-center gap-2 text-sm text-muted">
-        <Stethoscope size={16} aria-hidden /> Belum ada perawat yang mantau.
+        <Stethoscope size={16} aria-hidden /> Belum ada terapis yang mantau.
       </p>
     );
   return (
@@ -38,7 +38,7 @@ export function NurseRow({
           </span>
           <div className="min-w-0 flex-1">
             <div className="text-xs font-semibold tracking-wide text-muted uppercase">
-              Perawat
+              Terapis
             </div>
             <div className="truncate font-semibold">{n.displayName}</div>
           </div>

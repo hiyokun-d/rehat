@@ -235,7 +235,7 @@ export function PhoneApp() {
       window.dispatchEvent(new CustomEvent(PING_EVENT, { detail: kind }));
       playChime(kind === "find" ? 4 : 2);
       vibrateCue();
-      if (kind === "call") speak("Perawat manggil. Cek HP kamu ya.");
+      if (kind === "call") speak("Terapis manggil. Cek HP kamu ya.");
       if (kind === "find") speak("HP ini di sini.");
     },
   });
@@ -658,12 +658,12 @@ export function PhoneApp() {
                   />
                 </div>
                 {patientLive.isPatient && (
-                  <Card title="Nyambung ke perawat" icon={MonitorSmartphone}>
+                  <Card title="Nyambung ke terapis" icon={MonitorSmartphone}>
                     <p className="text-base">
                       {patientLive.state === "open"
                         ? patientLive.screens > 0
-                          ? "Perawat lagi mantau. Latihanmu langsung kelihatan di dashboard."
-                          : "Siap. Perawat bisa lihat latihanmu pas buka dashboard."
+                          ? "Terapis lagi mantau. Latihanmu langsung kelihatan di dashboard."
+                          : "Siap. Terapis bisa lihat latihanmu pas buka dashboard."
                         : patientLive.state === "error"
                           ? (patientLive.error ?? "Live gagal nyambung.")
                           : "Nyambung…"}
@@ -721,8 +721,8 @@ export function PhoneApp() {
                       }
                     >
                       <p className="text-sm text-muted">
-                        Scan QR Code dari perawat atau masukkan kode untuk
-                        menghubungkan aplikasi dengan akun perawat.
+                        Scan QR Code dari terapis atau masukkan kode untuk
+                        menghubungkan aplikasi dengan akun terapis.
                       </p>
                       <CodeSignIn signedIn={signedIn} />
                       <button
@@ -831,13 +831,13 @@ export function PhoneApp() {
                       </p>
                     )}
                     <p className="mb-3 text-base">
-                      Scan QR dari perawat pakai kamera HP, atau ketik kodenya
+                      Scan QR dari terapis pakai kamera HP, atau ketik kodenya
                       di sini. Nggak perlu email atau password.
                     </p>
                     <CodeSignIn signedIn={signedIn} />
                     <p className="mt-3 text-sm text-muted">
                       Belum punya kode? Kamu tetap bisa coba latihan, tapi
-                      hasilnya nggak terkirim ke perawat.
+                      hasilnya nggak terkirim ke terapis.
                     </p>
                   </Card>
                 )}

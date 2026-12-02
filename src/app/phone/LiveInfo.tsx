@@ -135,9 +135,9 @@ export function LiveInfo({
               <Wifi size={15} aria-hidden />
             )}
             {nurse === "watching"
-              ? "Perawat lagi lihat"
+              ? "Terapis lagi lihat"
               : nurse === "ready"
-                ? "Nyambung ke perawat"
+                ? "Nyambung ke terapis"
                 : "Offline · latihan tetap jalan"}
           </span>
         )}

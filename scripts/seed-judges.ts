@@ -135,7 +135,7 @@ async function main() {
   console.log(`NEXT_PUBLIC_DEMO_PATIENT_EMAIL=${PATIENT.email}`);
   console.log(`NEXT_PUBLIC_DEMO_PATIENT_PASSWORD=${patient.password}`);
   console.log(
-    `\nData riwayat untuk dashboard perawat: bun --env-file=.env.local scripts/seed-demo.ts ${NURSE.email}`,
+    `\nData riwayat untuk dashboard terapis: bun --env-file=.env.local scripts/seed-demo.ts ${NURSE.email}`,
   );
 }
 

@@ -179,7 +179,7 @@ function LoginCard({ onDone }: { onDone: () => void }) {
 
   return (
     <Card
-      title={mode === "in" ? "Masuk sebagai perawat" : "Daftar sebagai perawat"}
+      title={mode === "in" ? "Masuk sebagai terapis" : "Daftar sebagai terapis"}
       icon={mode === "in" ? LogIn : UserPlus}
     >
       <Tabs<AuthMode>
@@ -272,7 +272,7 @@ function LoginCard({ onDone }: { onDone: () => void }) {
               className="mt-1 size-5 shrink-0 accent-(--color-primary)"
             />
             <span>
-              Saya perawat, terapis, atau pendamping terlatih. Batas latihan
+              Saya terapis atau pendamping terlatih. Batas latihan
               yang saya isi datang dari terapis pasien, bukan tebakan saya.
             </span>
           </label>
@@ -299,7 +299,7 @@ function LoginCard({ onDone }: { onDone: () => void }) {
               onClick={() => setMode("up")}
               className="font-medium text-primary underline"
             >
-              Daftar sebagai perawat
+              Daftar sebagai terapis
             </button>
           </p>
         )}
@@ -469,7 +469,7 @@ function DashboardInner() {
     <Screen
       who="therapist"
       title="Rehat"
-      subtitle="Pantau latihan stroke di rumah, buat perawat dan pendamping terlatih"
+      subtitle="Pantau latihan stroke di rumah, buat terapis dan pendamping terlatih"
       right={right}
       wide={isDesktop === true}
     >
@@ -478,7 +478,7 @@ function DashboardInner() {
         <div className="mx-auto grid max-w-5xl items-start gap-4 lg:grid-cols-[1fr_420px]">
           <div className="order-2 space-y-4 lg:order-1">
             <h2 className="text-3xl font-semibold leading-tight">
-              Latihan stroke di rumah, dipantau dari HP perawat.
+              Latihan stroke di rumah, dipantau dari HP terapis.
             </h2>
             <p className="text-lg text-muted">
               HP pasien jadi sensor gerak. Batas dari terapis dicek langsung di
@@ -490,7 +490,7 @@ function DashboardInner() {
             <LoginCard onDone={checkAuth} />
             <Card title="Pasien atau pendamping?" icon={Smartphone}>
               <p className="text-base">
-                Buka halaman HP, lalu scan QR dari perawat. Nggak perlu email.
+                Buka halaman HP, lalu scan QR dari terapis. Nggak perlu email.
               </p>
               <Link
                 href="/phone"
@@ -505,7 +505,7 @@ function DashboardInner() {
       {auth.kind === "forbidden" && (
         <div className="mx-auto max-w-md space-y-4">
           <Alert tone="info" title="Ini akun pasien">
-            Dashboard ini buat perawat. Latihan pasien ada di halaman HP.
+            Dashboard ini buat terapis. Latihan pasien ada di halaman HP.
           </Alert>
           <Link
             href="/phone"
@@ -522,7 +522,7 @@ function DashboardInner() {
               setAuth({ kind: "out" });
             }}
           >
-            Keluar, masuk sebagai perawat
+            Keluar, masuk sebagai terapis
           </Button>
         </div>
       )}

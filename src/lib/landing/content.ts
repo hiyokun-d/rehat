@@ -19,7 +19,7 @@ export const HEADER_NAV: readonly NavLink[] = [
 ];
 
 export const CTA = {
-  dashboard: { href: "/dashboard", label: "Buka dashboard perawat" },
+  dashboard: { href: "/dashboard", label: "Buka dashboard terapis" },
   phone: { href: "/phone", label: "Coba mode HP pasien" },
 } as const;
 
@@ -323,7 +323,7 @@ export const ESCALATION = [
   {
     level: "L2",
     title: "Jeda latihan",
-    body: "Latihan dijeda kalau terapis ngaturnya begitu. Kejadiannya dicatat dan muncul di dashboard, biar perawat atau pendamping bisa cek.",
+    body: "Latihan dijeda kalau terapis ngaturnya begitu. Kejadiannya dicatat dan muncul di dashboard, biar terapis atau pendamping bisa cek.",
     status: "Udah jalan di prototipe",
   },
   {
@@ -343,7 +343,7 @@ export const ESCALATION = [
 export const ROLES = [
   {
     id: "therapist",
-    title: "Terapis / Perawat",
+    title: "Terapis",
     href: "/dashboard",
     route: "/dashboard",
     points: [

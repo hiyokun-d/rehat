@@ -277,7 +277,7 @@ export function NotesPanel({ patientId }: { patientId: string }) {
     }
   };
   return (
-    <Card title="Catatan perawat / terapis" icon={NotebookPen}>
+    <Card title="Catatan terapis" icon={NotebookPen}>
       <form onSubmit={save} className="space-y-2">
         <textarea
           value={text}

@@ -101,7 +101,7 @@ export function usePatientLive({
         if (typeof p.text === "string" && p.text.length <= 200)
           setMessage({
             text: p.text,
-            from: typeof p.from === "string" ? p.from.slice(0, 80) : "Perawat",
+            from: typeof p.from === "string" ? p.from.slice(0, 80) : "Terapis",
             at: typeof p.at === "string" ? p.at : new Date().toISOString(),
           });
       }

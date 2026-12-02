@@ -3,7 +3,7 @@ import { LandingPage } from "@/components/landing/LandingPage";
 
 const TITLE = "Rehat · Latihan lengan di rumah, terpantau terapis";
 const DESCRIPTION =
-  "HP pasien jadi sensor sudut dan kecepatan lengan, nyambung ke dashboard terapis dan perawat.";
+  "HP pasien jadi sensor sudut dan kecepatan lengan, nyambung ke dashboard terapis.";
 
 export const metadata: Metadata = {
   title: TITLE,

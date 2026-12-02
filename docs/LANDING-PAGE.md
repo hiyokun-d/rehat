@@ -12,10 +12,10 @@ Semua poin berikut sudah disepakati bersama tim sebelum implementasi (tidak ada 
 
 | Topik | Keputusan | Implikasi Teknis |
 | --- | --- | --- |
-| **Routing (`/`)** | `/` menjadi Landing Page default. `/dashboard` menjadi Dashboard Perawat/Terapis (tidak lagi redirect ke `/`). `/phone` tetap aplikasi Pasien. | Migrasi `src/app/page.tsx` & `src/app/dashboard/page.tsx`, serta audit semua link internal `href="/"` yang tadinya bermaksud ke dashboard (mis. di `src/app/lab/page.tsx`). |
+| **Routing (`/`)** | `/` menjadi Landing Page default. `/dashboard` menjadi Dashboard Terapis (tidak lagi redirect ke `/`). `/phone` tetap aplikasi Pasien. | Migrasi `src/app/page.tsx` & `src/app/dashboard/page.tsx`, serta audit semua link internal `href="/"` yang tadinya bermaksud ke dashboard (mis. di `src/app/lab/page.tsx`). |
 | **Audiens & Nada** | Hybrid ala TERMA: lugas, tenang, non-jargon, dan langsung memberi *business & operational overview* bagi juri lomba maupun tenaga kesehatan/pasien sebelum masuk halaman login. | Tidak ada copy *hype* startup, tidak ada angka klaim medis, langsung memperlihatkan alur kerja nyata. |
 | **Cakupan Perangkat** | **100% HP pasien sebagai sensor (Tier 0, Rp 0 hardware).** Tidak menampilkan section IoT/ESP32 (tidak sesuai budget kelompok). | Pengganti section Diorama & Hardware TERMA adalah section interaktif **"Satu HP, dua latihan lengan"** (Fleksi bahu & Fleksi siku di meja). |
-| **Peran Pengguna** | **2 peran saja** di landing page: **Terapis / Perawat** dan **Pasien**. Peran pendamping/caregiver disatukan di sisi pemantau/terapis. | *Catatan sinkronisasi:* `prisma/schema.prisma` masih memiliki model `CareLink`/`CAREGIVER`; ini sengaja tidak diekspos di narasi landing page kompetisi agar fokus tetap tajam pada 2 peran aktif. |
+| **Peran Pengguna** | **2 peran saja** di landing page: **Terapis** dan **Pasien**. Peran pendamping/caregiver disatukan di sisi pemantau/terapis. | *Catatan sinkronisasi:* `prisma/schema.prisma` masih memiliki model `CareLink`/`CAREGIVER`; ini sengaja tidak diekspos di narasi landing page kompetisi agar fokus tetap tajam pada 2 peran aktif. |
 | **Visibilitas `/lab`** | **Tidak ditampilkan** di landing page `/`. | Lab (Mode 2 gestur & Layar LAN) pindah ke `/internal/lab` (29 Nov 2026); satu-satunya jalan masuk: dashboard Settings, ketuk baris versi di kartu "Tentang" 5 kali. |
 | **Identitas Visual** | Mengunci token `src/app/globals.css` (Poppins, teal `#0f766e`, `#eef3f2`, `#ffffff`, Lucide icons, tanpa emoji), dengan **hero container dark deep-teal** yang punya keunikan visual sendiri (bukan klon TERMA). | Tambah maksimal 2–3 token warna turunan deep-teal di `globals.css`; gunakan geometri busur sudut (*protractor arc*) sebagai ciri khas visual Rehat. |
 | **Alur Eksekusi** | 1) Finalisasi `docs/LANDING-PAGE.md` → 2) Bangun UI prototype throwaway (`/lab/landing-proto`) dengan 3 variasi visual untuk uji rasa → 3) Terapkan variasi terpilih ke `/`. | Memisahkan data & state machine murni di `src/lib/landing/` agar prototype dan produksi memakai logic yang sama. |
@@ -90,14 +90,14 @@ Skala tipografi & ritme spasi:
 - **H1:** `Latihan lengan di rumah. Batas terapis tetap terjaga.`
 - **Subjudul (2 baris):** `Rehat mengubah ponsel pasien menjadi pemantau sudut dan kecepatan gerak, lalu mencatat setiap sesi dan pelanggaran batas agar terapis dapat meninjau tanpa menebak.`
 - **CTA Pair:**
-  - Primer (pill putih, teks `--color-hero`): **`Buka dashboard perawat →`** (`/dashboard`)
+  - Primer (pill putih, teks `--color-hero`): **`Buka dashboard terapis →`** (`/dashboard`)
   - Sekunder (outline tipis putih/transparan): **`Coba mode HP pasien`** (`/phone`)
 - **Caption 1 baris:** `Terapis atur batas → pasien latihan dengan HP → suara & jeda saat lewat batas → laporan masuk dashboard.`
 - **Kartu Interaktif 3 Langkah (putih, `rounded-xl`, `max-w-4xl`, auto-play + klik + `Putar ulang`):**
   - **Rail kiri (3 tombol step dengan `aria-pressed`):**
     1. `1 / 3 · Batas terapis` — Terapis menentukan batas sudut & kecepatan per pasien.
     2. `2 / 3 · Pantau di HP` — Sensor HP mengecek sudut gerak secara real-time di perangkat (edge).
-    3. `3 / 3 · Ringkasan sesi` — Sesi dan kejadian lewat batas masuk ke daftar prioritas perawat.
+    3. `3 / 3 · Ringkasan sesi` — Sesi dan kejadian lewat batas masuk ke daftar prioritas terapis.
   - **Panel kanan (preview dinamis per step):**
     - Step 1: Kartu parameter contoh (`Batas sudut: 100°`, `Batas kecepatan: 120°/s`, `Jeda deteksi: 300 ms`, aksi `Suara + jeda`) + badge **`CONTOH · BUKAN NILAI KLINIS`**.
     - Step 2: Mini visual SVG lengan + HP (geometri `HowItWorks`) yang bergerak melewati garis putus-putus `100°` → angka `112°` berubah merah → pill `"Turunkan sedikit lengannya." · Dijeda`.
@@ -131,9 +131,9 @@ Skala tipografi & ritme spasi:
 ### Section 3 — Dua Peran & Walkthrough "Putar Alur" (`#peran`)
 - **Header 2 kolom:**
   - Kiri: Eyebrow `UNTUK SIAPA` + H2 `Dua peran. Satu lingkaran pantau.`
-  - Kanan: Paragraf singkat bahwa pasien tetap berlatih mandiri di rumah, sementara kendali batas klinis sepenuhnya tetap berada di tangan terapis/perawat.
+  - Kanan: Paragraf singkat bahwa pasien tetap berlatih mandiri di rumah, sementara kendali batas klinis sepenuhnya tetap berada di tangan terapis.
 - **2 Kartu Peran (grid 2 kolom sejajar, bukan 3):**
-  1. **Terapis / Perawat** (`/dashboard`): Mendaftarkan pasien (tanpa butuh email pasien), menyusun program latihan dan batas aman per pasien, memantau latihan live hingga 4 pasien di Ruang Pantau, meninjau tren sudut & kejadian lewat batas, serta menulis catatan evaluasi.
+  1. **Terapis** (`/dashboard`): Mendaftarkan pasien (tanpa butuh email pasien), menyusun program latihan dan batas aman per pasien, memantau latihan live hingga 4 pasien di Ruang Pantau, meninjau tren sudut & kejadian lewat batas, serta menulis catatan evaluasi.
   2. **Pasien** (`/phone`): Memindai QR / memasukkan kode 8 huruf untuk terhubung, memulai latihan dengan tombol besar + panduan suara bahasa Indonesia, mendapat peringatan suara & jeda otomatis saat melewati batas, dan dapat menandai sesi sebagai *"selesai"*, *"tidak sanggup"*, atau *"ditunda"* tanpa dianggap gagal.
 - **Sub-blok Interaktif "Putar alur" (grid 2 kolom ala TERMA):**
   - Kiri: 3 langkah yang bisa diklik atau diputar otomatis lewat tombol **`Putar alur`**:
@@ -178,7 +178,7 @@ Skala tipografi & ritme spasi:
     - Status sensor: `Aktif (50 Hz) · Kalibrasi valid`
     - Ringkasan 7 hari (kepatuhan): `4 selesai · 1 ditunda · 0 tidak sanggup`
     - Kejadian batas: `1 kali melewati batas (dijeda & tercatat)`
-  - Link bawah kartu: **`Buka dashboard perawat →`** (`/dashboard`)
+  - Link bawah kartu: **`Buka dashboard terapis →`** (`/dashboard`)
 
 ---
 
@@ -193,10 +193,10 @@ Skala tipografi & ritme spasi:
   2. *Kenapa hanya memakai HP tanpa sensor tambahan (IoT)?* → Agar biaya perangkat keras Rp 0 dan bisa langsung dipakai di rumah dengan ponsel yang sudah dimiliki pasien. Cakupannya sengaja difokuskan pada 2 latihan lengan yang valid diukur dengan kemiringan gravitasi + giroskop.
   3. *Apa yang terjadi jika layar HP mati atau koneksi internet terputus saat latihan?* → Jika sensor berhenti > 500 ms (mis. layar mati), latihan otomatis dijeda (*tidak terpantau = tidak aman*). Jika hanya internet yang putus, sensor dan peringatan tetap berjalan lokal di HP, dan ringkasan sesi disinkronkan saat koneksi kembali.
   4. *Apakah data mentah sensor disimpan di server?* → Tidak. Demi minimisasi data, server hanya menyimpan ringkasan sesi, kejadian pelanggaran batas, dan catatan terapis — bukan rekaman mentah sensor per milidetik.
-  5. *Bagaimana cara mencoba Rehat sekarang tanpa menyiapkan pasien sungguhan?* → Buka `/dashboard` untuk mendaftar/masuk sebagai perawat, atau buka `/phone` lalu pilih *"Coba tanpa sensor → Data sintetis"* untuk melihat simulasi gerak dan peringatan langsung di browser. *(Pengujian pada orang sehat tidak membuktikan efektivitas klinis pada pasien stroke.)*
+  5. *Bagaimana cara mencoba Rehat sekarang tanpa menyiapkan pasien sungguhan?* → Buka `/dashboard` untuk mendaftar/masuk sebagai terapis, atau buka `/phone` lalu pilih *"Coba tanpa sensor → Data sintetis"* untuk melihat simulasi gerak dan peringatan langsung di browser. *(Pengujian pada orang sehat tidak membuktikan efektivitas klinis pada pasien stroke.)*
 - **Bottom CTA (`rounded-2xl`, latar `--color-surface-tint`):**
   - H2: `Mulai dari satu pasien dan satu ponsel.`
-  - 2 tombol: **`Buka dashboard perawat →`** (`/dashboard`) & **`Buka mode HP pasien`** (`/phone`).
+  - 2 tombol: **`Buka dashboard terapis →`** (`/dashboard`) & **`Buka mode HP pasien`** (`/phone`).
 - **Footer (sederhana, 1–2 baris):**
   - `Rehat · Pemantauan latihan rehabilitasi lengan di rumah berbasis sensor ponsel.`
   - Disclaimer singkat: `Bukan alat diagnosis medis dan tidak menggantikan keputusan klinis terapis atau dokter.`
@@ -244,7 +244,7 @@ src/components/landing/           ← UI Adapters di atas seam src/lib/landing/
      - Tidak ada emoji dalam seluruh string konten.
 
 3. **Rencana Migrasi Routing (Saat Implementasi Final)**
-   - [src/app/dashboard/page.tsx](../src/app/dashboard/page.tsx): ubah dari `redirect("/")` menjadi render `<DashboardApp />` (dengan `metadata.title = "Rehat · Dashboard perawat"`).
+   - [src/app/dashboard/page.tsx](../src/app/dashboard/page.tsx): ubah dari `redirect("/")` menjadi render `<DashboardApp />` (dengan `metadata.title = "Rehat · Dashboard terapis"`).
    - [src/app/page.tsx](../src/app/page.tsx): ubah menjadi render `<LandingPage />` (dengan `metadata.title = "Rehat · Latihan lengan di rumah, terpantau terapis"`).
    - Audit semua tautan internal yang sebelumnya mengarah ke `/` dengan maksud ke dashboard (contoh yang sudah ditemukan: [src/app/lab/page.tsx](../src/app/lab/page.tsx) baris 51 `<Link href="/">Kembali ke dashboard</Link>` → ubah ke `href="/dashboard"`).
 
