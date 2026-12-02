@@ -20,12 +20,16 @@ const CALL =
   "inline-flex min-h-16 w-full items-center justify-center gap-3 whitespace-nowrap rounded-(--radius-control) px-4 text-lg font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 const SIGNS = [
-  ["B", "Balance", "Tiba-tiba oleng atau pusing banget"],
-  ["E", "Eyes", "Tiba-tiba pandangan kabur, dobel, atau gelap"],
-  ["F", "Face", "Wajah mencong atau turun sebelah pas senyum"],
-  ["A", "Arm", "Lengan atau kaki lemas / mati rasa sebelah"],
-  ["S", "Speech", "Bicara pelo, susah ngomong, atau susah ngerti omongan"],
-  ["T", "Time", "Langsung telepon 119. Catat jam terakhir masih normal"],
+  ["B", "Balance", "Tiba-tiba kehilangan keseimbangan, oleng, atau pusing berat."],
+  ["E", "Eyes", "Tiba-tiba pandangan kabur, ganda, atau kehilangan penglihatan."],
+  ["F", "Face", "Wajah mencong atau turun sebelah saat tersenyum."],
+  ["A", "Arms", "Salah satu lengan atau kaki tiba-tiba lemas atau mati rasa."],
+  ["S", "Speech", "Bicara pelo, sulit berbicara, atau sulit memahami ucapan."],
+  [
+    "T",
+    "Time",
+    "Segera cari bantuan medis. Catat waktu terakhir pasien diketahui dalam kondisi normal.",
+  ],
 ] as const;
 
 export function StrokeWarning({
@@ -74,7 +78,7 @@ export function StrokeWarning({
             id="stroke-warning-title"
             className="text-lg font-bold leading-snug text-danger"
           >
-            Tanda-tanda stroke (BE-FAST)
+            Kenali Tanda Stroke (BE-FAST)
           </h2>
         </div>
         <ul className="mt-3 space-y-2">
@@ -89,10 +93,20 @@ export function StrokeWarning({
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-sm leading-relaxed text-text">
-          Muncul satu aja secara tiba-tiba? Itu darurat. Stop latihan dan
-          langsung telepon. Rehat nggak bisa menilai stroke.
-        </p>
+        <div className="mt-3 space-y-2 text-sm leading-relaxed text-text">
+          <p className="font-semibold">
+            Muncul satu saja dari gejala tersebut secara tiba-tiba?
+          </p>
+          <p>
+            Hentikan latihan dan segera hubungi layanan darurat. Jangan menunggu
+            gejala membaik.
+          </p>
+          <p>
+            <b>Penting:</b> Rehat bukan alat diagnosis medis dan tidak dapat
+            memastikan apakah pasien mengalami stroke. Jika muncul gejala yang
+            mencurigakan, segera cari pertolongan medis.
+          </p>
+        </div>
       </div>
     </section>
   );

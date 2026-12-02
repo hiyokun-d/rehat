@@ -478,11 +478,13 @@ function DashboardInner() {
         <div className="mx-auto grid max-w-5xl items-start gap-4 lg:grid-cols-[1fr_420px]">
           <div className="order-2 space-y-4 lg:order-1">
             <h2 className="text-3xl font-semibold leading-tight">
-              Latihan stroke di rumah, dipantau dari HP terapis.
+              Latihan rehabilitasi lengan di rumah, tetap terpantau oleh terapis.
             </h2>
             <p className="text-lg text-muted">
-              HP pasien jadi sensor gerak. Batas dari terapis dicek langsung di
-              HP. Kamu langsung lihat siapa yang perlu dibantu duluan.
+              HP pasien berfungsi sebagai sensor gerak. Gerakan diperiksa
+              langsung di HP berdasarkan batas yang ditetapkan terapis. Hasil
+              latihan dan peringatan muncul di dashboard terapis untuk membantu
+              menentukan pasien yang perlu ditindaklanjuti.
             </p>
             <HowItWorks />
           </div>

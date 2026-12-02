@@ -125,8 +125,8 @@ function frames(peak: number): number[] {
 function narrate(angle: number, limit: number, rising: boolean): string {
   const z = zoneOf(angle, limit);
   if (z === "over")
-    return `Lewat garis merah! Batas dari terapis ${Math.round(limit)}°.`;
-  if (z === "near") return "Mepet garis merah. Pelan-pelan aja.";
+    return `Melewati batas gerakan yang ditetapkan terapis (${Math.round(limit)}°).`;
+  if (z === "near") return "Masih dalam batas gerakan yang ditetapkan terapis.";
   if (z === "rest") return rising ? "Mulai dari bawah…" : "Turun, istirahat.";
   return rising ? "Naik… masih di zona hijau." : "Turun pelan-pelan.";
 }

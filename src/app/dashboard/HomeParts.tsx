@@ -459,10 +459,10 @@ export function SearchBox({
 }
 
 const HELP_REASONS = [
-  "Sudah dihubungi & kondisi pasien aman",
-  "Pasien sudah selesai sesi / masa rehabilitasi",
-  "Kendala sensor atau pemasangan teratasi",
-  "Tombol bantuan tertekan tidak sengaja",
+  "Pasien sudah dihubungi dan kondisinya aman",
+  "Pasien telah menyelesaikan masa rehabilitasi",
+  "Kendala sensor atau pemasangan telah teratasi",
+  "Tombol bantuan tertekan secara tidak sengaja",
 ] as const;
 
 /** Close a help request after explicit Yes/No confirmation and optional context reason. */
@@ -517,17 +517,17 @@ export function HelpAck({
       <Sheet
         open={confirmOpen}
         onClose={() => !act.busy && setConfirmOpen(false)}
-        label="Konfirmasi tandai beres"
-        title="Konfirmasi tandai beres"
+        label="Konfirmasi Penyelesaian Permintaan Bantuan"
+        title="Konfirmasi Penyelesaian Permintaan Bantuan"
       >
         <div className="space-y-3 px-1 pb-1">
           <p className="text-base">
-            Yakin menandai permintaan bantuan dari <b>{name}</b> ({fmtDate(at)}
-            ) sebagai sudah beres?
+            Yakin ingin menandai permintaan bantuan dari <b>{name}</b> (
+            {fmtDate(at)}) sebagai selesai?
           </p>
           <p className="text-sm text-muted">
-            Tindakan ini menutup status permintaan bantuan karena sudah
-            ditangani. Pilih konteks penanganan:
+            Tindakan ini akan menutup permintaan bantuan. Pilih alasan
+            penanganan:
           </p>
           <div className="space-y-2">
             {HELP_REASONS.map((item) => {
@@ -558,9 +558,9 @@ export function HelpAck({
             })}
           </div>
           <p className="text-xs text-muted">
-            Catatan: jika pasien sudah selesai seluruh masa rehabilitasi dan
-            ingin diarsipkan dari daftar aktif, gunakan tombol Keluarkan di
-            pojok kanan atas.
+            Catatan: Jika pasien telah menyelesaikan masa rehabilitasi dan
+            perlu dikeluarkan dari daftar pasien aktif, gunakan tombol{" "}
+            <b>Keluarkan</b> di pojok kanan atas.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <Button
