@@ -293,7 +293,7 @@ export function LivePanel({
         }
       >
         {live === "error" &&
-          "Cek internet kamu. Live cuma bisa dibuka perawat pasien ini."}
+          "Cek internet kamu. Live cuma bisa dibuka terapis pasien ini."}
       </Alert>
     );
 
@@ -383,7 +383,7 @@ export function LivePanel({
             </p>
           )}
           <p className="mt-2 text-xs text-muted">
-            Bunyikan = nada + getar. Panggil = nada + suara "Perawat memanggil".
+            Bunyikan = nada + getar. Panggil = nada + suara "Terapis memanggil".
             Cuma buat narik perhatian, nggak mulai atau ngubah latihan. Biar
             bunyi, layar HP harus pernah disentuh dulu (aturan browser).
           </p>

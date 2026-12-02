@@ -39,7 +39,7 @@ const ACCOUNTS: Record<
   nurse: {
     email: process.env.NEXT_PUBLIC_DEMO_NURSE_EMAIL,
     password: process.env.NEXT_PUBLIC_DEMO_NURSE_PASSWORD,
-    label: "Perawat / terapis",
+    label: "Terapis",
     sub: "Dashboard, daftar pasien, batas",
     icon: LayoutDashboard,
   },

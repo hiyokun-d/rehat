@@ -48,7 +48,7 @@ export function IoTPage({
 }: {
   /** Start the simulated session (generated movement, recorded as "replay"). */
   onStart: () => void;
-  /** Extra action in the SOS sheet (e.g. "Minta bantuan perawat" for a signed-in patient). */
+  /** Extra action in the SOS sheet (e.g. "Minta bantuan terapis" for a signed-in patient). */
   emergencyExtra?: React.ReactNode;
 }) {
   // Pod placement, same model as the phone's (side + segment). Local to this screen: no pod
@@ -100,7 +100,7 @@ export function IoTPage({
               <WifiOff size={18} className="mt-0.5 shrink-0" aria-hidden />
               <span>
                 Tanpa internet latihan tetap jalan. Sesi disimpan di HP dan
-                dikirim ke dashboard perawat pas online.
+                dikirim ke dashboard terapis pas online.
               </span>
             </span>
           </output>

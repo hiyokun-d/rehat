@@ -12,7 +12,7 @@ export const CURTAIN_EVENT = "rehat:curtain";
 export const CURTAIN_MS = 520;
 
 const NAMES: Record<string, string> = {
-  "/dashboard": "Dashboard perawat",
+  "/dashboard": "Dashboard terapis",
   "/phone": "App pasien",
   "/": "Rehat",
 };

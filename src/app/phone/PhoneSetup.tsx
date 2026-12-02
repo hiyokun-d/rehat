@@ -44,7 +44,7 @@ async function claimAndSignIn(
     token_hash: out.tokenHash,
     type: "magiclink",
   });
-  if (error) throw new Error("Gagal masuk. Minta kode baru ke perawat.");
+  if (error) throw new Error("Gagal masuk. Minta kode baru ke terapis.");
 }
 
 /** "k7qm3x" -> "K7QM-3X". Letters the code never uses (0, O, 1, I, L) are dropped as typed. */
@@ -85,7 +85,7 @@ export function CodeSignIn({ signedIn }: { signedIn: boolean }) {
     >
       <label className="block">
         <span className="mb-1 block text-base font-medium">
-          Kode dari perawat
+          Kode dari terapis
         </span>
         <input
           value={code}
@@ -101,7 +101,7 @@ export function CodeSignIn({ signedIn }: { signedIn: boolean }) {
       </label>
       <p id="code-help" className="text-sm text-muted">
         Masukkan 8 karakter yang tertera di bawah QR Code pada dashboard
-        perawat. Kode berlaku selama 10 menit.
+        terapis. Kode berlaku selama 10 menit.
       </p>
       {err && <Alert tone="danger" title={err} />}
       <Button
@@ -141,7 +141,7 @@ export function LinkSignIn({ signedIn }: { signedIn: boolean }) {
   };
 
   return (
-    <Card title="QR dari perawat" icon={LogIn}>
+    <Card title="QR dari terapis" icon={LogIn}>
       <p className="mb-3 text-lg">
         HP ini bakal masuk sebagai pasien. Latihan dan batas dari terapis
         langsung nyambung.

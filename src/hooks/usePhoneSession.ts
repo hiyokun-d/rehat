@@ -322,7 +322,7 @@ export function usePhoneSession({
       if (session.phase !== "running") return;
       session.pause();
       recorder.current?.pause();
-      speak("Latihan dijeda perawat.");
+      speak("Latihan dijeda terapis.");
       vibrateCue();
       publish();
     },

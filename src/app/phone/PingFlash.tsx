@@ -12,8 +12,8 @@ export const PING_EVENT = "rehat:ping";
 type Kind = "chime" | "call" | "find";
 
 const TEXT: Record<Kind, { title: string; icon: typeof BellRing }> = {
-  chime: { title: "Perawat bunyiin HP ini", icon: BellRing },
-  call: { title: "Perawat manggil. Cek HP kamu ya.", icon: PhoneCall },
+  chime: { title: "Terapis bunyiin HP ini", icon: BellRing },
+  call: { title: "Terapis manggil. Cek HP kamu ya.", icon: PhoneCall },
   find: { title: "HP ini di sini", icon: Smartphone },
 };
 
