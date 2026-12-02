@@ -13,7 +13,7 @@ type Kind = "chime" | "call" | "find";
 
 const TEXT: Record<Kind, { title: string; icon: typeof BellRing }> = {
   chime: { title: "Terapis bunyiin HP ini", icon: BellRing },
-  call: { title: "Terapis manggil. Cek HP kamu ya.", icon: PhoneCall },
+  call: { title: "Terapis memanggil. Cek HP kamu ya.", icon: PhoneCall },
   find: { title: "HP ini di sini", icon: Smartphone },
 };
 
