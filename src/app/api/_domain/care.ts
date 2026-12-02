@@ -23,6 +23,7 @@ import {
   WINDOW_DAYS,
 } from "@/lib/care/triage";
 import type { prisma } from "@/lib/prisma";
+import { EXERCISE_CATALOG } from "@/lib/rehab/defaults";
 import { registerPatient } from "../patients/register";
 
 type Db = typeof prisma;
@@ -100,9 +101,75 @@ export async function listMyPatients(db: Db, therapist: Profile) {
 
 // --- patient detail ---------------------------------------------------------
 
+const CATALOG_ORDER = new Map(
+  EXERCISE_CATALOG.map((item, idx) => [item.slug as string, idx]),
+);
+
+/**
+ * Keeps the therapist's DB exercise catalogue synced with all 8 body placements on /phone
+ * using the exact standardized labels (Bicep, Forearm, Tangan, Paha, Betis, Kaki, Dada, Kepala).
+ */
+async function ensureExerciseCatalog(
+  db: Db,
+  current: {
+    id: string;
+    slug: string;
+    name: string;
+    description: string | null;
+  }[],
+) {
+  const bySlug = new Map(current.map((x) => [x.slug, x]));
+  const missing = EXERCISE_CATALOG.filter((item) => !bySlug.has(item.slug));
+  const outdated = EXERCISE_CATALOG.filter((item) => {
+    const row = bySlug.get(item.slug);
+    return (
+      row && (row.name !== item.name || row.description !== item.description)
+    );
+  });
+  let changed = false;
+  if (
+    missing.length > 0 &&
+    typeof (db.exercise as { createMany?: unknown }).createMany === "function"
+  ) {
+    await db.exercise.createMany({
+      data: missing.map(({ slug, name, description }) => ({
+        slug,
+        name,
+        description,
+      })),
+      skipDuplicates: true,
+    });
+    changed = true;
+  }
+  if (
+    outdated.length > 0 &&
+    typeof (db.exercise as { update?: unknown }).update === "function"
+  ) {
+    await Promise.all(
+      outdated.map(({ slug, name, description }) =>
+        db.exercise.update({
+          where: { slug },
+          data: { name, description },
+        }),
+      ),
+    );
+    changed = true;
+  }
+  const rows = changed
+    ? await db.exercise.findMany({
+        orderBy: { name: "asc" },
+        select: { id: true, slug: true, name: true, description: true },
+      })
+    : current;
+  return [...rows].sort(
+    (a, b) =>
+      (CATALOG_ORDER.get(a.slug) ?? 999) - (CATALOG_ORDER.get(b.slug) ?? 999),
+  );
+}
+
 export async function patientDetail(db: Db, therapist: Profile, id: string) {
   const patient = await requireOwned(db, therapist, id);
-  const [program, catalog] = await Promise.all([
+  const [program, rawCatalog] = await Promise.all([
     db.program.findFirst({
       where: {
         patientId: id,
@@ -143,6 +210,7 @@ export async function patientDetail(db: Db, therapist: Profile, id: string) {
       select: { id: true, slug: true, name: true, description: true },
     }),
   ]);
+  const catalog = await ensureExerciseCatalog(db, rawCatalog);
   return {
     patient,
     program: program && {

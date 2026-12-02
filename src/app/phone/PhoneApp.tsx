@@ -76,7 +76,11 @@ import { vibrateCue } from "@/lib/haptics";
 import type { Placement } from "@/lib/live/placement";
 import { isPlacement, placementLabel } from "@/lib/live/placement";
 import { CUES } from "@/lib/rehab/cues";
-import { EXERCISES, type ExerciseId } from "@/lib/rehab/defaults";
+import {
+  EXERCISES,
+  type ExerciseId,
+  segmentExercise,
+} from "@/lib/rehab/defaults";
 import type { PhoneInfo, ScreenPayloads } from "@/lib/rehab/messages";
 import type { SessionConfig } from "@/lib/rehab/session";
 import type { Reporter, SessionSummary } from "@/lib/rehab/summary";
@@ -113,11 +117,6 @@ import { usePatientLive } from "./usePatientLive";
 type Problem = "insecure" | "denied" | "unsupported" | "ble" | null;
 const CONFIG_KEY = "phone-config";
 const WHO_KEY = "who";
-function placementExercise(p: Placement | null): ExerciseId | null {
-  if (p?.segment === "forearm") return "elbow-flexion";
-  if (p?.segment === "upper-arm") return "shoulder-flexion";
-  return null;
-}
 
 /** Shows the active therapist (or local example) limits alongside live angle and speed stats. */
 function TherapistLimitSummary({
@@ -379,10 +378,10 @@ export function PhoneApp() {
   useEffect(() => {
     if (linked || phase0 !== "idle") return;
     let base = sessionConfig;
-    // If the therapist only set limits for another exercise (e.g. elbow-flexion), prefer the
-    // placement-matched exercise or switch to the first configured exercise instead of blocking Start.
+    // Prefer the placement-matched exercise or switch to the first configured exercise
+    // instead of blocking Start when the current exercise has no therapist limits yet.
     if (cache && !envelopeFor(cache, base.exercise)) {
-      const preferred = placementExercise(placement);
+      const preferred = placement ? segmentExercise(placement.segment) : null;
       const available =
         (preferred && envelopeFor(cache, preferred) ? preferred : null) ??
         (Object.keys(EXERCISES) as ExerciseId[]).find((id) =>
@@ -407,10 +406,8 @@ export function PhoneApp() {
       .settings.put({ key: PLACEMENT_KEY, value: p })
       .catch(() => {});
     if (linked || phase0 !== "idle") return;
-    const mapped = placementExercise(p);
-    if (!mapped || mapped === sessionConfig.exercise) return;
-    const isManaged = patientLive.isPatient === true || !!backend.acting;
-    if (!isManaged || envelopeFor(cache, mapped)) {
+    const mapped = segmentExercise(p.segment);
+    if (mapped !== sessionConfig.exercise) {
       changeConfig(applyBundle({ ...sessionConfig, exercise: mapped }, cache));
     }
   };
@@ -510,6 +507,26 @@ export function PhoneApp() {
         : "ok";
   })();
 
+  // Another patient will use this phone: leave the exercise and sign this account out. Unsent
+  // sessions stay queued on this phone and are sent when this account signs in again.
+  const switchPatient = async () => {
+    s.exit();
+    setStarted(false);
+    await backend.signOut();
+  };
+  const signOutHeader = signedIn ? (
+    <Button
+      variant="danger"
+      size="sm"
+      icon={LogOut}
+      onClick={switchPatient}
+      aria-label="Keluar"
+      className="rounded-full"
+    >
+      Keluar
+    </Button>
+  ) : undefined;
+
   // One bottom bar for every /phone screen, including the running exercise (team, 1 Dec 2026:
   // "we lose our bottom navbar"). Switching tab mid-exercise keeps the session running (it lives
   // in usePhoneSession above); "Latihan" brings the exercise screen back.
@@ -550,6 +567,7 @@ export function PhoneApp() {
         link={phoneLink}
         title="Rehat"
         subtitle="Tersimpan di HP ini. Bisa dibuka tanpa internet."
+        right={signOutHeader}
         narrow
         standalone
       >
@@ -678,6 +696,7 @@ export function PhoneApp() {
             ? "Tier 1, pasang dan cek perangkat"
             : "Latihan pakai HP sebagai sensor"
         }
+        right={signOutHeader}
         narrow
         standalone
         dock={
@@ -979,7 +998,7 @@ export function PhoneApp() {
     );
   }
 
-  const ex = EXERCISES[s.config.exercise];
+  const ex = EXERCISES[s.config.exercise] ?? EXERCISES["shoulder-flexion"];
   const serverVersion = claimedVersion(s.config, cache);
   const therapistEnvelope = screenOwnsConfig
     ? null
@@ -1015,13 +1034,6 @@ export function PhoneApp() {
     s.exit();
     setStarted(false);
   };
-  // Another patient will use this phone: leave the exercise and sign this account out. Unsent
-  // sessions stay queued on this phone and are sent when this account signs in again.
-  const switchPatient = async () => {
-    s.exit();
-    setStarted(false);
-    await backend.signOut();
-  };
   const stopSick = () => {
     s.stop();
     setStoppedSick(true);
@@ -1044,6 +1056,7 @@ export function PhoneApp() {
               ? "Sensor Bluetooth (eksperimen)"
               : "Latihan pakai HP sebagai sensor"
       }
+      right={signOutHeader}
       narrow
       standalone
       dock={
