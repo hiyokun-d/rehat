@@ -721,8 +721,8 @@ export function PhoneApp() {
                       }
                     >
                       <p className="text-sm text-muted">
-                        Scan QR dari perawat atau ketik kodenya biar latihanmu
-                        terkirim.
+                        Scan QR Code dari perawat atau masukkan kode untuk
+                        menghubungkan aplikasi dengan akun perawat.
                       </p>
                       <CodeSignIn signedIn={signedIn} />
                       <button
@@ -756,8 +756,8 @@ export function PhoneApp() {
                           }
                         />
                         <p className="mt-1 text-sm text-muted">
-                          Pendamping punya app sendiri: report, live, dan
-                          penjelasannya.
+                          Pendamping dapat menggunakan aplikasi tersendiri untuk
+                          memantau latihan dan melihat laporan aktivitas pasien.
                         </p>
                       </div>
                     )}
@@ -774,11 +774,12 @@ export function PhoneApp() {
                 {sensorMode === "phone" && (
                   <>
                     <Button size="xl" icon={Play} onClick={begin}>
-                      Start latihan
+                      Mulai Latihan
                     </Button>
                     <p className="text-base text-muted">
-                      Nanti diminta izin sensor gerak dan suara. Layar tetap
-                      nyala selama latihan.
+                      Aplikasi akan meminta izin akses sensor gerak dan audio
+                      sebelum latihan dimulai. Pastikan layar HP tetap menyala
+                      selama sesi latihan.
                     </p>
                   </>
                 )}

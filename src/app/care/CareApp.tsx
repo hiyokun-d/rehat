@@ -195,8 +195,8 @@ function SignIn() {
     >
       <Card title="Login pendamping" icon={LogIn}>
         <p className="mb-4 text-base text-muted">
-          Pantau latihan keluarga kamu dari HP sendiri: live, report, dan
-          artinya apa. Nggak perlu laptop.
+          Pantau aktivitas latihan keluarga melalui HP kamu. Lihat perkembangan
+          sesi dan laporan latihan tanpa perlu membuka laptop.
         </p>
         <DemoLogin
           className="mb-4"

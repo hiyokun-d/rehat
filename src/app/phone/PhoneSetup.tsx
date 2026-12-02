@@ -100,7 +100,8 @@ export function CodeSignIn({ signedIn }: { signedIn: boolean }) {
         />
       </label>
       <p id="code-help" className="text-sm text-muted">
-        8 huruf/angka di bawah QR di HP perawat. Berlaku 10 menit.
+        Masukkan 8 karakter yang tertera di bawah QR Code pada dashboard
+        perawat. Kode berlaku selama 10 menit.
       </p>
       {err && <Alert tone="danger" title={err} />}
       <Button
