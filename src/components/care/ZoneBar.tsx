@@ -79,10 +79,10 @@ export function ZoneBar({
           />
         </div>
       </div>
-      <div className="relative mt-1 h-4 text-[11px] text-muted">
+      <div className="relative mt-1 h-4 text-[11px] leading-4 text-muted">
         <span className="absolute left-0">0</span>
         <span
-          className="absolute -translate-x-1/2 font-semibold text-danger"
+          className="absolute -translate-x-1/2 whitespace-nowrap font-semibold text-danger"
           style={{ left: `${LIMIT_AT * 100}%` }}
         >
           batas {limit == null ? "–" : `${Math.round(limit)}${unit}`}
