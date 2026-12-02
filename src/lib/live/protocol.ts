@@ -59,5 +59,5 @@ export function parseLiveMsg(x: unknown): LiveMsg | null {
 }
 
 /** Cloud realtime costs per message: send less often than on the LAN relay. */
-export const CLOUD_RATES = { telemetryEveryMs: 250, stateEveryMs: 500 };
+export const CLOUD_RATES = { telemetryEveryMs: 250, stateEveryMs: 250 };
 export const LAN_RATES = { telemetryEveryMs: 100, stateEveryMs: 250 };
