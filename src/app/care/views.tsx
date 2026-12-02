@@ -977,7 +977,7 @@ function GuideItem({
     <Card>
       <div className="grid grid-cols-[auto_1fr] items-center gap-3">
         <div className="w-[110px]">{pic}</div>
-        <div>
+        <div className="min-w-0">
           <h3 className="mb-1 text-lg font-semibold">{title}</h3>
           <div className="space-y-1 text-base">{children}</div>
         </div>
@@ -1062,8 +1062,8 @@ export function GuideView() {
           Menunjukkan seberapa cepat lengan bergerak. Kecepatan gerakan dipantau
           berdasarkan batas yang ditetapkan terapis.
         </p>
-        <ZoneBar value={40} limit={120} unit="°/s" />
-        <p className="text-sm font-medium text-muted">
+        <ZoneBar className="mt-2" value={40} limit={120} unit="°/s" />
+        <p className="pt-1 text-sm font-medium text-muted">
           Batas kecepatan: 120°/detik
         </p>
       </GuideItem>
