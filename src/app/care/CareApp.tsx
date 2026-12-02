@@ -400,11 +400,12 @@ function Linked({
 
   const signOut = (
     <Button
-      variant="ghost"
+      variant="danger"
       size="sm"
       icon={LogOut}
       onClick={onSignOut}
       aria-label="Keluar"
+      className="rounded-full"
     >
       Keluar
     </Button>
@@ -417,7 +418,7 @@ function Linked({
         who="caregiver"
         title="Rehat Care"
         subtitle="Buat pendamping di rumah"
-        leftOfTheme={signOut}
+        right={signOut}
         narrow
         standalone
       >
@@ -466,7 +467,7 @@ function Linked({
       who="caregiver"
       title="Rehat Care"
       subtitle="Buat pendamping di rumah"
-      leftOfTheme={signOut}
+      right={signOut}
       narrow
       standalone
     >
@@ -648,7 +649,7 @@ function Dashboard({
       link={roomLink}
       title="Rehat Care"
       subtitle="Buat pendamping di rumah"
-      leftOfTheme={signOut}
+      right={signOut}
       narrow
       standalone
     >

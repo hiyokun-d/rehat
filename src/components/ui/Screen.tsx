@@ -410,7 +410,6 @@ const fadeFast = { duration: 0.22, ease: cine } as const;
 export function Screen({
   title,
   subtitle,
-  leftOfTheme,
   right,
   dock: _dock,
   narrow,
@@ -443,7 +442,6 @@ export function Screen({
   wide?: boolean;
   title: string;
   subtitle?: string;
-  leftOfTheme?: React.ReactNode;
   right?: React.ReactNode;
   narrow?: boolean;
   children: React.ReactNode;
@@ -1103,7 +1101,6 @@ export function Screen({
                         )}
                         {/* No status dot (team, 1 Dec 2026): the logo's face (markState) and the island
                             are the connection indicator. */}
-                        {leftOfTheme}
                         <ThemeToggle />
                         {right}
                       </div>
