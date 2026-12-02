@@ -384,7 +384,10 @@ function Linked({
   const active = (links ?? []).filter((l) => l.active && l.patient);
   const pending = (links ?? []).filter((l) => !l.active);
   const self = me.role === "PATIENT";
-  const patient = active.find((l) => l.patient?.id === pick)?.patient ?? null;
+  // When signed in with the patient's own credential, skip the single-item list and open their view directly.
+  const singleSelf = self && active.length === 1 ? active[0].patient : null;
+  const patient =
+    singleSelf ?? active.find((l) => l.patient?.id === pick)?.patient ?? null;
   const invite = self ? null : (
     <InviteCard
       onDone={() => {
@@ -414,6 +417,7 @@ function Linked({
         who="caregiver"
         title="Rehat Care"
         subtitle="Buat pendamping di rumah"
+        leftOfTheme={signOut}
         narrow
         standalone
       >
@@ -429,7 +433,8 @@ function Linked({
         self={self}
         tab={tab}
         setTab={setTab}
-        onBack={() => setPick(null)}
+        onBack={singleSelf ? undefined : () => setPick(null)}
+        signOut={signOut}
       />
     );
 
@@ -461,6 +466,7 @@ function Linked({
       who="caregiver"
       title="Rehat Care"
       subtitle="Buat pendamping di rumah"
+      leftOfTheme={signOut}
       narrow
       standalone
     >
@@ -520,9 +526,14 @@ function Linked({
             {listTab === "account" && (
               <>
                 {invite}
-                <Card>
-                  <div className="flex justify-center">{signOut}</div>
-                </Card>
+                {!invite && (
+                  <Card title="Akun aktif" icon={UserRound}>
+                    <p className="text-base text-muted">
+                      Masuk sebagai {me.displayName}. Gunakan tombol Keluar di
+                      bagian kanan atas untuk berganti akun.
+                    </p>
+                  </Card>
+                )}
               </>
             )}
           </SwitchView>
@@ -557,6 +568,7 @@ function Dashboard({
   tab,
   setTab,
   onBack,
+  signOut,
 }: {
   patient: {
     id: string;
@@ -566,7 +578,8 @@ function Dashboard({
   self: boolean;
   tab: Tab;
   setTab: (t: Tab) => void;
-  onBack: () => void;
+  onBack?: () => void;
+  signOut: React.ReactNode;
 }) {
   const [report, setReport] = useState<CaregiverReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -635,19 +648,22 @@ function Dashboard({
       link={roomLink}
       title="Rehat Care"
       subtitle="Buat pendamping di rumah"
+      leftOfTheme={signOut}
       narrow
       standalone
     >
       {/* Opening a patient: the page slides in from the right (going deeper). The bottom bar
           stays outside: a transformed parent would break its position: fixed. */}
       <PageIn from="right" className="space-y-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="-mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
-        >
-          <ArrowLeft size={16} aria-hidden /> Semua pasien
-        </button>
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="-mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+          >
+            <ArrowLeft size={16} aria-hidden /> Semua pasien
+          </button>
+        )}
         {/* The patient gets their own area, not the header (team, 1 Dec 2026). */}
         <section className="flex items-center gap-3 rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
           <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-fg">
