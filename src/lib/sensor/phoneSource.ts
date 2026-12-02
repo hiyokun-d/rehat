@@ -40,15 +40,10 @@ export class PhoneSource extends BaseSource {
   private handle = (e: DeviceMotionEvent) => {
     const a = e.accelerationIncludingGravity;
     const r = e.rotationRate;
-    // Desktop browsers fire devicemotion with nulls; treat that as "no sample".
-    if (
-      a?.x == null ||
-      a.y == null ||
-      a.z == null ||
-      r?.alpha == null ||
-      r.beta == null ||
-      r.gamma == null
-    ) {
+    // Desktop browsers fire devicemotion with null acceleration; treat that as "no sample".
+    // Some phones lack a gyroscope (rotationRate is null); fall back to 0 so TiltFilter still
+    // tracks gravity tilt instead of locking the patient out of calibration.
+    if (a?.x == null || a.y == null || a.z == null) {
       return;
     }
     this.reportedIntervalMs = e.interval;
@@ -59,9 +54,9 @@ export class PhoneSource extends BaseSource {
       ay: a.y,
       az: a.z,
       // Spec: alpha = around z, beta = around x, gamma = around y.
-      gx: r.beta,
-      gy: r.gamma,
-      gz: r.alpha,
+      gx: r?.beta ?? 0,
+      gy: r?.gamma ?? 0,
+      gz: r?.alpha ?? 0,
       ...(lin?.x != null && lin.y != null && lin.z != null
         ? { lx: lin.x, ly: lin.y, lz: lin.z }
         : {}),

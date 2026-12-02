@@ -109,13 +109,22 @@ export function usePatientLive({
   });
 
   const lastState = useRef(0);
+  const lastTag = useRef("");
   const { send: liveSend } = live;
   const send = useCallback(
     <P>(type: string, payload: P) => {
       if (!FORWARD.has(type)) return;
       if (type === "state") {
+        const st = payload as { phase?: string; sensor?: string } | null;
+        const tag = `${st?.phase ?? ""}:${st?.sensor ?? ""}`;
         const now = performance.now();
-        if (now - lastState.current < CLOUD_RATES.stateEveryMs) return;
+        // Flush phase or sensor-status changes immediately; throttle steady-state ticks.
+        if (
+          tag === lastTag.current &&
+          now - lastState.current < CLOUD_RATES.stateEveryMs
+        )
+          return;
+        lastTag.current = tag;
         lastState.current = now;
       }
       liveSend(type, payload);

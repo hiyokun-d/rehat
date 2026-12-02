@@ -65,12 +65,19 @@ export function useLiveChannel({
     }
     let stopped = false;
     const supabase = createClient();
-    setState("connecting");
-    setError(null);
-
     let ch: RealtimeChannel | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
-    (async () => {
+    const scheduleReconnect = (delayMs: number) => {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => {
+        if (!stopped && !ch) void open();
+      }, delayMs);
+    };
+
+    const open = async () => {
+      setState("connecting");
+      setError(null);
       const c = await freshChannel(supabase, topic, {
         config: {
           private: true, // RLS on realtime.messages decides who may join
@@ -113,14 +120,29 @@ export function useLiveChannel({
               ? "Kamu nggak punya akses ke pasien ini."
               : "Live terputus. Nyambung lagi…",
           );
+          if (ch === c) {
+            ch = null;
+            chRef.current = null;
+            supabase.removeChannel(c).catch(() => {});
+            scheduleReconnect(1500);
+          }
         } else if (status === "CLOSED") {
+          // Channel evicted or dropped (e.g. phone sleep / freshChannel); reopen like usePatientRoom.
           setState("connecting");
+          if (ch === c) {
+            ch = null;
+            chRef.current = null;
+            scheduleReconnect(500);
+          }
         }
       });
-    })();
+    };
+
+    void open();
 
     return () => {
       stopped = true;
+      clearTimeout(retryTimer);
       chRef.current = null;
       if (ch) supabase.removeChannel(ch).catch(() => {});
     };

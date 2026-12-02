@@ -50,7 +50,7 @@ export function PageIn({
         scaleX: 1,
         scaleY: 1,
         filter: "blur(0px)",
-        transitionEnd: { filter: "none" },
+        transitionEnd: { filter: "none", transform: "none" },
       }}
       transition={{
         type: "spring",
