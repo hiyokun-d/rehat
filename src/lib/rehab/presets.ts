@@ -28,7 +28,7 @@ export interface AnglePreset {
   source: { name: string; url: string };
 }
 
-export const ANGLE_PRESETS: Record<ExerciseId, AnglePreset[]> = {
+export const ANGLE_PRESETS: Partial<Record<ExerciseId, AnglePreset[]>> = {
   "shoulder-flexion": [
     {
       id: "csbp-90",

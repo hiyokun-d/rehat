@@ -8,6 +8,7 @@
 //   (NEAR_FRACTION). It is a colour cue, not a clinical threshold.
 // - Done / skipped / postponed is a log, never a progress or recovery score.
 import { NEAR_FRACTION } from "@/lib/live/condition";
+import { EXERCISES, type ExerciseId } from "@/lib/rehab/defaults";
 
 export type Zone = "rest" | "ok" | "near" | "over" | "none";
 
@@ -112,6 +113,10 @@ export function exerciseInfo(slug: string | undefined, name: string) {
       phone: "HP di lengan bawah, lengan atas nempel di meja",
       how: "Siku diam di meja, lengan bawah ditekuk naik, terus turun lagi.",
     };
+  if (slug && slug in EXERCISES) {
+    const def = EXERCISES[slug as ExerciseId];
+    return { title: name || def.name, sub: "eksperimen", phone: def.placement, how: "" };
+  }
   return { title: name, sub: "", phone: "", how: "" };
 }
 

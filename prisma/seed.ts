@@ -3,6 +3,7 @@
 // Authentication > Users, then replace these UUIDs with theirs before seeding.
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { EXERCISE_CATALOG } from "../src/lib/rehab/defaults";
 
 const THERAPIST_ID = "00000000-0000-4000-8000-000000000001";
 const PATIENT_ID = "00000000-0000-4000-8000-000000000002";
@@ -17,10 +18,11 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString }),
 });
 
-const CATALOG = [
-  { slug: "shoulder-flexion", name: "Angkat lengan (fleksi bahu)" },
-  { slug: "elbow-flexion", name: "Tekuk siku di meja (fleksi siku)" },
-];
+const CATALOG = EXERCISE_CATALOG.map(({ slug, name, description }) => ({
+  slug,
+  name,
+  description,
+}));
 
 // contoh, bukan nilai klinis: the therapist sets real limits per patient and per exercise.
 const PLAN = [

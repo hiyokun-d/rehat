@@ -13,7 +13,7 @@ import { zoneOf } from "@/lib/care/explain";
 import { cn } from "@/lib/cn";
 import { CONDITIONS, type CondCode } from "@/lib/live/condition";
 import type { Placement, Segment, Side } from "@/lib/live/placement";
-import type { ExerciseId } from "@/lib/rehab/defaults";
+import { type ExerciseId, exerciseSegment } from "@/lib/rehab/defaults";
 
 type Phase = "idle" | "calibrating" | "running" | "paused";
 
@@ -59,7 +59,7 @@ export function LiveHero({
   // Which segment to draw: wherever the phone is placed (any body part from the picker), else
   // what the exercise measures. The therapist's limit (ghost arm) is only drawn when the phone
   // is on the segment that exercise measures; on another body part it would be meaningless.
-  const exSeg: Segment = exercise === "elbow-flexion" ? "forearm" : "upper-arm";
+  const exSeg: Segment = exerciseSegment(exercise);
   const segment: Segment = placement?.segment ?? exSeg;
   const side: Side = placement?.side ?? "R";
   const showLimit =

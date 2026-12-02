@@ -6,8 +6,12 @@
 // long axis (y): a phone strapped lengthwise on a hanging limb reads ~0°, raised horizontal ~90°.
 // It assumes the lengthwise strap, so it is ONLY for the drawing, never for limits, reps, alerts
 // or anything stored. Accelerometer only: angles, never positions (AGENTS.md).
-import type { Placement } from "@/lib/live/placement";
-import type { ExerciseId } from "@/lib/rehab/defaults";
+import { type Placement, SEGMENTS } from "@/lib/live/placement";
+import {
+  EXERCISES,
+  type ExerciseId,
+  exerciseSegment,
+} from "@/lib/rehab/defaults";
 import type { Sample } from "@/lib/sensor/types";
 
 export function previewTiltDeg(s: Sample | null | undefined): number | null {
@@ -38,7 +42,7 @@ export function drawAngle(st: {
 export function exercisePlacement(
   ex: ExerciseId | string | undefined,
 ): Placement | null {
-  if (ex === "shoulder-flexion") return { segment: "upper-arm", side: "R" };
-  if (ex === "elbow-flexion") return { segment: "forearm", side: "R" };
-  return null;
+  if (!ex || !(ex in EXERCISES)) return null;
+  const segment = exerciseSegment(ex);
+  return { segment, side: SEGMENTS[segment].axial ? "C" : "R" };
 }

@@ -23,6 +23,7 @@ import {
   WINDOW_DAYS,
 } from "@/lib/care/triage";
 import type { prisma } from "@/lib/prisma";
+import { EXERCISE_CATALOG } from "@/lib/rehab/defaults";
 import { registerPatient } from "../patients/register";
 
 type Db = typeof prisma;
@@ -100,9 +101,52 @@ export async function listMyPatients(db: Db, therapist: Profile) {
 
 // --- patient detail ---------------------------------------------------------
 
+const CATALOG_ORDER = new Map(
+  EXERCISE_CATALOG.map((item, idx) => [item.slug as string, idx]),
+);
+
+/**
+ * Keeps the therapist's DB exercise catalogue synced with all 8 body placements on /phone.
+ * Only inserts missing slugs (skipDuplicates) so existing custom names in Supabase stay intact.
+ */
+async function ensureExerciseCatalog(
+  db: Db,
+  current: {
+    id: string;
+    slug: string;
+    name: string;
+    description: string | null;
+  }[],
+) {
+  const present = new Set(current.map((x) => x.slug));
+  const missing = EXERCISE_CATALOG.filter((item) => !present.has(item.slug));
+  let rows = current;
+  if (
+    missing.length > 0 &&
+    typeof (db.exercise as { createMany?: unknown }).createMany === "function"
+  ) {
+    await db.exercise.createMany({
+      data: missing.map(({ slug, name, description }) => ({
+        slug,
+        name,
+        description,
+      })),
+      skipDuplicates: true,
+    });
+    rows = await db.exercise.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, slug: true, name: true, description: true },
+    });
+  }
+  return [...rows].sort(
+    (a, b) =>
+      (CATALOG_ORDER.get(a.slug) ?? 999) - (CATALOG_ORDER.get(b.slug) ?? 999),
+  );
+}
+
 export async function patientDetail(db: Db, therapist: Profile, id: string) {
   const patient = await requireOwned(db, therapist, id);
-  const [program, catalog] = await Promise.all([
+  const [program, rawCatalog] = await Promise.all([
     db.program.findFirst({
       where: {
         patientId: id,
@@ -143,6 +187,7 @@ export async function patientDetail(db: Db, therapist: Profile, id: string) {
       select: { id: true, slug: true, name: true, description: true },
     }),
   ]);
+  const catalog = await ensureExerciseCatalog(db, rawCatalog);
   return {
     patient,
     program: program && {
