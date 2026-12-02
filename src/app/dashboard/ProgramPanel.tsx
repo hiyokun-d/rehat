@@ -246,7 +246,7 @@ export function ProgramPanel({
           icon={ShieldAlert}
           actions={
             pe.envelope ? (
-              <Badge tone="success">batas v{pe.envelope.version}</Badge>
+              <Badge tone="success">sudah ada batas</Badge>
             ) : (
               <Badge tone="warning">belum ada batas</Badge>
             )
