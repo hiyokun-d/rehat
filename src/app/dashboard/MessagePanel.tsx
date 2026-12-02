@@ -99,8 +99,8 @@ export function MessagePanel({
         </p>
       )}
       <p className="text-sm text-muted">
-        Pesan dibacakan di HP pasien dan tercatat. Jangan dipakai buat saran
-        medis darurat, arahkan ke 119.
+        Pesan akan dibacakan melalui HP pasien dan tersimpan dalam riwayat
+        komunikasi. Untuk kondisi darurat medis, gunakan layanan darurat 119.
       </p>
     </div>
   );

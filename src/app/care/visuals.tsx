@@ -430,7 +430,9 @@ export function SessionChart({
 }) {
   if (sessions.length === 0)
     return (
-      <p className="text-base text-muted">Belum ada gerakan yang keukur.</p>
+      <p className="text-base text-muted">
+        Belum ada data gerakan yang tercatat.
+      </p>
     );
   const H = 140;
   const LIMIT_Y = 0.7; // the limit always at 70% height, leaves room above for "over"

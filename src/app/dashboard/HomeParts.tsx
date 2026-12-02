@@ -9,6 +9,7 @@ import { CountUp } from "@/components/care/Motion";
 import { cine, morph, soft } from "@/components/fx/springs";
 import { Button, useAction } from "@/components/ui/Button";
 import { useIsland, useReportStatus } from "@/components/ui/Screen";
+import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 import { api, type DashError, fmtDate } from "./_lib/api";
 
@@ -457,7 +458,14 @@ export function SearchBox({
   );
 }
 
-/** Close a help request: morphs to "Ditangani", then the card shatters away (parent Shatter). */
+const HELP_REASONS = [
+  "Sudah dihubungi & kondisi pasien aman",
+  "Pasien sudah selesai sesi / masa rehabilitasi",
+  "Kendala sensor atau pemasangan teratasi",
+  "Tombol bantuan tertekan tidak sengaja",
+] as const;
+
+/** Close a help request after explicit Yes/No confirmation and optional context reason. */
 export function HelpAck({
   id,
   name,
@@ -474,31 +482,106 @@ export function HelpAck({
 }) {
   const act = useAction();
   const island = useIsland();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [reason, setReason] = useState<string>(HELP_REASONS[0]);
+
+  const submit = () =>
+    act
+      .run(() => api.ackHelp(id))
+      .then(() => {
+        setConfirmOpen(false);
+        island({
+          tone: "success",
+          icon: HandHelping,
+          title: "Bantuan beres",
+          sub: `${name} · ${reason}`,
+        });
+        setTimeout(onDone, 700);
+      })
+      .catch(() => {});
+
   return (
-    <Button
-      className={compact ? undefined : "w-full"}
-      size={compact ? "sm" : undefined}
-      variant="danger"
-      icon={HandHelping}
-      status={act.status}
-      loadingLabel="Menutup"
-      successLabel="Ditangani"
-      onClick={() =>
-        act
-          .run(() => api.ackHelp(id))
-          .then(() => {
-            island({
-              tone: "success",
-              icon: HandHelping,
-              title: "Bantuan beres",
-              sub: name,
-            });
-            setTimeout(onDone, 700);
-          })
-          .catch(() => {})
-      }
-    >
-      {compact ? "Tandai beres" : `Tutup permintaan bantuan ${fmtDate(at)}`}
-    </Button>
+    <>
+      <Button
+        className={compact ? undefined : "w-full"}
+        size={compact ? "sm" : undefined}
+        variant="danger"
+        icon={HandHelping}
+        status={act.status}
+        loadingLabel="Menutup"
+        successLabel="Ditangani"
+        onClick={() => setConfirmOpen(true)}
+      >
+        {compact ? "Tandai beres" : `Tutup permintaan bantuan ${fmtDate(at)}`}
+      </Button>
+      <Sheet
+        open={confirmOpen}
+        onClose={() => !act.busy && setConfirmOpen(false)}
+        label="Konfirmasi tandai beres"
+        title="Konfirmasi tandai beres"
+      >
+        <div className="space-y-3 px-1 pb-1">
+          <p className="text-base">
+            Yakin menandai permintaan bantuan dari <b>{name}</b> ({fmtDate(at)}
+            ) sebagai sudah beres?
+          </p>
+          <p className="text-sm text-muted">
+            Tindakan ini menutup status permintaan bantuan karena sudah
+            ditangani. Pilih konteks penanganan:
+          </p>
+          <div className="space-y-2">
+            {HELP_REASONS.map((item) => {
+              const selected = reason === item;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setReason(item)}
+                  aria-pressed={selected}
+                  className={cn(
+                    "flex w-full items-center gap-2.5 rounded-2xl border-2 px-3 py-2.5 text-left text-sm transition-colors",
+                    selected
+                      ? "border-primary bg-primary/5 font-semibold"
+                      : "border-border/60 hover:border-primary/40",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "size-2.5 shrink-0 rounded-full",
+                      selected ? "bg-primary" : "bg-border",
+                    )}
+                    aria-hidden
+                  />
+                  <span>{item}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted">
+            Catatan: jika pasien sudah selesai seluruh masa rehabilitasi dan
+            ingin diarsipkan dari daftar aktif, gunakan tombol Keluarkan di
+            pojok kanan atas.
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button
+              variant="danger"
+              icon={HandHelping}
+              loading={act.busy}
+              loadingLabel="Menutup"
+              onClick={submit}
+            >
+              Ya, tandai beres
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={act.busy}
+              onClick={() => setConfirmOpen(false)}
+            >
+              Tidak, batal
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+    </>
   );
 }

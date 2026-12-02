@@ -163,7 +163,7 @@ function movementTrendNote(
   );
   if (delta <= 0) return null;
   const limit = Math.round(measured[measured.length - 1].limit!.maxAngleDeg);
-  return `Ada perkembangan gerak: puncak sudut naik ${delta}° dibanding awal, masih di bawah batas terapis ${limit}°.`;
+  return `Puncak gerakan lengan tercatat naik ${delta}° dibandingkan awal latihan. Angka ini masih berada dalam batas gerakan yang ditetapkan terapis (${limit}°).`;
 }
 
 export function HomeView({
@@ -249,18 +249,26 @@ export function HomeView({
           <ul className="space-y-2">
             {report.alerts.slice(0, 4).map((a) => (
               <li key={a.id} className="text-base">
-                <span className="font-medium">{a.exercise.name}</span> ·{" "}
-                {dayWord(a.createdAt, now)} · {a.level} ·{" "}
+                <span className="font-medium">
+                  {exerciseInfo(a.exercise.slug, a.exercise.name).title}
+                </span>{" "}
+                · {dayWord(a.createdAt, now)} · {a.level} ·{" "}
                 {a.breach
-                  ? `${Math.round(a.breach.value)}° dari batas ${Math.round(a.breach.limit)}°`
+                  ? `${Math.round(a.breach.value)}° (batas ${Math.round(a.breach.limit)}°)`
                   : "dicek terapis"}
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-sm text-muted">
-            HP kasih aba-aba dan bisa menjeda latihan sesuai aturan terapis.
-            Kalau ada gejala baru, telepon layanan darurat.
-          </p>
+          <div className="mt-2 space-y-1.5 text-sm text-muted">
+            <p>
+              HP memberikan peringatan suara dan dapat menjeda latihan ketika
+              gerakan melewati batas yang ditetapkan terapis.
+            </p>
+            <p>
+              Jika pasien mengalami gejala baru atau kondisi darurat, segera
+              hubungi layanan darurat melalui tombol SOS.
+            </p>
+          </div>
         </Card>
       )}
 
@@ -321,11 +329,13 @@ export function HomeView({
 // --- LIVE ----------------------------------------------------------------------
 
 export function LiveView({
-  name,
+  name: _name,
   room,
+  exercises,
 }: {
   name: string;
   room: Room;
+  exercises?: CaregiverReport["exercises"];
 }) {
   const now = useNow(250);
   const [paused, setPaused] = useState(false);
@@ -367,17 +377,36 @@ export function LiveView({
         ]
       : [],
   );
-  const ghosts: BuddyGhost[] = rows.flatMap(({ pl, st }) =>
-    pl && st && (pl.segment === "upper-arm" || pl.segment === "forearm")
-      ? [
-          {
-            segment: pl.segment,
-            side: pl.side,
-            limitDeg: st.config.envelope.maxAngleDeg,
-          },
-        ]
-      : [],
-  );
+  const ghosts: BuddyGhost[] = [];
+  const liveSegs = new Set<string>();
+  const seenGhosts = new Set<string>();
+  const pushGhost = (
+    segment: "upper-arm" | "forearm",
+    side: BuddyGhost["side"],
+    limitDeg: number,
+  ) => {
+    const key = `${segment}:${side}`;
+    if (seenGhosts.has(key)) return;
+    seenGhosts.add(key);
+    ghosts.push({ segment, side, limitDeg });
+  };
+  for (const { pl, st } of rows) {
+    if (pl && st && (pl.segment === "upper-arm" || pl.segment === "forearm")) {
+      liveSegs.add(pl.segment);
+      pushGhost(pl.segment, pl.side, st.config.envelope.maxAngleDeg);
+    }
+  }
+  for (const ex of exercises ?? []) {
+    if (!ex.limit?.maxAngleDeg) continue;
+    const pl = exercisePlacement(ex.slug);
+    if (
+      pl &&
+      (pl.segment === "upper-arm" || pl.segment === "forearm") &&
+      !liveSegs.has(pl.segment)
+    ) {
+      pushGhost(pl.segment, pl.side, ex.limit.maxAngleDeg);
+    }
+  }
 
   const lastBreach = rows
     .flatMap((r) => r.ph?.breaches ?? [])
@@ -433,8 +462,9 @@ export function LiveView({
         </div>
         {rows.length === 0 && (
           <p className="mt-3 text-center text-base text-muted">
-            HP {name} belum kebuka di halaman latihan. Pas dia mulai, stickman
-            ini gerak ngikutin lengannya, real-time.
+            Belum ada gerakan yang ditampilkan. Saat pasien memulai latihan,
+            ilustrasi stickman akan mengikuti gerakan lengan pasien secara
+            langsung.
           </p>
         )}
       </Card>
@@ -735,8 +765,9 @@ function ExerciseReport({
   return (
     <Card title={title} icon={Activity}>
       <p className="mb-3 text-sm text-muted">
-        Satu bar = satu kali latihan. Makin tinggi bar-nya, makin tinggi
-        lengannya diangkat. Tap bar buat replay gerakannya.
+        Setiap bar mewakili satu sesi latihan. Semakin tinggi bar, semakin
+        tinggi posisi lengan yang tercatat selama latihan. Pilih bar untuk
+        melihat kembali rekaman gerakannya.
       </p>
       <SessionChart
         sessions={measured.map((x) => ({
@@ -785,7 +816,9 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
   if (!report) return <Skeleton className="h-64" />;
   const byEx = report.exercises.map((e) => ({
     e,
-    s: report.sessions.filter((s) => s.planExerciseId === e.planExerciseId),
+    s: report.sessions.filter(
+      (s) => s.planExerciseId === e.planExerciseId || s.exercise.slug === e.slug,
+    ),
   }));
   return (
     <div className="space-y-4">
@@ -796,18 +829,21 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
       />
       <Card title="7 hari terakhir" icon={CalendarDays}>
         <WeekStrip sessions={report.sessions} now={now} />
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
           <span className="inline-flex items-center gap-1">
-            <Check size={12} aria-hidden /> done
+            <Check size={12} aria-hidden /> Selesai
           </span>
+          <span aria-hidden>·</span>
           <span className="inline-flex items-center gap-1">
-            <Clock size={12} aria-hidden /> ditunda
+            <Clock size={12} aria-hidden /> Ditunda
           </span>
+          <span aria-hidden>·</span>
           <span className="inline-flex items-center gap-1">
-            <X size={12} aria-hidden /> nggak bisa
+            <X size={12} aria-hidden /> Tidak selesai
           </span>
+          <span aria-hidden>·</span>
           <span className="inline-flex items-center gap-1 text-danger">
-            <BellRing size={12} aria-hidden /> ada alert
+            <BellRing size={12} aria-hidden /> Ada peringatan
           </span>
         </div>
       </Card>

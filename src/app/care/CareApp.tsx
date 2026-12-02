@@ -710,7 +710,11 @@ function Dashboard({
             />
           )}
           {tab === "live" && (
-            <LiveView name={patient.displayName} room={room} />
+            <LiveView
+              name={patient.displayName}
+              room={room}
+              exercises={report?.exercises}
+            />
           )}
           {tab === "report" && <ReportView report={report} />}
           {tab === "guide" && <GuideView />}

@@ -128,12 +128,12 @@ export function QuickReport({
 
   const sentence =
     done === 0
-      ? `${subj} belum latihan minggu ini.${skipped ? ` ${skipped} kali ditunda / nggak bisa, nggak apa-apa.` : ""}`
-      : `${subj} latihan ${done} kali minggu ini. ${
+      ? `${subj} belum memiliki catatan sesi latihan dalam 7 hari terakhir.${skipped ? ` ${skipped} sesi tercatat tertunda atau tidak dapat diselesaikan.` : ""}`
+      : `${subj} tercatat melakukan ${done} sesi latihan dalam 7 hari terakhir. ${
           over
-            ? `${over} kali lewat batas dari terapis. `
-            : "Semua gerakan masih di bawah batas dari terapis. "
-        }${skipped ? `${skipped} kali ditunda atau nggak bisa.` : ""}`;
+            ? `Dari seluruh sesi tersebut, ${over} sesi memiliki catatan gerakan melewati batas yang ditetapkan terapis`
+            : "Dari seluruh sesi tersebut, tidak ada gerakan yang melewati batas yang ditetapkan terapis"
+        }${skipped ? `, sementara ${skipped} sesi tercatat tertunda atau tidak dapat diselesaikan.` : "."}`;
 
   const t0 = 0.15;
   const barsEnd = t0 + 7 * 0.06 + 0.35;
@@ -182,7 +182,7 @@ export function QuickReport({
           <div className="mt-3 grid grid-cols-3 gap-2">
             <Fact
               icon={Dumbbell}
-              label="Latihan"
+              label="Sesi latihan"
               value={done}
               unit="kali"
               tone="ok"
@@ -191,7 +191,7 @@ export function QuickReport({
             />
             <Fact
               icon={MoveUp}
-              label="Paling tinggi"
+              label="Sudut tertinggi tercatat"
               value={bestDeg != null ? Math.round(bestDeg) : null}
               unit="°"
               tone={bestRatio == null ? "muted" : toneOfRatio(bestRatio)}
@@ -200,13 +200,17 @@ export function QuickReport({
             />
             <Fact
               icon={BellRing}
-              label="Lewat batas"
+              label="Sesi dengan peringatan"
               value={over}
               unit="kali"
               tone={over ? "danger" : "muted"}
               play={play}
               k={run}
             />
+          </div>
+
+          <div className="mt-4 text-sm font-semibold">
+            Grafik Aktivitas 7 Hari
           </div>
 
           <svg
@@ -343,10 +347,22 @@ export function QuickReport({
             </text>
           </svg>
 
-          <p className="mt-1 text-sm text-muted">
-            1 bar = tinggi lengan hari itu. Hijau aman, kuning mepet, merah
-            lewat batas. Titik merah = ada alert. Kosong = libur.
-          </p>
+          <div className="mt-2 space-y-1.5 text-sm text-muted">
+            <p>
+              Setiap batang menunjukkan sudut tertinggi gerakan lengan yang
+              tercatat pada hari tersebut. Warna menunjukkan posisi gerakan
+              terhadap batas dari terapis:
+            </p>
+            <ul className="space-y-0.5 pl-4">
+              <li>Hijau: Dalam batas</li>
+              <li>Kuning: Mendekati batas</li>
+              <li>Merah: Melewati batas</li>
+            </ul>
+            <p>
+              Titik merah menandakan adanya peringatan pada hari tersebut. Tidak
+              ada batang berarti tidak ada sesi latihan yang tercatat.
+            </p>
+          </div>
         </>
       )}
     </section>
