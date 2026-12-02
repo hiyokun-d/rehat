@@ -277,7 +277,7 @@ export function PhoneApp() {
       window.dispatchEvent(new CustomEvent(PING_EVENT, { detail: kind }));
       playChime(kind === "find" ? 4 : 2);
       vibrateCue();
-      if (kind === "call") speak("Terapis manggil. Cek HP kamu ya.");
+      if (kind === "call") speak("Terapis memanggil. Cek HP kamu ya.");
       if (kind === "find") speak("HP ini di sini.");
     },
   });

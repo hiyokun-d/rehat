@@ -25,7 +25,11 @@ export function unlockAudioOnFirstTap(): () => void {
     try {
       const c = audioCtx();
       if (c) {
-        void c.resume();
+        void Promise.resolve(c.resume())
+          .then(() => {
+            if (c.state === "running") off();
+          })
+          .catch(() => {});
         // A one-sample silent buffer makes iOS treat the context as started by the user.
         const b = c.createBuffer(1, 1, 22050);
         const src = c.createBufferSource();

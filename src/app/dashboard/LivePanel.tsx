@@ -377,16 +377,29 @@ export function LivePanel({
               {pinged === "call:all" ? "Terkirim" : "Panggil pasien"}
             </Button>
           </div>
-          {!phonePeers.length && (
-            <p className="mt-2 text-sm font-semibold text-warning">
-              Tombol aktif kalau HP pasien udah di halaman latihan dan nyambung.
+          <div className="mt-2 space-y-1 text-xs text-muted">
+            <p
+              className={
+                !phonePeers.length ? "text-sm font-semibold text-warning" : ""
+              }
+            >
+              Gunakan fitur ini untuk menarik perhatian pasien melalui HP yang
+              sedang terhubung.
             </p>
-          )}
-          <p className="mt-2 text-xs text-muted">
-            Bunyikan = nada + getar. Panggil = nada + suara "Terapis memanggil".
-            Cuma buat narik perhatian, nggak mulai atau ngubah latihan. Biar
-            bunyi, layar HP harus pernah disentuh dulu (aturan browser).
-          </p>
+            <p>Bunyikan: Mengirimkan nada dan getaran ke HP pasien.</p>
+            <p>
+              Panggil: Memutar nada disertai instruksi suara &quot;Terapis
+              memanggil&quot;.
+            </p>
+            <p>
+              Kedua fitur hanya berfungsi sebagai pemberitahuan dan tidak akan
+              memulai, menghentikan, atau mengubah sesi latihan.
+            </p>
+            <p>
+              Catatan: HP pasien perlu berinteraksi dengan halaman latihan
+              terlebih dahulu agar browser mengizinkan pemutaran suara.
+            </p>
+          </div>
         </Card>
       </div>
 
