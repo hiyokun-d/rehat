@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rehat · Interactive Script &amp; Storyboard (Max 5 Menit)</title>
+  <style>
+    :root {
+      --bg: #eef3f2;
+      --surface: #ffffff;
+      --surface-2: #f4f7f6;
+      --surface-tint: #e2f1ee;
+      --border: #d5dfdc;
+      --text: #14201d;
+      --muted: #4b5a56;
+      --primary: #0f766e;
+      --primary-dark: #0d3b37;
+      --primary-soft: #ccfbf1;
+      --danger: #b42318;
+      --danger-soft: #fee4e2;
+      --warning: #92400e;
+      --warning-soft: #fef3c7;
+      --success: #067647;
+      --success-soft: #dcfae6;
+      --role-host: #0f766e;
+      --role-therapist: #1d4ed8;
+      --role-patient: #047857;
+      --role-caregiver: #7c3aed;
+      --radius: 16px;
+      --shadow: 0 1px 2px rgba(20, 32, 29, 0.05), 0 10px 26px -14px rgba(20, 32, 29, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Poppins", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Sticky control bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .brand small {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .timer-readout {
+      font-weight: 700;
+      font-size: 15px;
+      min-width: 96px;
+      text-align: center;
+    }
+    .timer-readout.warn { color: var(--warning); }
+    .timer-readout.over { color: var(--danger); }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    button:hover { background: var(--surface-2); }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--primary-dark); }
+    button.active {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+      color: #fff;
+    }
+
+    .progress-rail {
+      height: 4px;
+      background: var(--border);
+      width: 100%;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.25s linear, background 0.2s;
+    }
+    .progress-fill.warn { background: #d97706; }
+    .progress-fill.over { background: var(--danger); }
+
+    /* Main layout */
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 80px;
+    }
+
+    /* Filter + timeline header */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .panel-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .role-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .shortcut-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .shortcut-hint kbd {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+    }
+
+    /* Visual timeline */
+    .timeline {
+      display: grid;
+      grid-template-columns: 75fr 35fr 65fr 40fr 45fr 30fr;
+      gap: 6px;
+      margin-top: 14px;
+    }
+    @media (max-width: 780px) {
+      .timeline { grid-template-columns: repeat(2, 1fr); }
+    }
+    .tl-seg {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 8px 10px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tl-seg.current {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .tl-seg.done {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+    .tl-time { font-size: 11px; font-weight: 700; color: var(--primary-dark); }
+    .tl-title { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tl-role { font-size: 11px; color: var(--muted); }
+
+    /* Storyboard scenes */
+    .scenes {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .scene {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: opacity 0.2s, border-color 0.2s, transform 0.2s;
+    }
+    .scene.active-scene {
+      border: 2px solid var(--primary);
+    }
+    .scene.dimmed {
+      opacity: 0.34;
+    }
+    .scene-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 20px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .scene-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-time { background: var(--primary-dark); color: #fff; }
+    .badge-host { background: #ccfbf1; color: #115e59; }
+    .badge-therapist { background: #dbeafe; color: #1e40af; }
+    .badge-patient { background: #dcfce7; color: #166534; }
+    .badge-caregiver { background: #ede9fe; color: #5b21b6; }
+    .badge-route { background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; }
+    .badge-warn { background: var(--warning-soft); color: var(--warning); }
+
+    .scene-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .scene-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .take-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .take-check input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+    .scene-body {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      padding: 20px;
+    }
+    @media (max-width: 920px) {
+      .scene-body { grid-template-columns: 1fr; }
+    }
+
+    /* Storyboard visual frame */
+    .frame {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #f8fbfa;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .frame-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+    }
+    .mockup {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 12px;
+      min-height: 170px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+    .mockup-dark {
+      background: var(--primary-dark);
+      color: #fff;
+      border-color: var(--primary-dark);
+    }
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mini-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      background: var(--surface-2);
+      font-size: 11px;
+    }
+    .mini-box strong { display: block; font-size: 12px; color: var(--text); }
+    .mini-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .pill-ok { background: var(--success-soft); color: var(--success); }
+    .pill-danger { background: var(--danger-soft); color: var(--danger); }
+    .pill-warn { background: var(--warning-soft); color: var(--warning); }
+
+    .camera-note {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-tint);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .camera-note strong { color: var(--primary-dark); }
+
+    /* Script side */
+    .script-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cue-block {
+      border-left: 3px solid var(--primary);
+      padding: 4px 0 4px 14px;
+    }
+    .cue-block.role-therapist { border-left-color: var(--role-therapist); }
+    .cue-block.role-patient { border-left-color: var(--role-patient); }
+    .cue-block.role-caregiver { border-left-color: var(--role-caregiver); }
+    .cue-block.dimmed-line { opacity: 0.25; }
+
+    .speaker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .dialog {
+      margin: 0;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .stage-dir {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--primary-dark);
+      background: var(--surface-tint);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    /* Interactive Breach Demo inside Babak 3 */
+    .breach-sim {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .breach-sim button { font-size: 11px; padding: 4px 10px; }
+
+    /* Teleprompter mode */
+    body.teleprompter .frame { display: none; }
+    body.teleprompter .scene-body { grid-template-columns: 1fr; padding: 28px 32px; }
+    body.teleprompter .dialog { font-size: 23px; line-height: 1.55; }
+    body.teleprompter .stage-dir { font-size: 16px; }
+    body.teleprompter .wrap { max-width: 860px; }
+
+    /* Checklist & Rules */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      margin-top: 24px;
+    }
+    @media (max-width: 860px) {
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+    .checklist {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .checklist input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--primary); }
+    .checklist label.checked {
+      background: var(--success-soft);
+      border-color: #86efac;
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .rules-list {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      font-size: 14px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rules-list strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot">R</span>
+        <div>
+          Rehat · Storyboard &amp; Script Demo
+          <small>Target 04:50 (Max 05:00) · https://rehat-lac.vercel.app/</small>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="timer-box">
+          <span id="timerDisplay" class="timer-readout tabular">00:00 / 05:00</span>
+          <button id="btnPlay" class="primary" type="button">Mulai</button>
+          <button id="btnReset" type="button">Reset</button>
+        </div>
+        <button id="btnTeleprompter" type="button" aria-pressed="false">Mode Teleprompter</button>
+      </div>
+    </div>
+    <div class="progress-rail">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Filter & Visual Timeline -->
+    <section class="panel">
+      <div class="panel-row">
+        <div class="role-filters" role="group" aria-label="Filter peran">
+          <button type="button" class="active" data-role="all">Semua Peran</button>
+          <button type="button" data-role="host">Host (Orang 1)</button>
+          <button type="button" data-role="patient">Pasien (Orang 2)</button>
+          <button type="button" data-role="caregiver">Pendamping (Orang 3)</button>
+          <button type="button" data-role="therapist">Terapis (Orang 4)</button>
+        </div>
+        <div class="shortcut-hint">
+          Shortcut: <kbd>Space</kbd> Play/Pause · <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> Pindah Babak · <kbd>T</kbd> Teleprompter
+        </div>
+      </div>
+
+      <div class="timeline" id="timeline">
+        <button type="button" class="tl-seg current" data-jump="0">
+          <span class="tl-time tabular">00:00 – 01:15</span>
+          <span class="tl-title">1. Landing Page</span>
+          <span class="tl-role">Host · 75 dtk</span>
+        </button>
+        <button type="button" class="tl-seg" data-jump="1">
+          <span class="tl-time tabular">01:15 – 01:50</span>
+          <span class="tl-title">2. Setup Batas</span>
+          <span class="tl-role">Terapis · 35 dtk</span>
+        </button>
+        <button type="button" class="tl-seg" data-jump="2">
+          <span class="tl-time tabular">01:50 – 02:55</span>
+          <span class="tl-title">3. Kalibrasi &amp; Breach</span>
+          <span class="tl-role">Pasien + Terapis · 65 dtk</span>
+        </button>
+        <button type="button" class="tl-seg" data-jump="3">
+          <span class="tl-time tabular">02:55 – 03:35</span>
+          <span class="tl-title">4. Warning 2 Arah</span>
+          <span class="tl-role">Pasien &harr; Terapis · 40 dtk</span>
+        </button>
+        <button type="button" class="tl-seg" data-jump="4">
+          <span class="tl-time tabular">03:35 – 04:20</span>
+          <span class="tl-title">5. Pantau /care</span>
+          <span class="tl-role">Pendamping · 45 dtk</span>
+        </button>
+        <button type="button" class="tl-seg" data-jump="5">
+          <span class="tl-time tabular">04:20 – 04:50</span>
+          <span class="tl-title">6. Penutup</span>
+          <span class="tl-role">Host · 30 dtk</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Storyboard Scenes -->
+    <div class="scenes" id="scenes">
+      <!-- BABAK 1 -->
+      <article class="scene active-scene" data-scene="0" data-start="0" data-end="75" data-roles="host">
+        <div class="scene-head">
+          <div class="scene-meta">
+            <span class="badge badge-time tabular">00:00 – 01:15</span>
+            <h2 class="scene-title">Babak 1 · Pembukaan &amp; Landing Page</h2>
+            <span class="badge badge-host">Host</span>
+            <span class="badge badge-route">rehat-lac.vercel.app/</span>
+          </div>
+          <div class="scene-actions">
+            <button type="button" class="btn-sync" data-sync="0">Mulai dari sini</button>
+            <label class="take-check"><input type="checkbox" data-done="0" /> Take beres</label>
+          </div>
+        </div>
+        <div class="scene-body">
+          <div class="frame">
+            <div class="frame-label">
+              <span>Storyboard Frame 01</span>
+              <span>Full Screen Record</span>
+            </div>
+            <div class="mockup mockup-dark">
+              <div style="font-size:10px;opacity:.75;letter-spacing:.08em;text-transform:uppercase;">rehat-lac.vercel.app/</div>
+              <div style="font-size:16px;font-weight:700;line-height:1.25;">Latihan lengan di rumah. Batas terapis tetap terjaga.</div>
+              <div class="split-grid" style="margin-top:6px;">
+                <div style="background:rgba(255,255,255,.12);border-radius:7px;padding:7px;font-size:10px;">
+                  <strong>1. Problem</strong>
+                  Di antara kunjungan &rarr; menebak batas &rarr; catatan kosong
+                </div>
+                <div style="background:rgba(255,255,255,.12);border-radius:7px;padding:7px;font-size:10px;">
+                  <strong>2. Cara Kerja &amp; Role</strong>
+                  HP sensor (Rp 0) &rarr; Pasien, Terapis, Pendamping
+                </div>
+              </div>
+            </div>
+            <div class="camera-note">
+              <strong>Arah Visual:</strong> Buka landing page di browser desktop, scroll pelan dari <em>Hero</em> &rarr; <em>Problem</em> &rarr; <em>Cara Kerja</em> &rarr; <em>Untuk Siapa</em>.
+            </div>
+          </div>
+
+          <div class="script-col">
+            <div class="cue-block" data-speaker="host">
+              <div class="speaker">Host (Orang 1)</div>
+              <p class="dialog">
+                "Halo juri, kenalin kami dari tim <strong>Rehat</strong>. Rehat adalah platform pendampingan rehabilitasi lengan pasca-stroke di rumah yang menghubungkan terapis, pasien, dan pendamping dalam satu lingkaran pantau — <strong>tanpa perlu beli alat sensor tambahan</strong>, cukup pakai HP yang sudah ada di rumah."
+              </p>
+              <p class="dialog" style="margin-top:8px;">
+                "Masalahnya sederhana tapi nyata: setelah pasien pulang dari klinik, terapis nggak tahu apa yang terjadi di rumah. Pasien sering menebak-nebak apakah angkatan lengannya sudah cukup atau malah berlebihan, dan saat kontrol berikutnya, evaluasi sering hanya mengandalkan ingatan pasien."
+              </p>
+              <p class="dialog" style="margin-top:8px;">
+                "Di Rehat, <strong>HP pasien jadi sensor gerak</strong>. Akselerometer dan giroskop bawaan HP mengukur sudut dan kecepatan gerak lengan, lalu langsung membandingkannya di HP terhadap <strong>batas yang ditetapkan oleh terapis</strong>. Kalau lewat batas, HP langsung memberi peringatan suara dan menjeda latihan, lalu ringkasannya masuk ke dashboard terapis."
+              </p>
+              <p class="dialog" style="margin-top:8px;">
+                "Ada tiga peran yang terhubung: <strong>Pasien</strong> yang berlatih di <code>/phone</code>, <strong>Terapis atau Perawat</strong> yang mengatur batas dan memantau di <code>/dashboard</code>, serta <strong>Pendamping</strong> yang ikut memantau dari HP sendiri di <code>/care</code>. Mari kita lihat langsung alurnya."
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- BABAK 2 -->
+      <article class="scene" data-scene="1" data-start="75" data-end="110" data-roles="therapist">
+        <div class="scene-head">
+          <div class="scene-meta">
+            <span class="badge badge-time tabular">01:15 – 01:50</span>
+            <h2 class="scene-title">Babak 2 · Terapis Menyiapkan Batas Gerak</h2>
+            <span class="badge badge-therapist">Terapis</span>
+            <span class="badge badge-route">/dashboard</span>
+          </div>
+          <div class="scene-actions">
+            <button type="button" class="btn-sync" data-sync="75">Mulai dari sini</button>
+            <label class="take-check"><input type="checkbox" data-done="1" /> Take beres</label>
+          </div>
+        </div>
+        <div class="scene-body">
+          <div class="frame">
+            <div class="frame-label">
+              <span>Storyboard Frame 02</span>
+              <span>Laptop Terapis</span>
+            </div>
+            <div class="mockup">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:13px;">Safety Envelope · Fleksi Bahu</strong>
+                <span class="mini-pill pill-warn">CONTOH DEMO</span>
+              </div>
+              <div class="split-grid">
+                <div class="mini-box">
+                  <strong>Maks Sudut: 90&deg;</strong>
+                  Batas elevasi lengan
+                </div>
+                <div class="mini-box">
+                  <strong>Debounce: 300 ms</strong>
+                  Aksi: Suara + Jeda
+                </div>
+              </div>
+              <div class="mini-box" style="background:var(--primary-soft);border-color:#99f6e4;">
+                <strong>Tersimpan &rarr; Sinkron ke HP Pasien</strong>
+                Daftar prioritas pasien tampil di sisi kiri dashboard
+              </div>
+            </div>
+            <div class="camera-note">
+              <strong>Arah Visual:</strong> Tunjukkan <em>work list</em> prioritas pasien sekilas, klik Pasien Demo &rarr; tab <strong>Program &amp; Batas</strong> &rarr; ubah batas sudut contoh ke <code>90&deg;</code> lalu klik Simpan.
+            </div>
+          </div>
+
+          <div class="script-col">
+            <div class="cue-block role-therapist" data-speaker="therapist">
+              <div class="speaker">Terapis (Orang 4)</div>
+              <p class="dialog">
+                "Saya sebagai <strong>Terapis</strong>. Di <code>/dashboard</code>, saya langsung melihat daftar pasien yang diurutkan berdasarkan prioritas — mana yang punya alert, mana yang beberapa hari nggak latihan."
+              </p>
+              <p class="dialog" style="margin-top:8px;">
+                "Sekarang saya buka profil pasien ini dan atur <strong>Safety Envelope</strong> untuk latihan <strong>Fleksi Bahu</strong>. Perlu dicatat, Rehat nggak pernah mengarang batas medis sendiri — semua batas diatur terapis per pasien. Untuk demo kali ini, saya set batas contoh di sudut maksimal <strong>90 derajat</strong>, batas kecepatan, jeda deteksi <strong>300 milidetik</strong>, dengan aksi <strong>suara + jeda otomatis</strong>. Setelah disimpan, batas terbaru ini langsung tersinkron ke HP pasien."
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- BABAK 3 -->
+      <article class="scene" data-scene="2" data-start="110" data-end="175" data-roles="patient therapist">
+        <div class="scene-head">
+          <div class="scene-meta">
+            <span class="badge badge-time tabular">01:50 – 02:55</span>
+            <h2 class="scene-title">Babak 3 · Kalibrasi, Latihan Live, &amp; Peringatan Suara + Jeda</h2>
+            <span class="badge badge-patient">Pasien</span>
+            <span class="badge badge-therapist">Terapis</span>
+            <span class="badge badge-route">/phone + /dashboard</span>
+          </div>
+          <div class="scene-actions">
+            <button type="button" class="btn-sync" data-sync="110">Mulai dari sini</button>
+            <label class="take-check"><input type="checkbox" data-done="2" /> Take beres</label>
+          </div>
+        </div>
+        <div class="scene-body">
+          <div class="frame">
+            <div class="frame-label">
+              <span>Storyboard Frame 03</span>
+              <span>Split-Screen Live</span>
+            </div>
+            <div class="mockup">
+              <div class="split-grid">
+                <div class="mini-box" id="simPhoneBox">
+                  <strong>Kiri: HP Pasien (/phone)</strong>
+                  <svg viewBox="0 0 110 95" width="100%" height="78" aria-label="Ilustrasi lengan">
+                    <line x1="45" y1="48" x2="45" y2="85" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+                    <circle cx="45" cy="30" r="8" fill="#cbd5e1"/>
+                    <line x1="45" y1="48" x2="88" y2="48" stroke="#b42318" stroke-width="1.5" stroke-dasharray="3 3"/>
+                    <line id="simArm" x1="45" y1="48" x2="80" y2="66" stroke="#0f766e" stroke-width="6" stroke-linecap="round"/>
+                    <circle id="simPhoneDot" cx="67" cy="59" r="3.5" fill="#14201d"/>
+                  </svg>
+                  <span id="simPhonePill" class="mini-pill pill-ok">Aman · 65&deg;</span>
+                </div>
+                <div class="mini-box" id="simDashBox">
+                  <strong>Kanan: Live Terapis</strong>
+                  <div style="margin-top:8px;font-size:22px;font-weight:700;" class="tabular" id="simAngleNum">65&deg;</div>
+                  <div style="color:var(--muted);margin-bottom:6px;">Batas contoh: 90&deg;</div>
+                  <span id="simDashPill" class="mini-pill pill-ok">Dalam batas · 2 rep</span>
+                </div>
+              </div>
+              <div class="breach-sim">
+                <span style="font-size:11px;color:var(--muted);">Preview momen demo:</span>
+                <div>
+                  <button type="button" id="btnSimSafe" class="active">Aman (65&deg;)</button>
+                  <button type="button" id="btnSimBreach">Lewat batas (105&deg;)</button>
+                </div>
+              </div>
+            </div>
+            <div class="camera-note">
+              <strong>Arah Visual:</strong> Split-screen HP Pasien + kamera fisik lengan di kiri, dan tab <strong>Live</strong> dashboard Terapis di kanan. Dekatkan mic ke HP Pasien saat breach!
+            </div>
+          </div>
+
+          <div class="script-col">
+            <div class="cue-block role-patient" data-speaker="patient">
+              <div class="speaker">Pasien (Orang 2)</div>
+              <p class="dialog">
+                "Saya sebagai <strong>Pasien</strong>. Di <code>/phone</code>, saya pilih posisi HP di lengan atas, lalu tekan <strong>Mulai Latihan</strong>. Pertama, saya diam dulu 3 detik untuk <strong>kalibrasi</strong> supaya posisi awal lengan terekam sebagai 0 derajat."
+              </p>
+              <div class="stage-dir">Aksi: Tunggu 3 detik sampai suara "Kalibrasi selesai", lalu angkat lengan ~65&deg; dan turun 2 kali.</div>
+              <p class="dialog" style="margin-top:8px;">
+                "Sekarang saya mulai angkat lengan pelan di dalam batas aman."
+              </p>
+            </div>
+
+            <div class="cue-block role-therapist" data-speaker="therapist">
+              <div class="speaker">Terapis (Orang 4)</div>
+              <p class="dialog">
+                "Di dashboard saya, pergerakan lengan pasien tampil real-time lewat visualisasi stickman, sudut aktual, dan hitungan repetisi."
+              </p>
+            </div>
+
+            <div class="cue-block role-patient" data-speaker="patient">
+              <div class="speaker">Pasien (Orang 2)</div>
+              <p class="dialog">
+                "Sekarang saya coba angkat lebih tinggi melewati batas 90 derajat yang tadi diatur terapis."
+              </p>
+              <div class="stage-dir">Aksi: Tahan lengan &gt;100&deg; sampai suara peringatan bahasa Indonesia terdengar jelas, latihan otomatis DIJEDA, dan layar Terapis berubah merah "Lewat batas".</div>
+              <p class="dialog" style="margin-top:8px;">
+                "Begitu lewat batas lebih lama dari jeda deteksi, HP langsung bicara dalam bahasa Indonesia dan menjeda latihan — semuanya diproses lokal di HP, jadi tetap jalan meski internet putus. Dan kalau layar HP mati atau sensor berhenti, sesi juga otomatis dijeda karena tidak terpantau berarti tidak aman."
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- BABAK 4 -->
+      <article class="scene" data-scene="3" data-start="175" data-end="215" data-roles="therapist patient">
+        <div class="scene-head">
+          <div class="scene-meta">
+            <span class="badge badge-time tabular">02:55 – 03:35</span>
+            <h2 class="scene-title">Babak 4 · Warning Dua Arah &amp; Insight Dashboard Terapis</h2>
+            <span class="badge badge-therapist">Terapis</span>
+            <span class="badge badge-patient">Pasien</span>
+            <span class="badge badge-route">/dashboard &harr; /phone</span>
+          </div>
+          <div class="scene-actions">
+            <button type="button" class="btn-sync" data-sync="175">Mulai dari sini</button>
+            <label class="take-check"><input type="checkbox" data-done="3" /> Take beres</label>
+          </div>
+        </div>
+        <div class="scene-body">
+          <div class="frame">
+            <div class="frame-label">
+              <span>Storyboard Frame 04</span>
+              <span>Two-Way Alert + Report</span>
+            </div>
+            <div class="mockup">
+              <div class="mini-box" style="background:var(--primary-soft);">
+                <strong>1. Terapis &rarr; Pasien</strong>
+                Klik Panggil / Jeda &rarr; HP Pasien bunyi chime + tampil kartu pesan
+              </div>
+              <div class="mini-box" style="background:var(--danger-soft);border-color:#fca5a5;">
+                <strong style="color:var(--danger);">2. Pasien &rarr; Terapis</strong>
+                Klik Minta Bantuan &rarr; Muncul Emergency Overlay di dashboard
+              </div>
+              <div class="mini-box">
+                <strong>3. Tab Ringkasan &amp; Tren (28 Hari)</strong>
+                Kepatuhan jadwal <em>terpisah</em> dari tren sudut puncak, SPARC, log breach, &amp; catatan terapis
+              </div>
+            </div>
+            <div class="camera-note">
+              <strong>Arah Visual:</strong> Tunjukkan 2 aksi komunikasi (Terapis kirim pesan/jeda, lalu Pasien tekan Minta Bantuan), tutup overlay, lalu tampilkan grafik tren 28 hari.
+            </div>
+          </div>
+
+          <div class="script-col">
+            <div class="cue-block role-therapist" data-speaker="therapist">
+              <div class="speaker">Terapis (Orang 4) · dibantu aksi Pasien</div>
+              <div class="stage-dir">Aksi: Terapis tekan Panggil/Jeda (HP Pasien bunyi) &rarr; Pasien tekan Minta Bantuan (muncul overlay merah di dashboard) &rarr; Terapis buka tab Ringkasan/Tren.</div>
+              <p class="dialog" style="margin-top:8px;">
+                "Komunikasinya dua arah. Kalau di layar Live saya lihat pasien perlu istirahat, saya bisa langsung kirim pesan atau jeda ke HP-nya. Sebaliknya, kalau pasien merasa tidak nyaman, satu tombol bantuan di HP langsung memunculkan peringatan prioritas di dashboard saya."
+              </p>
+              <p class="dialog" style="margin-top:8px;">
+                "Setelah sesi selesai, saya nggak dibanjiri data mentah per milidetik. Dashboard hanya menampilkan ringkasan yang mudah dibaca: jumlah sesi dan kepatuhan jadwal, <strong>terpisah</strong> dari tren sudut puncak 28 hari, kehalusan gerak deskriptif, riwayat kejadian lewat batas, serta kolom catatan evaluasi terapis."
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- BABAK 5 -->
+      <article class="scene" data-scene="4" data-start="215" data-end="260" data-roles="caregiver">
+        <div class="scene-head">
+          <div class="scene-meta">
+            <span class="badge badge-time tabular">03:35 – 04:20</span>
+            <h2 class="scene-title">Babak 5 · Pemantauan Keluarga di /care</h2>
+            <span class="badge badge-caregiver">Pendamping</span>
+            <span class="badge badge-route">/care</span>
+          </div>
+          <div class="scene-actions">
+            <button type="button" class="btn-sync" data-sync="215">Mulai dari sini</button>
+            <label class="take-check"><input type="checkbox" data-done="4" /> Take beres</label>
+          </div>
+        </div>
+        <div class="scene-body">
+          <div class="frame">
+            <div class="frame-label">
+              <span>Storyboard Frame 05</span>
+              <span>HP Pendamping (Portrait)</span>
+            </div>
+            <div class="mockup" style="max-width:240px;margin:0 auto;width:100%;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;border-bottom:1px solid var(--border);padding-bottom:6px;">
+                <strong>Rehat Care</strong>
+                <span class="mini-pill pill-danger">Keluar</span>
+              </div>
+              <div class="mini-box">
+                <strong>Home &amp; Live</strong>
+                Status latihan + indikator perawat + stickman batas merah
+              </div>
+              <div class="mini-box">
+                <strong>Quick Report 7 Hari &amp; Grafik</strong>
+                6 kali latihan · sudut tertinggi · daftar Peringatan · Latihan dari terapis
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;padding-top:4px;">
+                <span>Home · Live · Report · Guide</span>
+                <span class="mini-pill pill-danger">SOS 119</span>
+              </div>
+            </div>
+            <div class="camera-note">
+              <strong>Arah Visual:</strong> Screen record HP Pendamping buka <code>/care</code> (langsung tampil profil pasien). Scroll: Status Live &rarr; Grafik gerak &rarr; Peringatan &rarr; Quick Report 7 hari &rarr; Latihan dari terapis &rarr; tunjuk tombol <strong>SOS</strong>.
+            </div>
+          </div>
+
+          <div class="script-col">
+            <div class="cue-block role-caregiver" data-speaker="caregiver">
+              <div class="speaker">Pendamping (Orang 3)</div>
+              <p class="dialog">
+                "Saya sebagai <strong>Pendamping</strong> di rumah. Lewat <code>/care</code> di HP saya sendiri, saya bisa langsung memantau kondisi pasien tanpa harus membuka laptop."
+              </p>
+              <p class="dialog" style="margin-top:8px;">
+                "Di tab <strong>Home</strong> dan <strong>Live</strong>, saya bisa lihat apakah pasien sedang latihan sekarang, apakah perawat sedang ikut memantau, dan bagaimana posisi lengannya terhadap garis merah batas terapis."
+              </p>
+              <p class="dialog" style="margin-top:8px;">
+                "Di <strong>Quick Report 7 hari</strong> dan <strong>Grafik gerak</strong>, saya dapat ringkasan singkat yang mudah dipahami orang awam — berapa kali latihan minggu ini, sudut tertinggi, dan kapan saja ada peringatan lewat batas — lengkap dengan panduan gerakan dari terapis. Ada juga tombol <strong>SOS</strong> berisi tanda bahaya stroke BE-FAST dan akses cepat telepon 119. Di sini saya fokus memantau dan mendampingi, tanpa bisa mengubah batas klinis dari terapis."
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- BABAK 6 -->
+      <article class="scene" data-scene="5" data-start="260" data-end="290" data-roles="host">
+        <div class="scene-head">
+          <div class="scene-meta">
+            <span class="badge badge-time tabular">04:20 – 04:50</span>
+            <h2 class="scene-title">Babak 6 · Penutup, Keunggulan Teknis, &amp; Catatan Etis</h2>
+            <span class="badge badge-host">Host</span>
+            <span class="badge badge-route">Kolase 3 Layar</span>
+          </div>
+          <div class="scene-actions">
+            <button type="button" class="btn-sync" data-sync="260">Mulai dari sini</button>
+            <label class="take-check"><input type="checkbox" data-done="5" /> Take beres</label>
+          </div>
+        </div>
+        <div class="scene-body">
+          <div class="frame">
+            <div class="frame-label">
+              <span>Storyboard Frame 06</span>
+              <span>Closing Card</span>
+            </div>
+            <div class="mockup mockup-dark">
+              <div style="font-size:14px;font-weight:700;">Rehat · Closed-Loop Home Rehab</div>
+              <div class="split-grid" style="margin-top:4px;">
+                <div style="background:rgba(255,255,255,.12);border-radius:7px;padding:7px;font-size:10px;">
+                  <strong>Rp 0 Hardware</strong>
+                  Sensor ponsel + offline-first edge
+                </div>
+                <div style="background:rgba(255,255,255,.12);border-radius:7px;padding:7px;font-size:10px;">
+                  <strong>Kendali Terapis</strong>
+                  Bukan diagnosis · bukan uji klinis pasien
+                </div>
+              </div>
+            </div>
+            <div class="camera-note">
+              <strong>Arah Visual:</strong> Tampilkan kolase 3 layar (<code>/dashboard</code>, <code>/phone</code>, <code>/care</code>) atau kembali ke landing page dengan URL <code>rehat-lac.vercel.app</code> terlihat jelas.
+            </div>
+          </div>
+
+          <div class="script-col">
+            <div class="cue-block" data-speaker="host">
+              <div class="speaker">Host (Orang 1)</div>
+              <p class="dialog">
+                "Singkatnya, Rehat menutup celah antara klinik dan rumah dengan tiga prinsip: biaya hardware <strong>Rp 0</strong> karena memanfaatkan sensor ponsel, keputusan keselamatan berjalan <strong>di HP secara offline-first</strong> dengan minimisasi data ke server, serta kendali klinis sepenuhnya tetap di tangan terapis."
+              </p>
+              <p class="dialog" style="margin-top:8px;">
+                "Sebagai catatan penting: Rehat bukan alat diagnosis, kepatuhan latihan tidak pernah kami sebut sebagai skor kesembuhan, dan demonstrasi hari ini dilakukan oleh tim sehat — belum merupakan uji klinis pada pasien stroke."
+              </p>
+              <p class="dialog" style="margin-top:8px;">
+                "Terima kasih, kami dari tim Rehat siap menjawab pertanyaan juri."
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Pre-take checklist & guardrails -->
+    <div class="bottom-grid">
+      <section class="panel" style="margin-bottom:0;">
+        <div class="panel-row">
+          <div>
+            <h3 style="margin:0;font-size:16px;">Checklist Persiapan Sebelum Take</h3>
+            <div id="checkStatus" style="font-size:12px;color:var(--muted);">0 / 5 siap</div>
+          </div>
+          <button type="button" id="btnResetCheck">Reset checklist</button>
+        </div>
+        <ul class="checklist" id="checklist">
+          <li>
+            <label><input type="checkbox" data-chk="0" /><span><strong>Volume HP Pasien maksimal</strong> &amp; dekatkan ke mic saat momen breach (&gt;90&deg;) dan ping dari Terapis.</span></label>
+          </li>
+          <li>
+            <label><input type="checkbox" data-chk="1" /><span><strong>Set batas sudut contoh di 80&deg;–90&deg;</strong> supaya Pasien gampang memicu peringatan di depan kamera.</span></label>
+          </li>
+          <li>
+            <label><input type="checkbox" data-chk="2" /><span><strong>Akses HTTPS aktif</strong> (<code>https://rehat-lac.vercel.app/phone</code>) dan izin sensor gerak + audio sudah di-allow.</span></label>
+          </li>
+          <li>
+            <label><input type="checkbox" data-chk="3" /><span><strong>Data histori dummy sudah terisi</strong> di akun Pasien Demo (Grafik 28 hari, Quick Report 7 hari, Peringatan).</span></label>
+          </li>
+          <li>
+            <label><input type="checkbox" data-chk="4" /><span><strong>3 perangkat sudah login &amp; terhubung</strong> (Laptop <code>/dashboard</code>, HP 1 <code>/phone</code>, HP 2 <code>/care</code>).</span></label>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel" style="margin-bottom:0;">
+        <h3 style="margin:0;font-size:16px;">Rambu Wajib Saat Presentasi (AGENTS.md)</h3>
+        <ul class="rules-list">
+          <li><strong>Jangan sebut angka demo sebagai batas medis.</strong> Selalu bilang "batas contoh yang diatur terapis untuk demo".</li>
+          <li><strong>Jangan klaim diagnosis atau kesembuhan.</strong> Kepatuhan jadwal (jumlah sesi) selalu dipisah dari tren sudut gerak.</li>
+          <li><strong>Positioning alert:</strong> ucapkan <em>"melewati batas yang ditetapkan terapis"</em>, bukan <em>"gerakan berbahaya secara medis"</em>.</li>
+          <li><strong>Kejujuran ilmiah:</strong> tegaskan demo dilakukan anggota tim sehat, bukan uji klinis pada pasien stroke.</li>
+          <li><strong>Not monitored = not safe:</strong> tekankan jika sensor berhenti / layar mati, sesi otomatis dijeda.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const MAX_SEC = 300;
+      const SCENES = Array.from(document.querySelectorAll(".scene"));
+      const TL_SEGS = Array.from(document.querySelectorAll(".tl-seg"));
+
+      let elapsed = 0;
+      let running = false;
+      let timerId = null;
+      let activeSceneIdx = 0;
+
+      const timerDisplay = document.getElementById("timerDisplay");
+      const progressFill = document.getElementById("progressFill");
+      const btnPlay = document.getElementById("btnPlay");
+      const btnReset = document.getElementById("btnReset");
+      const btnTeleprompter = document.getElementById("btnTeleprompter");
+
+      const fmt = (sec) => {
+        const s = Math.max(0, Math.floor(sec));
+        const m = String(Math.floor(s / 60)).padStart(2, "0");
+        const r = String(s % 60).padStart(2, "0");
+        return `${m}:${r}`;
+      };
+
+      function updateTimerUI() {
+        timerDisplay.textContent = `${fmt(elapsed)} / 05:00`;
+        const pct = Math.min(100, (elapsed / MAX_SEC) * 100);
+        progressFill.style.width = `${pct}%`;
+
+        timerDisplay.classList.toggle("warn", elapsed >= 270 && elapsed <= MAX_SEC);
+        timerDisplay.classList.toggle("over", elapsed > MAX_SEC);
+        progressFill.classList.toggle("warn", elapsed >= 270 && elapsed <= MAX_SEC);
+        progressFill.classList.toggle("over", elapsed > MAX_SEC);
+
+        // Highlight matching scene
+        let idx = SCENES.length - 1;
+        for (let i = 0; i < SCENES.length; i++) {
+          const end = Number(SCENES[i].dataset.end);
+          if (elapsed < end) { idx = i; break; }
+        }
+        setActiveScene(idx, false);
+      }
+
+      function setActiveScene(idx, scroll) {
+        activeSceneIdx = Math.max(0, Math.min(SCENES.length - 1, idx));
+        SCENES.forEach((el, i) => el.classList.toggle("active-scene", i === activeSceneIdx));
+        TL_SEGS.forEach((el, i) => el.classList.toggle("current", i === activeSceneIdx));
+        if (scroll) {
+          SCENES[activeSceneIdx].scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      function togglePlay() {
+        running = !running;
+        btnPlay.textContent = running ? "Jeda" : "Mulai";
+        if (running) {
+          timerId = setInterval(() => {
+            elapsed += 1;
+            updateTimerUI();
+          }, 1000);
+        } else {
+          clearInterval(timerId);
+        }
+      }
+
+      function resetTimer() {
+        running = false;
+        clearInterval(timerId);
+        btnPlay.textContent = "Mulai";
+        elapsed = 0;
+        updateTimerUI();
+      }
+
+      btnPlay.addEventListener("click", togglePlay);
+      btnReset.addEventListener("click", resetTimer);
+
+      // Jump from timeline
+      TL_SEGS.forEach((seg) => {
+        seg.addEventListener("click", () => {
+          const idx = Number(seg.dataset.jump);
+          elapsed = Number(SCENES[idx].dataset.start);
+          updateTimerUI();
+          setActiveScene(idx, true);
+        });
+      });
+
+      // Sync timer to scene start
+      document.querySelectorAll(".btn-sync").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          elapsed = Number(btn.dataset.sync);
+          updateTimerUI();
+          if (!running) togglePlay();
+        });
+      });
+
+      // Role filter
+      const roleButtons = Array.from(document.querySelectorAll("[data-role]"));
+      roleButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const role = btn.dataset.role;
+          roleButtons.forEach((b) => b.classList.toggle("active", b === btn));
+          SCENES.forEach((sc) => {
+            const roles = (sc.dataset.roles || "").split(" ");
+            sc.classList.toggle("dimmed", role !== "all" && !roles.includes(role));
+          });
+          document.querySelectorAll("[data-speaker]").forEach((blk) => {
+            blk.classList.toggle("dimmed-line", role !== "all" && blk.dataset.speaker !== role);
+          });
+        });
+      });
+
+      // Teleprompter toggle
+      function toggleTeleprompter() {
+        const on = document.body.classList.toggle("teleprompter");
+        btnTeleprompter.classList.toggle("active", on);
+        btnTeleprompter.setAttribute("aria-pressed", String(on));
+      }
+      btnTeleprompter.addEventListener("click", toggleTeleprompter);
+
+      // Interactive Breach Simulator in Babak 3
+      const btnSimSafe = document.getElementById("btnSimSafe");
+      const btnSimBreach = document.getElementById("btnSimBreach");
+      const simArm = document.getElementById("simArm");
+      const simPhoneDot = document.getElementById("simPhoneDot");
+      const simPhonePill = document.getElementById("simPhonePill");
+      const simDashPill = document.getElementById("simDashPill");
+      const simAngleNum = document.getElementById("simAngleNum");
+
+      function setSimMode(breach) {
+        btnSimSafe.classList.toggle("active", !breach);
+        btnSimBreach.classList.toggle("active", breach);
+        if (breach) {
+          simArm.setAttribute("x2", "82");
+          simArm.setAttribute("y2", "36");
+          simArm.setAttribute("stroke", "#b42318");
+          simPhoneDot.setAttribute("cx", "68");
+          simPhoneDot.setAttribute("cy", "41");
+          simPhonePill.className = "mini-pill pill-danger";
+          simPhonePill.textContent = "Lewat batas · Dijeda";
+          simDashPill.className = "mini-pill pill-danger";
+          simDashPill.textContent = "Alert · Suara aktif";
+          simAngleNum.textContent = "105°";
+          simAngleNum.style.color = "#b42318";
+        } else {
+          simArm.setAttribute("x2", "80");
+          simArm.setAttribute("y2", "66");
+          simArm.setAttribute("stroke", "#0f766e");
+          simPhoneDot.setAttribute("cx", "67");
+          simPhoneDot.setAttribute("cy", "59");
+          simPhonePill.className = "mini-pill pill-ok";
+          simPhonePill.textContent = "Aman · 65°";
+          simDashPill.className = "mini-pill pill-ok";
+          simDashPill.textContent = "Dalam batas · 2 rep";
+          simAngleNum.textContent = "65°";
+          simAngleNum.style.color = "var(--text)";
+        }
+      }
+      btnSimSafe.addEventListener("click", () => setSimMode(false));
+      btnSimBreach.addEventListener("click", () => setSimMode(true));
+
+      // Scene done checkboxes + Pre-take checklist persistence
+      const STORAGE_KEY = "rehat-storyboard-state-v1";
+      const loadState = () => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+        catch { return {}; }
+      };
+      const saveState = (st) => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch {}
+      };
+
+      const state = loadState();
+      state.done = state.done || {};
+      state.chk = state.chk || {};
+
+      document.querySelectorAll("[data-done]").forEach((cb) => {
+        const k = cb.dataset.done;
+        cb.checked = !!state.done[k];
+        TL_SEGS[Number(k)]?.classList.toggle("done", cb.checked);
+        cb.addEventListener("change", () => {
+          state.done[k] = cb.checked;
+          TL_SEGS[Number(k)]?.classList.toggle("done", cb.checked);
+          saveState(state);
+        });
+      });
+
+      const checkStatus = document.getElementById("checkStatus");
+      const checkBoxes = Array.from(document.querySelectorAll("[data-chk]"));
+      function syncChecklistUI() {
+        let count = 0;
+        checkBoxes.forEach((cb) => {
+          const checked = cb.checked;
+          if (checked) count++;
+          cb.closest("label").classList.toggle("checked", checked);
+        });
+        checkStatus.textContent = `${count} / ${checkBoxes.length} siap`;
+      }
+      checkBoxes.forEach((cb) => {
+        cb.checked = !!state.chk[cb.dataset.chk];
+        cb.addEventListener("change", () => {
+          state.chk[cb.dataset.chk] = cb.checked;
+          saveState(state);
+          syncChecklistUI();
+        });
+      });
+      syncChecklistUI();
+
+      document.getElementById("btnResetCheck").addEventListener("click", () => {
+        checkBoxes.forEach((cb) => { cb.checked = false; state.chk[cb.dataset.chk] = false; });
+        saveState(state);
+        syncChecklistUI();
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+        if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+        if (e.key === "ArrowRight") {
+          const next = Math.min(SCENES.length - 1, activeSceneIdx + 1);
+          elapsed = Number(SCENES[next].dataset.start);
+          updateTimerUI();
+          setActiveScene(next, true);
+        }
+        if (e.key === "ArrowLeft") {
+          const prev = Math.max(0, activeSceneIdx - 1);
+          elapsed = Number(SCENES[prev].dataset.start);
+          updateTimerUI();
+          setActiveScene(prev, true);
+        }
+        if (e.key.toLowerCase() === "t") toggleTeleprompter();
+      });
+
+      updateTimerUI();
+    })();
+  </script>
+</body>
+</html>
