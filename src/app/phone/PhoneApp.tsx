@@ -113,6 +113,47 @@ import { usePatientLive } from "./usePatientLive";
 type Problem = "insecure" | "denied" | "unsupported" | "ble" | null;
 const CONFIG_KEY = "phone-config";
 const WHO_KEY = "who";
+function placementExercise(p: Placement | null): ExerciseId | null {
+  if (p?.segment === "forearm") return "elbow-flexion";
+  if (p?.segment === "upper-arm") return "shoulder-flexion";
+  return null;
+}
+
+/** Shows the active therapist (or local example) limits alongside live angle and speed stats. */
+function TherapistLimitSummary({
+  fromScreen,
+  isExample,
+  maxAngleDeg,
+  maxVelDegPerS,
+  version,
+  peakAngleDeg,
+  velDegS,
+}: {
+  fromScreen: boolean;
+  isExample: boolean;
+  maxAngleDeg: number;
+  maxVelDegPerS: number;
+  version: number | null;
+  peakAngleDeg: number;
+  velDegS: number;
+}) {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm tabular-nums text-muted">
+        {isExample
+          ? "Batas contoh (mode lokal)"
+          : `Batas dari ${fromScreen ? "layar terapis" : "terapis"}`}
+        : sudut maks {maxAngleDeg}° · speed maks {maxVelDegPerS}°/s
+        {version !== null ? ` · versi ${version}` : ""}
+      </p>
+      <div className="grid grid-cols-2 gap-3">
+        <Stat label="Sudut maks" value={peakAngleDeg.toFixed(0)} unit="°" />
+        <Stat label="Kecepatan" value={velDegS.toFixed(0)} unit="°/s" />
+      </div>
+    </div>
+  );
+}
+
 /** Main exercise buttons: stay pinned above the bottom bar outside PageIn so parent
  *  transforms never break sticky positioning or hide the calibrate/stop buttons. */
 const ACTION_DOCK_WRAP =
@@ -338,17 +379,20 @@ export function PhoneApp() {
   useEffect(() => {
     if (linked || phase0 !== "idle") return;
     let base = sessionConfig;
-    // If the therapist only set limits for another exercise (e.g. elbow-flexion), switch to it
-    // automatically instead of blocking Start on the default exercise.
+    // If the therapist only set limits for another exercise (e.g. elbow-flexion), prefer the
+    // placement-matched exercise or switch to the first configured exercise instead of blocking Start.
     if (cache && !envelopeFor(cache, base.exercise)) {
-      const available = (Object.keys(EXERCISES) as ExerciseId[]).find((id) =>
-        envelopeFor(cache, id),
-      );
+      const preferred = placementExercise(placement);
+      const available =
+        (preferred && envelopeFor(cache, preferred) ? preferred : null) ??
+        (Object.keys(EXERCISES) as ExerciseId[]).find((id) =>
+          envelopeFor(cache, id),
+        );
       if (available) base = { ...base, exercise: available };
     }
     const next = applyBundle(base, cache);
     if (next !== sessionConfig) setConfig(next);
-  }, [cache, linked, phase0, sessionConfig, setConfig]);
+  }, [cache, linked, phase0, placement, sessionConfig, setConfig]);
 
   const changeConfig = (c: SessionConfig) => {
     s.setConfig(c);
@@ -362,6 +406,13 @@ export function PhoneApp() {
     getDb()
       .settings.put({ key: PLACEMENT_KEY, value: p })
       .catch(() => {});
+    if (linked || phase0 !== "idle") return;
+    const mapped = placementExercise(p);
+    if (!mapped || mapped === sessionConfig.exercise) return;
+    const isManaged = patientLive.isPatient === true || !!backend.acting;
+    if (!isManaged || envelopeFor(cache, mapped)) {
+      changeConfig(applyBundle({ ...sessionConfig, exercise: mapped }, cache));
+    }
   };
 
   // Who did the exercise follows the login: a caregiver exercising for a patient on their own
@@ -930,12 +981,20 @@ export function PhoneApp() {
 
   const ex = EXERCISES[s.config.exercise];
   const serverVersion = claimedVersion(s.config, cache);
+  const therapistEnvelope = screenOwnsConfig
+    ? null
+    : envelopeFor(cache, s.config.exercise);
+  const displayEnvelope = therapistEnvelope?.envelope ?? s.config.envelope;
+  const displayVersion = screenOwnsConfig
+    ? null
+    : (therapistEnvelope?.version ?? serverVersion);
+  const isExampleLimits = !screenOwnsConfig && displayVersion === null;
   // Signed-in patient, or a caregiver exercising for one: limits come ONLY from the therapist
   // (server bundle) or the therapist's live screen. No local sliders, and no Start without them.
   // The slider editor stays only for the signed-out local demo / testing mode.
   const therapistOnly =
     !screenOwnsConfig && (patientLive.isPatient === true || !!backend.acting);
-  const limitsMissing = therapistOnly && !envelopeFor(cache, s.config.exercise);
+  const limitsMissing = therapistOnly && !therapistEnvelope;
   const serverExercises = (Object.keys(EXERCISES) as ExerciseId[]).filter(
     (id) => cache?.exercises[id]?.envelope,
   );
@@ -1123,11 +1182,23 @@ export function PhoneApp() {
               </Alert>
             )}
             {/* The main action dock sits fixed below (outside PageIn) so it never gets clipped. */}
-            {limitsMissing && (
+            {limitsMissing ? (
               <LimitsMissing
                 patientId={backend.acting?.id ?? null}
                 loading={cache === null}
               />
+            ) : (
+              <Card>
+                <TherapistLimitSummary
+                  fromScreen={screenOwnsConfig}
+                  isExample={isExampleLimits}
+                  maxAngleDeg={displayEnvelope.maxAngleDeg}
+                  maxVelDegPerS={displayEnvelope.maxVelDegPerS}
+                  version={displayVersion}
+                  peakAngleDeg={s.snap.maxAngleDeg}
+                  velDegS={s.snap.velDegS}
+                />
+              </Card>
             )}
             <Card title="Cara mulai" icon={ListChecks}>
               <ol className="space-y-3">
@@ -1270,12 +1341,15 @@ export function PhoneApp() {
             )}
 
         <Disclosure title="Detail teknis" icon={Wrench}>
-          <p className="text-sm tabular-nums text-muted">
-            Batas dari {screenOwnsConfig ? "layar terapis" : "terapis"}: sudut
-            maks {s.config.envelope.maxAngleDeg}° · speed maks{" "}
-            {s.config.envelope.maxVelDegPerS}°/s
-            {serverVersion !== null ? ` · versi ${serverVersion}` : ""}
-          </p>
+          <TherapistLimitSummary
+            fromScreen={screenOwnsConfig}
+            isExample={isExampleLimits}
+            maxAngleDeg={displayEnvelope.maxAngleDeg}
+            maxVelDegPerS={displayEnvelope.maxVelDegPerS}
+            version={displayVersion}
+            peakAngleDeg={s.snap.maxAngleDeg}
+            velDegS={s.snap.velDegS}
+          />
           {live && (
             <LiveChart
               points={s.points}
@@ -1284,18 +1358,6 @@ export function PhoneApp() {
               label="Grafik sudut 10 detik terakhir"
             />
           )}
-          <div className="grid grid-cols-2 gap-3">
-            <Stat
-              label="Sudut maks"
-              value={s.snap.maxAngleDeg.toFixed(0)}
-              unit="°"
-            />
-            <Stat
-              label="Kecepatan"
-              value={s.snap.velDegS.toFixed(0)}
-              unit="°/s"
-            />
-          </div>
           <RawSampleCard
             sample={s.latest}
             rate={s.rate}
