@@ -465,6 +465,8 @@ const HELP_REASONS = [
   "Tombol bantuan tertekan secara tidak sengaja",
 ] as const;
 
+const OTHER_REASON = "__other__";
+
 /** Close a help request after explicit Yes/No confirmation and optional context reason. */
 export function HelpAck({
   id,
@@ -484,21 +486,28 @@ export function HelpAck({
   const island = useIsland();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reason, setReason] = useState<string>(HELP_REASONS[0]);
+  const [otherText, setOtherText] = useState("");
 
-  const submit = () =>
-    act
-      .run(() => api.ackHelp(id))
+  const resolvedReason = reason === OTHER_REASON ? otherText.trim() : reason;
+  const canSubmit = resolvedReason.length > 0;
+
+  const submit = () => {
+    if (!canSubmit) return;
+    return act
+      .run(() => api.ackHelp(id, resolvedReason))
       .then(() => {
         setConfirmOpen(false);
+        setOtherText("");
         island({
           tone: "success",
           icon: HandHelping,
           title: "Bantuan beres",
-          sub: `${name} · ${reason}`,
+          sub: `${name} · ${resolvedReason}`,
         });
         setTimeout(onDone, 700);
       })
       .catch(() => {});
+  };
 
   return (
     <>
@@ -556,6 +565,36 @@ export function HelpAck({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setReason(OTHER_REASON)}
+              aria-pressed={reason === OTHER_REASON}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-2xl border-2 px-3 py-2.5 text-left text-sm transition-colors",
+                reason === OTHER_REASON
+                  ? "border-primary bg-primary/5 font-semibold"
+                  : "border-border/60 hover:border-primary/40",
+              )}
+            >
+              <span
+                className={cn(
+                  "size-2.5 shrink-0 rounded-full",
+                  reason === OTHER_REASON ? "bg-primary" : "bg-border",
+                )}
+                aria-hidden
+              />
+              <span>Lainnya</span>
+            </button>
+            {reason === OTHER_REASON && (
+              <input
+                type="text"
+                value={otherText}
+                onChange={(e) => setOtherText(e.target.value.slice(0, 200))}
+                placeholder="Tulis alasan penanganan..."
+                aria-label="Alasan penanganan lainnya"
+                className="h-11 w-full rounded-(--radius-control) border-2 border-border-control bg-surface px-3 text-sm focus:border-primary focus:outline-none"
+              />
+            )}
           </div>
           <p className="text-xs text-muted">
             Catatan: Jika pasien telah menyelesaikan masa rehabilitasi dan perlu
@@ -568,6 +607,7 @@ export function HelpAck({
               icon={HandHelping}
               loading={act.busy}
               loadingLabel="Menutup"
+              disabled={!canSubmit}
               onClick={submit}
             >
               Ya, tandai beres

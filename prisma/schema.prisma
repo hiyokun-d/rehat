@@ -82,6 +82,11 @@ enum DevicePlatform {
   WEB
 }
 
+enum BodySide {
+  LEFT
+  RIGHT
+}
+
 /// One row per Supabase auth user. `id` equals auth.users.id; the FK to auth.users is added
 /// in the SQL migration because Prisma does not model Supabase's auth schema.
 model Profile {
@@ -210,6 +215,7 @@ model Program {
 model PlanExercise {
   id        String    @id @default(uuid()) @db.Uuid
   position  Int
+  side      BodySide  @default(RIGHT)
   createdAt DateTime  @default(now())
   /// Bumped on every write, including soft delete. Feeds the monotonic bundle version and tombstones.
   updatedAt DateTime  @default(now()) @updatedAt
@@ -227,11 +233,11 @@ model PlanExercise {
   @@index([programId, position])
   @@index([exerciseId])
 }
-// Prisma has no partial unique. For the migration worker (R1-M1): one live row per exercise (slug)
+// Prisma has no partial unique. For the migration worker (R1-M1): one live row per (exercise, side)
 // per program. createPlanExercise already rejects a duplicate with 422.
 //
-//   CREATE UNIQUE INDEX "PlanExercise_one_exercise_per_program"
-//     ON "PlanExercise" ("programId", "exerciseId")
+//   CREATE UNIQUE INDEX "PlanExercise_one_exercise_side_per_program"
+//     ON "PlanExercise" ("programId", "exerciseId", "side")
 //     WHERE "deletedAt" IS NULL;
 
 /// Limits set by the therapist. Append-only: a change inserts a new `version`; the current

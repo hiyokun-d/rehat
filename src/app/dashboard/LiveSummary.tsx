@@ -31,8 +31,9 @@ export function LiveSummary({
   /** Connect one more phone (e.g. upper arm + forearm). */
   onShowQr: () => void;
 }) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);

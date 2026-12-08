@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RelayPill } from "@/components/ConnectionPills";
 import { Sk } from "@/components/fx/Morph";
 import { SwitchView } from "@/components/fx/SwitchView";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
 import { usePatientRoom } from "@/hooks/usePatientRoom";
@@ -24,7 +25,9 @@ import { usePatientRoom } from "@/hooks/usePatientRoom";
 // Riwayat · Alerts · Pesan (messages to the phone + the therapist's notes, one place to write).
 // "Sambung HP" (QR) is an action, so it is a header button that opens the QR panel, not a tab.
 import { cn } from "@/lib/cn";
+import { SEGMENTS } from "@/lib/live/placement";
 import type { LivePeer } from "@/lib/live/protocol";
+import { exerciseSegment } from "@/lib/rehab/defaults";
 import {
   api,
   type DashError,
@@ -94,6 +97,13 @@ export function PatientView({
   const [showLink, setShowLink] = useState(initialTab === "link");
   const [detail, setDetail] = useState<PatientDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [repliedHelp, setRepliedHelp] = useState(false);
+  const [handledNotice, setHandledNotice] = useState(false);
+  const openHelpList = row?.openHelp ?? [];
+  const activeHelp = openHelpList[0] ?? null;
+  useEffect(() => {
+    if (!activeHelp) setRepliedHelp(false);
+  }, [activeHelp]);
 
   const reload = useCallback(
     () =>
@@ -186,7 +196,7 @@ export function PatientView({
             id: "alerts",
             label: "Alerts",
             icon: BellRing,
-            count: row?.pendingAlerts,
+            count: (row?.pendingAlerts ?? 0) + openHelpList.length,
           },
           { id: "message", label: "Pesan", icon: MessageCircle },
         ]}
@@ -231,12 +241,62 @@ export function PatientView({
           />
         )}
         {tab === "alerts" && (
-          <AlertsPanel patientId={patientId} onChange={onAlertsChanged} />
+          <AlertsPanel
+            patientId={patientId}
+            patientName={detail?.patient.displayName ?? row?.displayName}
+            openHelp={openHelpList}
+            onChange={onAlertsChanged}
+          />
         )}
         {tab === "message" && (
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <MessagePanel patientId={patientId} />
-            <NotesPanel patientId={patientId} />
+          <div className="space-y-4">
+            {activeHelp ? (
+              <div className="rounded-(--radius-card) border-2 border-danger/45 bg-danger-soft/35 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-base font-bold text-text">
+                      {repliedHelp
+                        ? "Balasan terkirim — konfirmasi kalau pasien sudah ditangani"
+                        : "Pasien minta bantuan"}
+                    </div>
+                    <p className="text-sm text-muted">
+                      {repliedHelp
+                        ? "Tandai selesai biar permintaan bantuan nggak menggantung."
+                        : "Balas lewat pesan di bawah, lalu tandai kalau sudah ditangani."}
+                    </p>
+                  </div>
+                  <HelpAck
+                    compact
+                    id={activeHelp.id}
+                    name={
+                      detail?.patient.displayName ??
+                      row?.displayName ??
+                      "Pasien"
+                    }
+                    at={activeHelp.at}
+                    onDone={() => {
+                      setHandledNotice(true);
+                      onAlertsChanged();
+                    }}
+                  />
+                </div>
+              </div>
+            ) : (
+              handledNotice && (
+                <Alert tone="success" title="Pasien sudah ditangani">
+                  Permintaan bantuan sudah ditandai selesai.
+                </Alert>
+              )
+            )}
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <MessagePanel
+                patientId={patientId}
+                onSent={() => {
+                  if (activeHelp) setRepliedHelp(true);
+                }}
+              />
+              <NotesPanel patientId={patientId} />
+            </div>
           </div>
         )}
         {tab === "program" && !detail && (
@@ -391,7 +451,25 @@ function LimitsCard({
         </Button>
       </div>
       {!detail ? (
-        <Sk className="h-28" />
+        <ul className="space-y-3" aria-label="Memuat batas latihan">
+          {[0, 1].map((i) => (
+            <li key={i} className="space-y-3 rounded-2xl bg-surface-2 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <Sk className="h-5 w-32" />
+                <Sk className="h-4 w-14" />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {[0, 1, 2].map((j) => (
+                  <div key={j} className="space-y-1.5">
+                    <Sk className="h-3 w-12" />
+                    <Sk className="h-6 w-16" />
+                  </div>
+                ))}
+              </div>
+              <Sk className="h-4 w-3/4" />
+            </li>
+          ))}
+        </ul>
       ) : list.length === 0 ? (
         <p className="text-base text-muted">
           Program masih kosong. Tambahin latihan di tab Program.
@@ -400,10 +478,19 @@ function LimitsCard({
         <ul className="space-y-3">
           {list.map((pe) => {
             const e = pe.envelope;
+            const axial = SEGMENTS[exerciseSegment(pe.exercise.slug)]?.axial;
+            const sideText = axial
+              ? null
+              : pe.side === "LEFT"
+                ? "Kiri"
+                : "Kanan";
             return (
               <li key={pe.id} className="rounded-2xl bg-surface-2 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">{pe.exercise.name}</span>
+                  <span className="font-semibold">
+                    {pe.exercise.name}
+                    {sideText ? ` · ${sideText}` : ""}
+                  </span>
                   <span className="text-xs text-muted">
                     {e ? `versi ${e.version}` : "belum diatur"}
                   </span>

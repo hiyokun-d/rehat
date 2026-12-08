@@ -17,6 +17,7 @@ import {
   PauseCircle,
   Play,
   RefreshCw,
+  SlidersHorizontal,
   TriangleAlert,
   Volume2,
   WifiOff,
@@ -25,6 +26,7 @@ import { useEffect, useRef, useState } from "react";
 import { EmergencyCall } from "@/components/care/EmergencyCall";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Disclosure } from "@/components/ui/Disclosure";
 import type { Placement } from "@/lib/live/placement";
 import { IoTPreview } from "./IoTPreview";
 import { PlacementPicker } from "./PlacementPicker";
@@ -45,18 +47,30 @@ const DANGER = [
 export function IoTPage({
   onStart,
   emergencyExtra,
+  programCard,
+  placement: controlledPlacement,
+  onPlacementChange,
+  taken,
 }: {
   /** Start the simulated session (generated movement, recorded as "replay"). */
   onStart: () => void;
   /** Extra action in the SOS sheet (e.g. "Minta bantuan terapis" for a signed-in patient). */
   emergencyExtra?: React.ReactNode;
+  /** Therapist exercise selector card (matches the Mobile tab when a program exists). */
+  programCard?: React.ReactNode;
+  /** Shared placement state from /phone (falls back to local state when omitted). */
+  placement?: Placement | null;
+  onPlacementChange?: (p: Placement) => void;
+  taken?: Record<string, string>;
 }) {
-  // Pod placement, same model as the phone's (side + segment). Local to this screen: no pod
-  // exists yet, so nothing downstream reads it.
-  const [placement, setPlacement] = useState<Placement | null>({
+  // Pod placement, same model as the phone's (side + segment).
+  const [localPlacement, setLocalPlacement] = useState<Placement | null>({
     segment: "upper-arm",
     side: "R",
   });
+  const placement =
+    controlledPlacement !== undefined ? controlledPlacement : localPlacement;
+  const setPlacement = onPlacementChange ?? setLocalPlacement;
   const [pair, setPair] = useState<PairKind>("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -125,7 +139,29 @@ export function IoTPage({
         </Button>
       </Card>
 
-      <PlacementPicker value={placement} onChange={setPlacement} device="Pod" />
+      {programCard ? (
+        <>
+          {programCard}
+          <Disclosure
+            title="Ganti latihan / posisi Pod"
+            icon={SlidersHorizontal}
+          >
+            <PlacementPicker
+              value={placement}
+              onChange={setPlacement}
+              device="Pod"
+              taken={taken}
+            />
+          </Disclosure>
+        </>
+      ) : (
+        <PlacementPicker
+          value={placement}
+          onChange={setPlacement}
+          device="Pod"
+          taken={taken}
+        />
+      )}
 
       <Button
         size="xl"

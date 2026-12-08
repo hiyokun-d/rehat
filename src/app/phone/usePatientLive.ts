@@ -12,10 +12,12 @@
 // and "ping" (nurse pressed "Bunyikan HP": chime + vibration + voice so the patient or caregiver
 // looks at the phone). A ping can only get attention; it never starts, stops or changes exercise.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { showIsland } from "@/components/ui/islandBus";
 import { useLiveChannel } from "@/hooks/useLiveChannel";
 import type { DeviceIdentity } from "@/lib/device";
 import type { Placement } from "@/lib/live/placement";
 import { CLOUD_RATES, type LivePeer } from "@/lib/live/protocol";
+import { HELP_ACKED_EVENT } from "./NurseContact";
 
 export interface NurseMessage {
   text: string;
@@ -69,10 +71,14 @@ export function usePatientLive({
   }, [userId]);
 
   // When this page opened: every device sorts the room by it, so "HP 1, HP 2" match everywhere.
-  const [since] = useState(() => Date.now());
+  // Deferred to useEffect so Next.js Cache Components prerender never evaluates Date.now().
+  const [since, setSince] = useState<number | null>(null);
+  useEffect(() => {
+    setSince(Date.now());
+  }, []);
   const me: LivePeer | null = useMemo(
     () =>
-      device
+      device && since !== null
         ? {
             deviceId: device.id,
             role: "phone",
@@ -114,6 +120,18 @@ export function usePatientLive({
             from: typeof p.from === "string" ? p.from.slice(0, 80) : "Terapis",
             at: typeof p.at === "string" ? p.at : new Date().toISOString(),
           });
+      }
+      if (m.type === "help-acked" && m.from === "server") {
+        const p = m.payload as { requestId?: string; reason?: string | null };
+        window.dispatchEvent(new CustomEvent(HELP_ACKED_EVENT, { detail: p }));
+        showIsland({
+          tone: "success",
+          title: "Bantuan udah ditangani",
+          sub:
+            typeof p.reason === "string" && p.reason
+              ? p.reason.slice(0, 80)
+              : "Terapis udah tandai selesai",
+        });
       }
     },
   });

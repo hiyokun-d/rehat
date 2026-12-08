@@ -74,6 +74,7 @@ export const sessionItemSchema = z
   .strictObject({
     clientId: z.uuid(),
     exercise: z.string().min(1).max(100),
+    side: z.enum(["LEFT", "RIGHT"]).optional(),
     status: z.enum(LogStatus),
     startedAt: isoDate,
     endedAt: isoDate.nullable().optional(),
@@ -86,6 +87,7 @@ export const sessionItemSchema = z
     breaches: z.array(breachSchema).max(MAX_BREACHES),
     difficulty: z.number().int().min(1).max(5).nullable().optional(),
     note: z.string().max(MAX_STR).nullable().optional(),
+    falseAlarm: z.boolean().optional(),
     // Descriptive quality (src/lib/rehab/quality.ts). Optional so older phones still sync.
     // Ranges are sanity bounds only: SPARC is <= 0, CV >= 0, trend in degrees.
     quality: z
@@ -255,6 +257,7 @@ async function ingestItem(
     where: {
       deletedAt: null,
       exercise: { slug: item.exercise },
+      ...(item.side ? { side: item.side } : {}),
       program: { patientId, deletedAt: null, active: true },
     },
     select: { id: true },
@@ -305,7 +308,7 @@ async function ingestItem(
     }
 
     const firstBreachId = await writeChildren(tx, item);
-    await writeAlert(tx, item, patientId, used, firstBreachId);
+    await writeAlert(tx, item, patientId, used, firstBreachId, now);
     await tx.auditLog.create({
       data: {
         actorId: reporter.id,
@@ -386,6 +389,7 @@ async function writeAlert(
   patientId: string,
   used: { onBreach: BreachAction; notifyCaregiver: boolean },
   breachEventId: string | null,
+  now: Date,
 ): Promise<void> {
   if (
     !breachEventId ||
@@ -409,7 +413,8 @@ async function writeAlert(
         used.onBreach === BreachAction.CUE_AND_PAUSE
           ? AlertLevel.L2
           : AlertLevel.L1,
-      status: AlertStatus.PENDING,
+      status: item.falseAlarm ? AlertStatus.FALSE_ALARM : AlertStatus.PENDING,
+      ...(item.falseAlarm ? { acknowledgedAt: now } : {}),
       patientId,
       caregiverId: link?.caregiverId ?? null,
       sessionId: item.clientId,

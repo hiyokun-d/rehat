@@ -30,8 +30,8 @@ const ITEMS = [
 
 export default function LabPage() {
   return (
-    <Screen title="Lab" subtitle="Eksperimen di luar alur utama Rehat" narrow>
-      <Alert tone="warning" title="Eksperimen">
+    <Screen title="Lab" subtitle="Fitur di luar alur utama Rehat" narrow>
+      <Alert tone="warning" title="Belum divalidasi">
         Fitur di sini belum divalidasi dan bukan bagian dari Rehat.
       </Alert>
       <div className="grid gap-3">

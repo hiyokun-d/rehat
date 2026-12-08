@@ -14,7 +14,7 @@
 // Every create/update/delete writes an AuditLog row (ids and field names only, no health values).
 import { z } from "zod";
 import type { Profile } from "@/generated/prisma/client";
-import { BreachAction, Role } from "@/generated/prisma/enums";
+import { BodySide, BreachAction, Role } from "@/generated/prisma/enums";
 import { HttpError } from "@/lib/auth/http";
 import type { prisma } from "@/lib/prisma";
 
@@ -46,11 +46,17 @@ export const createPlanExerciseSchema = z.strictObject({
   programId: z.uuid(),
   exerciseId: z.uuid(),
   position: z.int().min(0).max(10_000),
+  side: z.enum(BodySide).optional(),
 });
 
-export const updatePlanExerciseSchema = z.strictObject({
-  position: z.int().min(0).max(10_000),
-});
+export const updatePlanExerciseSchema = z
+  .strictObject({
+    position: z.int().min(0).max(10_000).optional(),
+    side: z.enum(BodySide).optional(),
+  })
+  .refine((v) => v.position !== undefined || v.side !== undefined, {
+    message: "Nggak ada yang berubah.",
+  });
 
 // Reasonableness bounds only: they reject impossible values (M1). They are not clinical limits
 // and must never silently alter the therapist's number — zod rejects, it does not clamp.
@@ -102,6 +108,7 @@ async function ownedPlanExercise(
     select: {
       id: true,
       programId: true,
+      exerciseId: true,
       program: { select: { patientId: true } },
     },
   });
@@ -262,24 +269,27 @@ export async function createPlanExercise(
   if (!exercise) throw new HttpError(404, EXERCISE_NOT_FOUND);
 
   return db.$transaction(async (tx) => {
-    // One live row per exercise per program. The migration adds the matching partial unique
-    // index; this check gives the therapist a 422 instead of a database error.
+    const side = input.side ?? BodySide.RIGHT;
+    // One live row per (exercise, side) per program. The migration adds the matching partial
+    // unique index; this check gives the therapist a 422 instead of a database error.
     const duplicate = await tx.planExercise.findFirst({
       where: {
         programId: program.id,
         exerciseId: exercise.id,
+        side,
         deletedAt: null,
       },
       select: { id: true },
     });
     if (duplicate) {
-      throw new HttpError(422, "Latihan ini udah ada di program.");
+      throw new HttpError(422, "Latihan dan sisi ini udah ada di program.");
     }
     const planExercise = await tx.planExercise.create({
       data: {
         programId: program.id,
         exerciseId: exercise.id,
         position: input.position,
+        ...(input.side ? { side: input.side } : {}),
       },
     });
     await tx.auditLog.create({
@@ -303,9 +313,27 @@ export async function updatePlanExercise(
 ) {
   const owned = await ownedPlanExercise(db, therapist, planExerciseId);
   return db.$transaction(async (tx) => {
+    if (input.side !== undefined) {
+      const duplicate = await tx.planExercise.findFirst({
+        where: {
+          programId: owned.programId,
+          exerciseId: owned.exerciseId,
+          side: input.side,
+          id: { not: owned.id },
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+      if (duplicate) {
+        throw new HttpError(422, "Latihan dan sisi ini udah ada di program.");
+      }
+    }
     const planExercise = await tx.planExercise.update({
       where: { id: owned.id },
-      data: { position: input.position },
+      data: {
+        ...(input.position !== undefined ? { position: input.position } : {}),
+        ...(input.side !== undefined ? { side: input.side } : {}),
+      },
     });
     await tx.auditLog.create({
       data: {

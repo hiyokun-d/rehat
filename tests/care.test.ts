@@ -3,7 +3,9 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import {
   type AuthAdmin,
   ackAlert,
+  ackHelp,
   addReview,
+  cancelHelp,
   claimDeviceLink,
   createPatientAccount,
   DEVICE_LINK_TTL_MS,
@@ -40,15 +42,27 @@ const nurseB = { id: "tB", role: "THERAPIST" } as Profile;
 /** Patient "pA" belongs to nurse A. Nurse B owns nobody. */
 function fakeDb() {
   const audit: {
+    id?: string;
     action: string;
     entityId: string;
     patientId: string;
-    metadata?: { codeHash?: string };
+    metadata?: Record<string, unknown>;
     createdAt?: Date;
   }[] = [];
   const reviews: unknown[] = [];
   const made: { role: string; displayName: string }[] = [];
-  const alerts = [{ id: "al1", patientId: "pA", status: "PENDING" }];
+  const alerts = [
+    {
+      id: "al1",
+      patientId: "pA",
+      level: "L2",
+      status: "PENDING",
+      createdAt: new Date("2026-12-08T10:00:00Z"),
+      acknowledgedAt: null,
+      sessionId: "s1",
+      breachEvent: null,
+    },
+  ];
   const owns = (w: W) =>
     w.id === "pA" && w.therapistId === "tA" && w.role === "PATIENT";
   const db = {
@@ -95,12 +109,30 @@ function fakeDb() {
       }) =>
         audit.find(
           (a) =>
+            (where.id === undefined || a.id === where.id) &&
             a.action === where.action &&
             (where.metadata === undefined ||
               a.metadata?.codeHash === where.metadata.equals) &&
             (where.entityId === undefined || a.entityId === where.entityId) &&
             (where.patientId === undefined || a.patientId === where.patientId),
         ) ?? null,
+      findMany: async ({
+        where,
+      }: {
+        where: Omit<W, "entityId"> & { entityId?: string | { in: string[] } };
+      }) =>
+        audit.filter((a) => {
+          if (where.action && a.action !== where.action) return false;
+          if (where.patientId && a.patientId !== where.patientId) return false;
+          if (where.entityId) {
+            if (typeof where.entityId === "string") {
+              if (a.entityId !== where.entityId) return false;
+            } else if (!where.entityId.in.includes(a.entityId)) {
+              return false;
+            }
+          }
+          return true;
+        }),
     },
     therapistReview: {
       create: async ({ data }: { data: { note: string } }) => {
@@ -180,6 +212,107 @@ describe("ownership (BOLA): a nurse only reaches their own patients", () => {
       "review.create",
       "alert.false_alarm",
     ]);
+  });
+  test("listAlerts includes open and acknowledged help requests chronologically", async () => {
+    const db = fakeDb();
+    db.audit.push(
+      {
+        id: "help-old",
+        action: "help.request",
+        entityId: "pA",
+        patientId: "pA",
+        createdAt: new Date("2026-12-08T09:00:00Z"),
+      },
+      {
+        id: "ack-old",
+        action: "help.ack",
+        entityId: "help-old",
+        patientId: "pA",
+        createdAt: new Date("2026-12-08T09:05:00Z"),
+      },
+      {
+        id: "help-new",
+        action: "help.request",
+        entityId: "pA",
+        patientId: "pA",
+        createdAt: new Date("2026-12-08T11:00:00Z"),
+      },
+    );
+    const items = await listAlerts(db, nurseA, "pA");
+    expect(items.map((x) => [x.id, x.kind, x.status])).toEqual([
+      ["help-new", "HELP", "PENDING"],
+      ["al1", "BREACH", "PENDING"],
+      ["help-old", "HELP", "ACKNOWLEDGED"],
+    ]);
+  });
+  test("cancelHelp marks a patient help request as FALSE_ALARM and notifies therapist", async () => {
+    const db = fakeDb();
+    db.audit.push({
+      id: "help-cancel-1",
+      action: "help.request",
+      entityId: "pA",
+      patientId: "pA",
+      createdAt: new Date("2026-12-08T12:00:00Z"),
+    });
+    const pushed: unknown[] = [];
+    const patient = {
+      id: "pA",
+      role: "PATIENT",
+      therapistId: "tA",
+    } as Profile;
+    await cancelHelp(db, patient, "help-cancel-1", async (staffId, payload) => {
+      pushed.push({ staffId, payload });
+    });
+    expect(pushed).toEqual([
+      {
+        staffId: "tA",
+        payload: { requestId: "help-cancel-1", patientId: "pA" },
+      },
+    ]);
+    const items = await listAlerts(db, nurseA, "pA");
+    expect(items[0]).toMatchObject({
+      id: "help-cancel-1",
+      kind: "HELP",
+      status: "FALSE_ALARM",
+    });
+  });
+  test("ackHelp stores custom reason, notifies patient/staff, and surfaces it in listAlerts", async () => {
+    const db = fakeDb();
+    db.audit.push({
+      id: "help-custom-1",
+      action: "help.request",
+      entityId: "pA",
+      patientId: "pA",
+      createdAt: new Date("2026-12-08T13:00:00Z"),
+    });
+    const pushed: unknown[] = [];
+    await ackHelp(
+      db,
+      nurseA,
+      "help-custom-1",
+      { reason: "Sudah dicek via telepon keluarga" },
+      async (patientId, staffId, payload) => {
+        pushed.push({ patientId, staffId, payload });
+      },
+    );
+    expect(pushed).toEqual([
+      {
+        patientId: "pA",
+        staffId: "tA",
+        payload: {
+          requestId: "help-custom-1",
+          patientId: "pA",
+          reason: "Sudah dicek via telepon keluarga",
+        },
+      },
+    ]);
+    const items = await listAlerts(db, nurseA, "pA");
+    expect(items[0]).toMatchObject({
+      id: "help-custom-1",
+      kind: "HELP",
+      status: "ACKNOWLEDGED",
+      reason: "Sudah dicek via telepon keluarga",
+    });
   });
 });
 

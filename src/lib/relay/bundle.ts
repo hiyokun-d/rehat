@@ -20,6 +20,7 @@
 // than inventing one.
 import { z } from "zod";
 import type { Profile } from "@/generated/prisma/client";
+import type { BodySide } from "@/generated/prisma/enums";
 import type { prisma } from "@/lib/prisma";
 import type { BreachAction } from "@/lib/rehab/envelope";
 
@@ -47,6 +48,7 @@ export interface BundleExercise {
   exerciseSlug: string;
   exerciseName: string;
   position: number;
+  side?: BodySide;
   /** Null while the therapist has not set a limit for this exercise yet. */
   envelope: BundleEnvelope | null;
 }
@@ -110,6 +112,7 @@ export async function buildBundle(
     select: {
       id: true,
       position: true,
+      side: true,
       updatedAt: true,
       deletedAt: true,
       exercise: { select: { slug: true, name: true } },
@@ -155,6 +158,7 @@ export async function buildBundle(
       exerciseSlug: row.exercise.slug,
       exerciseName: row.exercise.name,
       position: row.position,
+      side: row.side ?? "RIGHT",
       envelope: current
         ? {
             version: current.version,

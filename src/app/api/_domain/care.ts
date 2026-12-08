@@ -186,6 +186,7 @@ export async function patientDetail(db: Db, therapist: Profile, id: string) {
           select: {
             id: true,
             position: true,
+            side: true,
             exercise: { select: { id: true, slug: true, name: true } },
             envelopes: {
               orderBy: { version: "desc" },
@@ -219,6 +220,7 @@ export async function patientDetail(db: Db, therapist: Profile, id: string) {
       exercises: program.planExercises.map((pe) => ({
         id: pe.id,
         position: pe.position,
+        side: pe.side ?? "RIGHT",
         exercise: pe.exercise,
         envelope: pe.envelopes[0] ?? null,
       })),
@@ -280,28 +282,95 @@ export async function listAlerts(
   patientId: string,
 ) {
   await requireOwned(db, therapist, patientId);
-  return db.alert.findMany({
-    where: { patientId, deletedAt: null },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    select: {
-      id: true,
-      level: true,
-      status: true,
-      createdAt: true,
-      acknowledgedAt: true,
-      sessionId: true,
-      breachEvent: {
-        select: {
-          kind: true,
-          value: true,
-          limit: true,
-          heldMs: true,
-          occurredAt: true,
+  const [breachAlerts, helpReqs] = await Promise.all([
+    db.alert.findMany({
+      where: { patientId, deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        level: true,
+        status: true,
+        createdAt: true,
+        acknowledgedAt: true,
+        sessionId: true,
+        breachEvent: {
+          select: {
+            kind: true,
+            value: true,
+            limit: true,
+            heldMs: true,
+            occurredAt: true,
+          },
         },
       },
-    },
-  });
+    }),
+    db.auditLog.findMany({
+      where: { patientId, action: "help.request" },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: { id: true, createdAt: true },
+    }),
+  ]);
+
+  const helpAcks = helpReqs.length
+    ? await db.auditLog.findMany({
+        where: {
+          patientId,
+          action: "help.ack",
+          entityId: { in: helpReqs.map((h) => h.id) },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { entityId: true, createdAt: true, metadata: true },
+      })
+    : [];
+
+  const ackByReq = new Map<
+    string,
+    { at: Date; falseAlarm: boolean; reason: string | null }
+  >();
+  for (const ack of helpAcks) {
+    if (ack.entityId && !ackByReq.has(ack.entityId)) {
+      const meta =
+        ack.metadata && typeof ack.metadata === "object"
+          ? (ack.metadata as Record<string, unknown>)
+          : null;
+      ackByReq.set(ack.entityId, {
+        at: ack.createdAt,
+        falseAlarm: meta?.falseAlarm === true,
+        reason: typeof meta?.reason === "string" ? meta.reason : null,
+      });
+    }
+  }
+
+  const combined = [
+    ...breachAlerts.map((a) => ({
+      ...a,
+      kind: "BREACH" as const,
+      reason: null as string | null,
+    })),
+    ...helpReqs.map((h) => {
+      const ack = ackByReq.get(h.id) ?? null;
+      return {
+        id: h.id,
+        kind: "HELP" as const,
+        level: "L2" as const,
+        status: ack
+          ? ack.falseAlarm
+            ? ("FALSE_ALARM" as const)
+            : ("ACKNOWLEDGED" as const)
+          : ("PENDING" as const),
+        createdAt: h.createdAt,
+        acknowledgedAt: ack?.at ?? null,
+        sessionId: null as string | null,
+        breachEvent: null,
+        reason: ack?.reason ?? null,
+      };
+    }),
+  ];
+
+  combined.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+  return combined.slice(0, 50);
 }
 
 export const ackSchema = z.strictObject({
@@ -778,13 +847,28 @@ export async function openHelp(db: Db, patientIds: string[], now = Date.now()) {
   return out;
 }
 
-export async function ackHelp(db: Db, therapist: Profile, requestId: string) {
+export const ackHelpSchema = z.strictObject({
+  reason: z.string().trim().min(1).max(200).optional(),
+});
+
+export async function ackHelp(
+  db: Db,
+  therapist: Profile,
+  requestId: string,
+  input?: z.infer<typeof ackHelpSchema>,
+  push?: (
+    patientId: string,
+    staffId: string,
+    payload: { requestId: string; patientId: string; reason: string | null },
+  ) => Promise<unknown>,
+) {
   const req = await db.auditLog.findFirst({
     where: { id: requestId, action: "help.request" },
     select: { id: true, patientId: true },
   });
   if (!req?.patientId) throw new HttpError(404, "Permintaan nggak ketemu.");
   await requireOwned(db, therapist, req.patientId);
+  const reason = input?.reason ?? null;
   await db.auditLog.create({
     data: {
       actorId: therapist.id,
@@ -792,8 +876,55 @@ export async function ackHelp(db: Db, therapist: Profile, requestId: string) {
       action: "help.ack",
       entityType: "AuditLog",
       entityId: req.id,
+      ...(reason ? { metadata: { reason } } : {}),
     },
   });
+  if (push) {
+    await push(req.patientId, therapist.id, {
+      requestId: req.id,
+      patientId: req.patientId,
+      reason,
+    });
+  }
+  return { ok: true };
+}
+
+/** Patient cancels their own help request (misclick) -> automatically logged as FALSE_ALARM. */
+export async function cancelHelp(
+  db: Db,
+  patient: Profile,
+  requestId: string,
+  push: (staffId: string, payload: Record<string, unknown>) => Promise<unknown>,
+) {
+  if (patient.role !== Role.PATIENT)
+    throw new HttpError(403, "Hanya pasien yang bisa membatalkan.");
+  const req = await db.auditLog.findFirst({
+    where: { id: requestId, action: "help.request", patientId: patient.id },
+    select: { id: true, patientId: true },
+  });
+  if (!req?.patientId) throw new HttpError(404, "Permintaan nggak ketemu.");
+  const existing = await db.auditLog.findFirst({
+    where: { action: "help.ack", entityId: req.id, patientId: patient.id },
+    select: { id: true },
+  });
+  if (!existing) {
+    await db.auditLog.create({
+      data: {
+        actorId: patient.id,
+        patientId: patient.id,
+        action: "help.ack",
+        entityType: "AuditLog",
+        entityId: req.id,
+        metadata: { falseAlarm: true, cancelledBy: "PATIENT" },
+      },
+    });
+  }
+  if (patient.therapistId) {
+    await push(patient.therapistId, {
+      requestId: req.id,
+      patientId: patient.id,
+    });
+  }
   return { ok: true };
 }
 

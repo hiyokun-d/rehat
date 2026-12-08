@@ -70,6 +70,8 @@ export interface SessionSummary {
   receivedAt?: string;
   /** Screen only: the therapist's note (TherapistReview in the domain model). Never sent back. */
   therapistNote?: string;
+  /** True when the patient canceled an in-session breach alert as a false alarm. */
+  falseAlarm?: boolean;
 }
 
 export interface RecorderMeta {
@@ -101,6 +103,7 @@ export class SessionRecorder {
   private repStart: number | null = null;
   /** Angular speed of the rep in progress, for its SPARC. Kept only until the rep ends. */
   private repSpeed: [number, number][] = [];
+  private falseAlarm = false;
 
   constructor(meta: RecorderMeta) {
     this.meta = meta;
@@ -148,7 +151,12 @@ export class SessionRecorder {
   }
 
   breach(b: BreachEvent): void {
+    this.falseAlarm = false;
     this.breaches.push({ ...b, atMs: this.t0 === null ? 0 : b.t - this.t0 });
+  }
+
+  markFalseAlarm(): void {
+    this.falseAlarm = true;
   }
 
   pause(): void {
@@ -189,6 +197,7 @@ export class SessionRecorder {
           ? { start: m.batteryStart, end: batteryEnd }
           : null,
       reportedBy: m.reportedBy,
+      ...(this.falseAlarm ? { falseAlarm: true } : {}),
     };
   }
 }

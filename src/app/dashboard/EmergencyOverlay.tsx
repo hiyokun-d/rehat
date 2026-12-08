@@ -1,5 +1,5 @@
 "use client";
-// Non-blocking top-right queue for incoming patient "Minta bantuan" pings.
+// Non-blocking top-center clinical alert bar for incoming patient "Minta bantuan" pings.
 // Design goal (40+ outpatients): the therapist handles patient #1 calmly without getting blocked,
 // frozen, or interrupted by subsequent pings. Additional patients queue underneath in FIFO order
 // (deduplicated per patientId) inside a compact collapsible list, with a single gentle chime per
@@ -23,13 +23,14 @@ import { cn } from "@/lib/cn";
 import type { HelpPing } from "./_lib/helpQueue";
 
 function formatAgo(iso: string, now: number) {
+  if (!now) return "Baru saja";
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   if (s < 5) return "Baru saja";
   return s < 60 ? `${s} detik lalu` : `${Math.floor(s / 60)} menit lalu`;
 }
 
 function useNowTick(active: boolean) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
     if (!active) return;
     setNow(Date.now());
@@ -110,89 +111,62 @@ export function HelpQueue({
     <aside
       aria-label="Antrean permintaan bantuan"
       aria-live="assertive"
-      className="pointer-events-none fixed top-20 right-5 z-[65] flex w-[min(26rem,calc(100vw-2.5rem))] flex-col gap-3"
+      className="pointer-events-none fixed top-[5.5rem] left-1/2 z-[65] flex w-[min(46rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col gap-2"
     >
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div
           key={active.patientId}
           layout={!reduce}
           initial={
-            reduce ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.94 }
+            reduce ? { opacity: 0 } : { opacity: 0, y: -20, scale: 0.96 }
           }
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, x: 32, scale: 0.96 }}
+          exit={reduce ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.96 }}
           transition={reduce ? { duration: 0.15 } : spring}
-          className="pointer-events-auto overflow-hidden rounded-(--radius-card) border border-danger/35 bg-surface/98 ring-2 ring-danger/70 shadow-[0_20px_50px_-14px_rgb(180_35_24/0.38),0_4px_16px_-4px_rgb(20_32_29/0.16)] backdrop-blur-md"
+          className="pointer-events-auto overflow-hidden rounded-(--radius-card) border border-danger/40 bg-surface/98 ring-2 ring-danger/70 shadow-[0_18px_44px_-12px_rgb(180_35_24/0.35),0_4px_16px_-4px_rgb(20_32_29/0.16)] backdrop-blur-md"
         >
-          <div className="h-1.5 w-full bg-danger" aria-hidden />
+          <div className="h-1 w-full bg-danger" aria-hidden />
 
-          <div className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-3.5">
-                <span className="relative mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-xl bg-danger text-danger-fg shadow-sm">
-                  {!reduce && (
+          <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-danger text-danger-fg shadow-sm">
+                {!reduce && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 animate-ping rounded-xl bg-danger/35"
+                  />
+                )}
+                <HandHelping size={19} className="relative" aria-hidden />
+              </span>
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-danger uppercase">
                     <span
                       aria-hidden
-                      className="absolute inset-0 animate-ping rounded-xl bg-danger/35"
+                      className="size-1.5 rounded-full bg-danger"
                     />
-                  )}
-                  <HandHelping size={20} className="relative" aria-hidden />
-                </span>
-
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-danger uppercase">
-                      <span
-                        aria-hidden
-                        className="size-2 rounded-full bg-danger"
-                      />
-                      Permintaan bantuan
+                    Minta bantuan
+                  </span>
+                  <span className="text-xs font-semibold text-danger/90 tabular-nums">
+                    · {formatAgo(active.at, now)}
+                  </span>
+                  {pings.length > 1 && (
+                    <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger tabular-nums">
+                      1 dari {pings.length}
                     </span>
-                    {pings.length > 1 && (
-                      <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger tabular-nums">
-                        1 dari {pings.length}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1 truncate text-xl leading-tight font-bold text-text">
-                    {active.displayName}
-                  </div>
+                  )}
+                </div>
+                <div className="mt-0.5 truncate text-lg leading-tight font-bold text-text">
+                  {active.displayName}
                 </div>
               </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setMuted((m) => !m)}
-                  aria-label={muted ? "Nyalakan suara" : "Senyapkan suara"}
-                  title={muted ? "Nyalakan suara" : "Senyapkan suara"}
-                  className="flex size-9 cursor-pointer items-center justify-center rounded-(--radius-control) bg-surface-2/80 text-muted transition-colors hover:bg-surface-2 hover:text-text"
-                >
-                  {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDismiss(active)}
-                  aria-label="Tutup notifikasi ini"
-                  title="Tutup sementara (tetap tercatat di daftar pasien)"
-                  className="flex size-9 cursor-pointer items-center justify-center rounded-(--radius-control) bg-surface-2/80 text-muted transition-colors hover:bg-surface-2 hover:text-text"
-                >
-                  <X size={17} />
-                </button>
-              </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between gap-3 rounded-(--radius-control) border border-danger/20 bg-danger-soft/65 px-3.5 py-2.5 text-sm">
-              <span className="text-text">Tekan tombol bantuan di HP</span>
-              <span className="shrink-0 font-semibold text-danger tabular-nums">
-                {formatAgo(active.at, now)}
-              </span>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <Button
                 variant="danger"
-                size="md"
+                size="sm"
                 icon={MessageCircle}
                 onClick={() => onOpen(active, "message")}
               >
@@ -200,18 +174,36 @@ export function HelpQueue({
               </Button>
               <Button
                 variant="secondary"
-                size="md"
+                size="sm"
                 icon={Phone}
                 onClick={() => onOpen(active, "live")}
               >
                 Lihat live
               </Button>
+              <button
+                type="button"
+                onClick={() => setMuted((m) => !m)}
+                aria-label={muted ? "Nyalakan suara" : "Senyapkan suara"}
+                title={muted ? "Nyalakan suara" : "Senyapkan suara"}
+                className="flex size-9 cursor-pointer items-center justify-center rounded-(--radius-control) bg-surface-2/80 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+              <button
+                type="button"
+                onClick={() => onDismiss(active)}
+                aria-label="Tutup notifikasi ini"
+                title="Tutup sementara (tetap tercatat di Alerts pasien)"
+                className="flex size-9 cursor-pointer items-center justify-center rounded-(--radius-control) bg-surface-2/80 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                <X size={16} />
+              </button>
             </div>
+          </div>
 
-            <p className="mt-4 border-t border-border/60 pt-3 text-xs leading-relaxed text-muted">
-              Kalau darurat medis, telepon 119. Rehat nggak menilai kondisi
-              pasien.
-            </p>
+          <div className="border-t border-danger/15 bg-danger-soft/40 px-4 py-1.5 text-xs text-muted">
+            Tekan tombol bantuan di HP · Kalau darurat medis, telepon 119. Rehat
+            nggak menilai kondisi pasien.
           </div>
         </motion.div>
       </AnimatePresence>

@@ -25,6 +25,7 @@ function envelope(version: number) {
 type Row = {
   id: string;
   position: number;
+  side: "LEFT" | "RIGHT";
   updatedAt: Date;
   deletedAt: Date | null;
   exercise: { slug: string; name: string };
@@ -42,6 +43,7 @@ const rows: Row[] = [
   {
     id: "pe1",
     position: 0,
+    side: "LEFT",
     updatedAt: at(4_000),
     deletedAt: null,
     exercise: { slug: "shoulder-flexion", name: "Fleksi bahu" },
@@ -51,6 +53,7 @@ const rows: Row[] = [
   {
     id: "pe2",
     position: 1,
+    side: "RIGHT",
     updatedAt: at(2_000),
     deletedAt: null,
     exercise: { slug: "elbow-flexion", name: "Fleksi siku" },
@@ -103,8 +106,10 @@ describe("buildBundle", () => {
     expect(b.exercises[0]).toMatchObject({
       planExerciseId: "pe1",
       exerciseSlug: "shoulder-flexion",
+      side: "LEFT",
       envelope: { version: 4 },
     });
+    expect(b.exercises[1]?.side).toBe("RIGHT");
   });
 
   test("delta returns only rows changed at or after since", async () => {
@@ -122,6 +127,7 @@ describe("buildBundle", () => {
       {
         id: "pe3",
         position: 0,
+        side: "RIGHT",
         updatedAt: at(1_000),
         deletedAt: null,
         exercise: { slug: "shoulder-flexion", name: "Fleksi bahu" },
@@ -139,6 +145,7 @@ describe("buildBundle", () => {
       {
         id: "pe3",
         position: 0,
+        side: "RIGHT",
         updatedAt: at(9_000),
         deletedAt: null,
         exercise: { slug: "shoulder-flexion", name: "Fleksi bahu" },

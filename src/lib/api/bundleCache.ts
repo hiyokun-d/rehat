@@ -10,8 +10,10 @@ export interface BundleCache {
   userId: string;
   /** Cursor from the last response. Sent back as `?since=` for the next delta. */
   version: number;
-  /** By exercise slug. */
+  /** By exercise slug (kept for single-entry lookups and legacy caches). */
   exercises: Record<string, BundleExercise>;
+  /** By planExerciseId so Left and Right of the same exercise never overwrite each other. */
+  byId?: Record<string, BundleExercise>;
   fetchedAt: number;
 }
 
@@ -30,18 +32,58 @@ export function mergeBundle(
 ): BundleCache {
   const keep = !full && prev && prev.userId === userId ? prev : null;
   const exercises = { ...(keep?.exercises ?? {}) };
-  for (const e of bundle.exercises) exercises[e.exerciseSlug] = e;
+  const byId: Record<string, BundleExercise> = { ...(keep?.byId ?? {}) };
+  if (keep && !keep.byId) {
+    for (const e of Object.values(keep.exercises)) byId[e.planExerciseId] = e;
+  }
+  for (const e of bundle.exercises) {
+    exercises[e.exerciseSlug] = e;
+    byId[e.planExerciseId] = e;
+  }
   for (const id of bundle.removed ?? []) {
+    delete byId[id];
     for (const [slug, e] of Object.entries(exercises)) {
-      if (e.planExerciseId === id) delete exercises[slug];
+      if (e.planExerciseId !== id) continue;
+      const replacement = Object.values(byId).find(
+        (x) => x.exerciseSlug === slug,
+      );
+      if (replacement) exercises[slug] = replacement;
+      else delete exercises[slug];
     }
   }
   return {
     userId,
     version: Math.max(keep?.version ?? 0, bundle.version),
     exercises,
+    byId,
     fetchedAt: now,
   };
+}
+
+/** All configured bundle exercises in display order, keeping Left and Right distinct. */
+export function bundleItems(cache: BundleCache | null): BundleExercise[] {
+  if (!cache) return [];
+  const list = Object.values(cache.byId ?? cache.exercises);
+  return [...list].sort(
+    (a, b) =>
+      a.position - b.position || (a.side ?? "").localeCompare(b.side ?? ""),
+  );
+}
+
+/** Finds a cached exercise matching slug and (when given) target side. */
+export function findBundleExercise(
+  cache: BundleCache | null,
+  exercise: string,
+  side?: "LEFT" | "RIGHT",
+): BundleExercise | null {
+  if (!cache) return null;
+  if (side) {
+    const match = Object.values(cache.byId ?? cache.exercises).find(
+      (e) => e.exerciseSlug === exercise && (e.side ?? "RIGHT") === side,
+    );
+    if (match) return match;
+  }
+  return cache.exercises[exercise] ?? null;
 }
 
 export interface VersionedEnvelope {
@@ -51,12 +93,13 @@ export interface VersionedEnvelope {
   notifyCaregiver: boolean;
 }
 
-/** The therapist's current envelope for this exercise, or null when there is none. */
+/** The therapist's current envelope for this exercise (and optional side), or null when none. */
 export function envelopeFor(
   cache: BundleCache | null,
   exercise: string,
+  side?: "LEFT" | "RIGHT",
 ): VersionedEnvelope | null {
-  const e = cache?.exercises[exercise]?.envelope;
+  const e = findBundleExercise(cache, exercise, side)?.envelope;
   if (!e) return null;
   return {
     version: e.version,
@@ -88,7 +131,7 @@ export function applyBundle(
   config: SessionConfig,
   cache: BundleCache | null,
 ): SessionConfig {
-  const v = envelopeFor(cache, config.exercise);
+  const v = envelopeFor(cache, config.exercise, config.side);
   if (!v || sameApplied(config, v)) return config;
   return {
     ...config,
@@ -107,6 +150,6 @@ export function claimedVersion(
   config: SessionConfig,
   cache: BundleCache | null,
 ): number | null {
-  const v = envelopeFor(cache, config.exercise);
+  const v = envelopeFor(cache, config.exercise, config.side);
   return v && sameApplied(config, v) ? v.version : null;
 }

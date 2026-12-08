@@ -66,6 +66,7 @@ export function toSyncItem(
   return {
     clientId: s.id,
     exercise: s.exercise,
+    ...(s.config.side ? { side: s.config.side } : {}),
     status: "COMPLETED",
     startedAt: s.startedAt,
     endedAt: s.endedAt,
@@ -85,6 +86,7 @@ export function toSyncItem(
     difficulty: s.difficulty ? DIFFICULTY[s.difficulty] : null,
     note: s.note ? s.note.slice(0, MAX_NOTE) : null,
     quality: qualityOf(s),
+    ...(s.falseAlarm ? { falseAlarm: true } : {}),
   };
 }
 

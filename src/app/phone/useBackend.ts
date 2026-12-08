@@ -65,6 +65,7 @@ export function useBackend() {
   const api = useMemo(() => createApiClient(), []);
   const [auth, setAuth] = useState<AuthState>({ status: "loading" });
   const [cache, setCache] = useState<BundleCache | null>(null);
+  const [bundleLoading, setBundleLoading] = useState(true);
   const [pending, setPending] = useState(0);
   const supabase = useRef<SupabaseClient | null>(null);
   const userRef = useRef<string | null>(null);
@@ -161,6 +162,7 @@ export function useBackend() {
   // whatever the outbox still holds for this login.
   const userId = auth.status === "in" ? auth.userId : null;
   const signedOut = auth.status === "out";
+  const authDoneNoUser = auth.status === "out" || auth.status === "unavailable";
   useEffect(() => {
     if (!userId) {
       // Clear only once we know there is no login (not while still loading at startup).
@@ -168,33 +170,48 @@ export function useBackend() {
         putCache(null);
         setPending(0);
       }
+      if (authDoneNoUser) setBundleLoading(false);
       return;
     }
     let stale = false;
-    // Resolve the target patient FIRST: the cache and outbox key depend on it.
+    if (!cacheRef.current) setBundleLoading(true);
+    // Read Dexie cache concurrently with role lookup so returning patients see exercises faster.
+    const cachePromise = loadBundleCache().catch(() => null);
     resolveActingFor()
-      .then(({ role, acting }) => {
+      .then(async ({ role, acting }) => {
         if (stale) return;
         actingRef.current = acting;
         setActing(acting);
         setRole(role);
-      })
-      .then(() => loadBundleCache())
-      .then((c) => {
         const key = scope();
+        const c = await cachePromise;
         if (!stale && key && c?.userId === key && !cacheRef.current) {
           cacheRef.current = c;
           setCache(c);
+          setBundleLoading(false);
         }
       })
       .catch(() => {})
       .finally(() => {
-        if (!stale) refreshBundle(true).then(flush);
+        if (stale) return;
+        refreshBundle(true)
+          .then(flush)
+          .finally(() => {
+            if (!stale) setBundleLoading(false);
+          });
       });
     return () => {
       stale = true;
     };
-  }, [userId, signedOut, putCache, refreshBundle, flush, scope]);
+  }, [
+    userId,
+    signedOut,
+    authDoneNoUser,
+    putCache,
+    refreshBundle,
+    flush,
+    scope,
+  ]);
 
   useEffect(() => {
     if (!userId) return;
@@ -250,6 +267,7 @@ export function useBackend() {
     acting,
     role,
     cache,
+    bundleLoading,
     pending,
     signIn,
     signOut,

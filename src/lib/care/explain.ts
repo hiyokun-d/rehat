@@ -115,7 +115,7 @@ export function exerciseInfo(slug: string | undefined, name: string) {
     };
   if (slug && slug in EXERCISES) {
     const def = EXERCISES[slug as ExerciseId];
-    return { title: def.name, sub: "eksperimen", phone: def.placement, how: "" };
+    return { title: def.name, sub: "", phone: def.placement, how: "" };
   }
   return { title: name, sub: "", phone: "", how: "" };
 }

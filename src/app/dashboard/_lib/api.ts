@@ -78,6 +78,7 @@ export interface PatientDetail {
     exercises: {
       id: string;
       position: number;
+      side?: "LEFT" | "RIGHT";
       exercise: { id: string; slug: string; name: string };
       envelope: EnvelopeRow | null;
     }[];
@@ -92,11 +93,13 @@ export interface PatientDetail {
 
 export interface AlertRow {
   id: string;
+  kind?: "BREACH" | "HELP";
   level: "L1" | "L2";
   status: "PENDING" | "SENT" | "ACKNOWLEDGED" | "FALSE_ALARM";
   createdAt: string;
   acknowledgedAt: string | null;
-  sessionId: string;
+  sessionId: string | null;
+  reason?: string | null;
   breachEvent: {
     kind: "ANGLE" | "VELOCITY";
     value: number;
@@ -134,7 +137,8 @@ export const api = {
     ),
   archived: () => call<ArchivedRow[]>("/api/patients/archived"),
   overview: () => call<OverviewRow[]>("/api/overview"),
-  ackHelp: (id: string) => post<{ ok: true }>(`/api/help/${id}/ack`, {}),
+  ackHelp: (id: string, reason?: string) =>
+    post<{ ok: true }>(`/api/help/${id}/ack`, reason ? { reason } : {}),
   message: (patientId: string, text: string) =>
     post<{ id: string; delivered: boolean }>(
       `/api/patients/${patientId}/message`,
@@ -149,12 +153,27 @@ export const api = {
   patient: (id: string) => call<PatientDetail>(`/api/patients/${id}`),
   createProgram: (patientId: string, title: string) =>
     post<{ id: string }>("/api/programs", { patientId, title, active: true }),
-  addExercise: (programId: string, exerciseId: string, position: number) =>
+  addExercise: (
+    programId: string,
+    exerciseId: string,
+    position: number,
+    side?: "LEFT" | "RIGHT",
+  ) =>
     post<{ id: string }>("/api/plan-exercises", {
       programId,
       exerciseId,
       position,
+      ...(side ? { side } : {}),
     }),
+  updateExercise: (
+    planExerciseId: string,
+    patch: { position?: number; side?: "LEFT" | "RIGHT" },
+  ) =>
+    post<{ id: string; side: "LEFT" | "RIGHT" }>(
+      `/api/plan-exercises/${planExerciseId}`,
+      patch,
+      "PATCH",
+    ),
   removeExercise: (planExerciseId: string) =>
     call<void>(`/api/plan-exercises/${planExerciseId}`, { method: "DELETE" }),
   putEnvelope: (body: {
