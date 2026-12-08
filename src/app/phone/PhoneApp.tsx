@@ -860,7 +860,7 @@ export function PhoneApp() {
                 )}
                 {sensorMode === "phone" ? (
                   <>
-<<<<<<< HEAD
+                    {/* Laptop: no sensor, so no position picker (the exercise list stays). */}
                     {serverExercises.length > 0 ? (
                       <>
                         <Card title="Latihan dari terapis" icon={ListChecks}>
@@ -874,28 +874,28 @@ export function PhoneApp() {
                             onChange={selectProgramExercise}
                           />
                         </Card>
-                        <Disclosure
-                          title="Ganti latihan / posisi HP"
-                          icon={SlidersHorizontal}
-                        >
-                          <PlacementPicker
-                            value={placement}
-                            onChange={changePlacement}
-                          />
-                        </Disclosure>
+                        {laptop ? (
+                          <LaptopNotice />
+                        ) : (
+                          <Disclosure
+                            title="Ganti latihan / posisi HP"
+                            icon={SlidersHorizontal}
+                          >
+                            <PlacementPicker
+                              value={placement}
+                              onChange={changePlacement}
+                              taken={taken}
+                            />
+                          </Disclosure>
+                        )}
                       </>
-=======
-                    {laptop ? (
+                    ) : laptop ? (
                       <LaptopNotice />
->>>>>>> 239f9c2 (adding an icon on mobile to show where the each device placement)
                     ) : (
                       <PlacementPicker
                         value={placement}
                         onChange={changePlacement}
-<<<<<<< HEAD
-=======
                         taken={taken}
->>>>>>> 239f9c2 (adding an icon on mobile to show where the each device placement)
                       />
                     )}
                     {!backend.acting && (
@@ -1333,10 +1333,6 @@ export function PhoneApp() {
                   />
                 </div>
               )}
-<<<<<<< HEAD
-              <PlacementPicker value={placement} onChange={changePlacement} />
-              <p className="mt-2 text-base text-muted">
-=======
               {inRoom && (
                 <div className="mb-4">
                   <DeviceRoster roster={roster} state={patientLive.state} />
@@ -1351,8 +1347,7 @@ export function PhoneApp() {
                   taken={taken}
                 />
               )}
-              <p className="mt-2 text-sm text-muted">
->>>>>>> 239f9c2 (adding an icon on mobile to show where the each device placement)
+              <p className="mt-2 text-base text-muted">
                 Ganti posisi HP sebelum kalibrasi. Batasnya tetap dari terapis.
               </p>
               <div className="mt-4 grid gap-2">
