@@ -34,7 +34,7 @@ export function NurseMessageCard({
         icon={MessageCircle}
       >
         <p className="text-lg">{message.text}</p>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-base text-muted">
           {new Date(message.at).toLocaleTimeString("id-ID", {
             hour: "2-digit",
             minute: "2-digit",
@@ -45,7 +45,7 @@ export function NurseMessageCard({
         type="button"
         onClick={onClose}
         aria-label="Tutup pesan"
-        className="absolute top-2 right-2 rounded-lg p-2 text-muted hover:bg-surface-2"
+        className="absolute top-2 right-2 grid size-12 cursor-pointer place-items-center rounded-lg text-muted hover:bg-surface-2"
       >
         <X size={20} aria-hidden />
       </button>
@@ -86,6 +86,7 @@ export function HelpButton() {
       <Button
         size="xl"
         variant="secondary"
+        stable
         icon={HandHelping}
         onClick={send}
         disabled={st === "sending"}

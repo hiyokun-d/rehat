@@ -83,7 +83,7 @@ export function MessagePanel({
           onChange={(e) => setText(e.target.value.slice(0, 200))}
           placeholder="Tulis pesan singkat"
           aria-label="Pesan untuk pasien"
-          className="h-12 min-w-0 flex-1 rounded-(--radius-control) border-2 border-border bg-surface px-3 text-base focus:border-primary focus:outline-none"
+          className="h-12 min-w-0 flex-1 rounded-(--radius-control) border-2 border-border-control bg-surface px-3 text-base focus:border-primary focus:outline-none"
         />
         <Button type="submit" icon={Send} disabled={busy || !text.trim()}>
           Kirim

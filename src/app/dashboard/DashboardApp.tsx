@@ -20,7 +20,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signInTherapist, signOutTherapist } from "@/app/screen/_lib/auth";
@@ -47,7 +47,7 @@ import { clearOverviewCache, useOverview } from "./_lib/useOverview";
 import { useIsDesktop } from "./_lib/useScreen";
 import { ArchiveSection, PATIENTS_CHANGED } from "./CareStatus";
 import { DesktopHome } from "./DesktopHome";
-import { EmergencyOverlay } from "./EmergencyOverlay";
+import { HelpQueue } from "./EmergencyOverlay";
 import {
   AddPatient,
   Greeting,
@@ -70,7 +70,7 @@ import { watch } from "./watch/store";
 import { WatchLayer } from "./watch/WatchLayer";
 
 const field =
-  "h-12 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-lg focus:border-primary focus:outline-none";
+  "h-12 w-full rounded-(--radius-control) border-2 border-border-control bg-surface px-3 text-lg focus:border-primary focus:outline-none";
 
 type Auth =
   | { kind: "loading" }
@@ -272,8 +272,8 @@ function LoginCard({ onDone }: { onDone: () => void }) {
               className="mt-1 size-5 shrink-0 accent-(--color-primary)"
             />
             <span>
-              Saya terapis atau pendamping terlatih. Batas latihan
-              yang saya isi datang dari terapis pasien, bukan tebakan saya.
+              Saya terapis atau pendamping terlatih. Batas latihan yang saya isi
+              datang dari terapis pasien, bukan tebakan saya.
             </span>
           </label>
         )}
@@ -478,7 +478,8 @@ function DashboardInner() {
         <div className="mx-auto grid max-w-5xl items-start gap-4 lg:grid-cols-[1fr_420px]">
           <div className="order-2 space-y-4 lg:order-1">
             <h2 className="text-3xl font-semibold leading-tight">
-              Latihan rehabilitasi lengan di rumah, tetap terpantau oleh terapis.
+              Latihan rehabilitasi lengan di rumah, tetap terpantau oleh
+              terapis.
             </h2>
             <p className="text-lg text-muted">
               HP pasien berfungsi sebagai sensor gerak. Gerakan diperiksa
@@ -554,32 +555,25 @@ function DashboardInner() {
               { id: "settings", label: "Settings", icon: Settings },
             ]}
           />
-          <AnimatePresence>
-            {ov.ping && (
-              <EmergencyOverlay
-                key={ov.ping.requestId}
-                ping={ov.ping}
-                onOpen={(t) => {
-                  open(ov.ping?.patientId ?? "", t);
-                  ov.clearPing();
-                }}
-                onClose={() => {
-                  const p = ov.ping;
-                  ov.clearPing();
-                  if (p)
-                    toast({
-                      tone: "danger",
-                      title: `${p.displayName} masih menunggu bantuan`,
-                      body: "Permintaan tetap muncul sampai kamu tandai beres.",
-                      action: {
-                        label: "Buka pasien",
-                        onClick: () => open(p.patientId, "message"),
-                      },
-                    });
-                }}
-              />
-            )}
-          </AnimatePresence>
+          <HelpQueue
+            pings={ov.pings}
+            onOpen={(p, t) => {
+              open(p.patientId, t);
+              ov.dismissPing(p.patientId);
+            }}
+            onDismiss={(p) => {
+              ov.dismissPing(p.patientId);
+              toast({
+                tone: "danger",
+                title: `${p.displayName} masih menunggu bantuan`,
+                body: "Permintaan tetap muncul sampai kamu tandai beres.",
+                action: {
+                  label: "Buka pasien",
+                  onClick: () => open(p.patientId, "message"),
+                },
+              });
+            }}
+          />
           <WatchLayer me={me} onOpen={openFromWatch} />
           {ov.error && !ov.rows && (
             <Alert tone="warning" title="Data belum bisa dibuka">

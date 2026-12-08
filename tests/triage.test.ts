@@ -78,6 +78,29 @@ describe("overview", () => {
     expect(o.trends[0].latestMaxDeg).toBe(81);
   });
 
+  test("ignores same-day session bursts instead of exploding weekly slope", () => {
+    // Regression: 6 sessions within hours on one day produced +20650.2°/week and could false-flag rom-drop.
+    const sameDay = [0.01, 0.02, 0.03, 0.04, 0.05, 0.3].map((d, i) =>
+      ses(1 + d, { maxAngleDeg: 60 + i * 12 }),
+    );
+    const same = overview({ ...base, sessions: sameDay }, NOW);
+    expect(same.trends[0].slopeDegPerWeek).toBeNull();
+    expect(same.flags.some((f) => f.code === "rom-drop")).toBe(false);
+
+    // Multi-day span with multiple sessions clustered today skips tiny same-day dx pairs.
+    const multiDay = [
+      ses(10, { maxAngleDeg: 70 }),
+      ses(0.05, { maxAngleDeg: 90 }),
+      ses(0.04, { maxAngleDeg: 80 }),
+      ses(0.03, { maxAngleDeg: 100 }),
+    ];
+    const multi = overview({ ...base, sessions: multiDay }, NOW);
+    expect(multi.trends[0].slopeDegPerWeek).not.toBeNull();
+    expect(Math.abs(multi.trends[0].slopeDegPerWeek as number)).toBeLessThan(
+      30,
+    );
+  });
+
   test("falling peaks are flagged as information, never as a judgement", () => {
     const sessions = [21, 14, 7, 0].map((d, i) =>
       ses(d, { maxAngleDeg: 90 - i * 10 }),

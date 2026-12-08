@@ -16,7 +16,44 @@ import { api, type DashError, type PatientDetail } from "./_lib/api";
 
 type Ex = NonNullable<PatientDetail["program"]>["exercises"][number];
 
-function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
+// TODO(BE): Persist target side on PlanExercise.side (Prisma migration + /api/plan-exercises + /api/bundle).
+type ExerciseSide = "LEFT" | "RIGHT";
+const SIDE_LABEL: Record<ExerciseSide, string> = {
+  LEFT: "Kiri",
+  RIGHT: "Kanan",
+};
+const sideKey = (id: string) => `rehat.programSide.${id}`;
+
+function readLocalSide(id: string): ExerciseSide {
+  if (typeof window === "undefined") return "RIGHT";
+  try {
+    return window.localStorage.getItem(sideKey(id)) === "LEFT"
+      ? "LEFT"
+      : "RIGHT";
+  } catch {
+    return "RIGHT";
+  }
+}
+
+function writeLocalSide(id: string, side: ExerciseSide) {
+  try {
+    window.localStorage.setItem(sideKey(id), side);
+  } catch {
+    // ignore storage failures (private mode / quota)
+  }
+}
+
+function EnvelopeEditor({
+  pe,
+  side,
+  onSideChange,
+  onSaved,
+}: {
+  pe: Ex;
+  side: ExerciseSide;
+  onSideChange: (next: ExerciseSide) => void;
+  onSaved: () => void;
+}) {
   const e = pe.envelope;
   const [v, setV] = useState({
     maxAngleDeg: e?.maxAngleDeg ?? EXAMPLE_ENVELOPE.maxAngleDeg,
@@ -79,10 +116,10 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
                     aria-pressed={v.maxAngleDeg === p.maxAngleDeg}
                     title={`Sumber: ${p.source.name}`}
                     className={cn(
-                      "min-h-11 rounded-full border px-3 text-sm font-semibold transition-colors",
+                      "min-h-11 cursor-pointer rounded-full border px-3 text-sm font-semibold transition-colors",
                       v.maxAngleDeg === p.maxAngleDeg
                         ? "border-primary bg-primary-soft text-primary"
-                        : "border-border hover:bg-surface-2",
+                        : "border-border-control hover:bg-surface-2",
                     )}
                   >
                     {p.label} · {p.maxAngleDeg}°
@@ -133,6 +170,20 @@ function EnvelopeEditor({ pe, onSaved }: { pe: Ex; onSaved: () => void }) {
           )}
         </div>
         <div className="space-y-4">
+          <div>
+            <div className="mb-1 text-base font-medium">Sisi latihan</div>
+            <Tabs<ExerciseSide>
+              items={[
+                { id: "LEFT", label: "Kiri" },
+                { id: "RIGHT", label: "Kanan" },
+              ]}
+              value={side}
+              onChange={onSideChange}
+            />
+            <p className="mt-1.5 text-xs text-muted">
+              UI sementara (tersimpan di browser ini, belum masuk backend/DB).
+            </p>
+          </div>
           <div>
             <div className="mb-1 text-base font-medium">Kalau lewat batas</div>
             <Tabs<"CUE_ONLY" | "CUE_AND_PAUSE">
@@ -185,9 +236,21 @@ export function ProgramPanel({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [sides, setSides] = useState<Record<string, ExerciseSide>>(() => {
+    const init: Record<string, ExerciseSide> = {};
+    for (const pe of detail.program?.exercises ?? [])
+      init[pe.id] = readLocalSide(pe.id);
+    return init;
+  });
   const [open, setOpen] = useState<string | null>(
     detail.program?.exercises[0]?.id ?? null,
   );
+  const sideOf = (id: string): ExerciseSide => sides[id] ?? readLocalSide(id);
+  const setSideFor = (id: string, next: ExerciseSide) => {
+    writeLocalSide(id, next);
+    setSides((prev) => ({ ...prev, [id]: next }));
+  };
   const run = async <T,>(f: () => Promise<T>): Promise<T | null> => {
     setBusy(true);
     setErr(null);
@@ -239,55 +302,93 @@ export function ProgramPanel({
       {notice && (
         <output className="block text-base text-success">{notice}</output>
       )}
-      {program.exercises.map((pe) => (
-        <Card
-          key={pe.id}
-          title={pe.exercise.name}
-          icon={ShieldAlert}
-          actions={
-            pe.envelope ? (
-              <Badge tone="success">sudah ada batas</Badge>
-            ) : (
-              <Badge tone="warning">belum ada batas</Badge>
-            )
-          }
-        >
-          {open === pe.id ? (
-            <EnvelopeEditor
-              pe={pe}
-              onSaved={() => {
-                onEnvelopeSaved();
-                reload();
-              }}
-            />
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-base tabular-nums">
-                {pe.envelope
-                  ? `Sudut maks ${pe.envelope.maxAngleDeg}° · kecepatan maks ${pe.envelope.maxVelDegPerS}°/s · ${pe.envelope.onBreach === "CUE_AND_PAUSE" ? "jeda" : "suara saja"}`
-                  : "Batas belum diisi."}
-              </p>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setOpen(pe.id)}
-              >
-                Ubah
-              </Button>
-            </div>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={Trash2}
-            className="mt-3"
-            disabled={busy}
-            onClick={() => run(() => api.removeExercise(pe.id))}
+      {program.exercises.map((pe) => {
+        const side = sideOf(pe.id);
+        return (
+          <Card
+            key={pe.id}
+            title={pe.exercise.name}
+            icon={ShieldAlert}
+            actions={
+              <span className="flex flex-wrap items-center gap-1.5">
+                <Badge tone="primary">{SIDE_LABEL[side]}</Badge>
+                {pe.envelope ? (
+                  <Badge tone="success">sudah ada batas</Badge>
+                ) : (
+                  <Badge tone="warning">belum ada batas</Badge>
+                )}
+              </span>
+            }
           >
-            Hapus dari program
-          </Button>
-        </Card>
-      ))}
+            {open === pe.id ? (
+              <EnvelopeEditor
+                pe={pe}
+                side={side}
+                onSideChange={(next) => setSideFor(pe.id, next)}
+                onSaved={() => {
+                  onEnvelopeSaved();
+                  reload();
+                }}
+              />
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-base tabular-nums">
+                  {pe.envelope
+                    ? `Sisi ${SIDE_LABEL[side]} · Sudut maks ${pe.envelope.maxAngleDeg}° · kecepatan maks ${pe.envelope.maxVelDegPerS}°/s · ${pe.envelope.onBreach === "CUE_AND_PAUSE" ? "jeda" : "suara saja"}`
+                    : `Sisi ${SIDE_LABEL[side]} · Batas belum diisi.`}
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setOpen(pe.id)}
+                >
+                  Ubah
+                </Button>
+              </div>
+            )}
+            {confirmRemoveId === pe.id ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-control) border border-danger/35 bg-danger-soft/40 p-3">
+                <p className="text-sm font-medium text-text">
+                  Hapus {pe.exercise.name} dari program? Riwayat sesi lama tetap
+                  tersimpan.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    loading={busy}
+                    onClick={async () => {
+                      await run(() => api.removeExercise(pe.id));
+                      setConfirmRemoveId(null);
+                    }}
+                  >
+                    Ya, hapus
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => setConfirmRemoveId(null)}
+                  >
+                    Batal
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={Trash2}
+                className="mt-3"
+                disabled={busy}
+                onClick={() => setConfirmRemoveId(pe.id)}
+              >
+                Hapus dari program
+              </Button>
+            )}
+          </Card>
+        );
+      })}
       {addable.length > 0 && (
         <Card title="Tambah latihan" icon={Plus}>
           <div className="flex flex-wrap gap-2">

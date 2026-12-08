@@ -14,15 +14,16 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { RelayPill } from "@/components/ConnectionPills";
 import { Sk } from "@/components/fx/Morph";
+import { SwitchView } from "@/components/fx/SwitchView";
+import { Button } from "@/components/ui/Button";
+import { Tabs } from "@/components/ui/Tabs";
+import { usePatientRoom } from "@/hooks/usePatientRoom";
 // One patient on the dashboard. Owns the patient's live channel (patient:<id>) so every tab can
 // use it: Live shows the phones, Program tells phones to re-pull limits after a save.
 // Tabs (29 Nov 2026 rework, was 7 tabs that scrolled sideways): Overview · Live · Program ·
 // Riwayat · Alerts · Pesan (messages to the phone + the therapist's notes, one place to write).
 // "Sambung HP" (QR) is an action, so it is a header button that opens the QR panel, not a tab.
-import { SwitchView } from "@/components/fx/SwitchView";
-import { Button } from "@/components/ui/Button";
-import { Tabs } from "@/components/ui/Tabs";
-import { usePatientRoom } from "@/hooks/usePatientRoom";
+import { cn } from "@/lib/cn";
 import type { LivePeer } from "@/lib/live/protocol";
 import {
   api,
@@ -223,7 +224,12 @@ export function PatientView({
             onEnvelopeSaved={() => live.send("refresh-bundle", {})}
           />
         )}
-        {tab === "history" && <HistoryPanel patientId={patientId} />}
+        {tab === "history" && (
+          <HistoryPanel
+            patientId={patientId}
+            exercises={detail?.program?.exercises}
+          />
+        )}
         {tab === "alerts" && (
           <AlertsPanel patientId={patientId} onChange={onAlertsChanged} />
         )}
@@ -269,10 +275,21 @@ function PatientOverview({
       </div>
     );
   const help = row.openHelp[0];
+  const urgent = !!help || row.flags.some((f) => f.level === "high");
+  const caution = !urgent && row.flags.some((f) => f.level === "medium");
   return (
     <div className="space-y-4">
-      {/* One full-width strip: what needs checking | the week. */}
-      <div className="grid gap-4 rounded-(--radius-card) bg-surface p-5 shadow-(--shadow-card) md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+      {/* One full-width strip: what needs checking | the week. Urgent flags stand out clearly. */}
+      <div
+        className={cn(
+          "grid gap-4 rounded-(--radius-card) p-5 shadow-(--shadow-card) md:grid-cols-[minmax(0,1fr)_auto] md:items-center",
+          urgent
+            ? "border-2 border-danger/45 bg-danger-soft/30"
+            : caution
+              ? "border-2 border-warning/45 bg-warning-soft/25"
+              : "bg-surface",
+        )}
+      >
         <div className="min-w-0 space-y-3">
           <FlagList flags={row.flags} />
           {help && (

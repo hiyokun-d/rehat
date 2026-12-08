@@ -93,7 +93,7 @@ function Body({ frame }: { frame: SimFrame }) {
   const paused = frame.phase === "paused" || frame.phase === "lost";
   return (
     <>
-      <div className="mt-1 rounded-[1.4rem] bg-surface-2/70 p-2">
+      <div className="mt-1 rounded-[1.4rem] border border-border/50 bg-surface-2/55 p-2.5">
         <AngleGauge
           angleDeg={frame.angle}
           limitDeg={DEMO_ENVELOPE.maxAngleDeg}
@@ -107,16 +107,16 @@ function Body({ frame }: { frame: SimFrame }) {
         </span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <div className="rounded-2xl bg-surface-2/70 px-3 py-2">
+        <div className="rounded-2xl bg-surface-2/80 px-2.5 py-2">
           <div className="text-[0.68rem] text-muted">Kecepatan</div>
-          <div className="font-mono text-base tabular-nums">
+          <div className="font-mono text-[0.95rem] leading-snug tabular-nums whitespace-nowrap">
             {frame.angle === null ? "–" : frame.vel.toFixed(0)}
-            <span className="text-xs text-muted"> °/s</span>
+            <span className="text-xs text-muted">°/s</span>
           </div>
         </div>
-        <div className="rounded-2xl bg-surface-2/70 px-3 py-2">
+        <div className="rounded-2xl bg-surface-2/80 px-2.5 py-2">
           <div className="text-[0.68rem] text-muted">Batas</div>
-          <div className="font-mono text-base tabular-nums">
+          <div className="font-mono text-[0.95rem] leading-snug tabular-nums whitespace-nowrap">
             {DEMO_ENVELOPE.maxAngleDeg}°
             <span className="text-xs text-muted">
               {" "}
@@ -132,7 +132,7 @@ function Body({ frame }: { frame: SimFrame }) {
           "mt-3 flex min-h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold",
           paused
             ? "bg-primary text-primary-fg"
-            : "border border-border text-text",
+            : "border border-border-control text-text",
         )}
       >
         {paused ? (
@@ -184,7 +184,7 @@ export function PhoneScreen({
           <div className="space-y-1 text-right font-mono text-sm tabular-nums">
             <div>rep {frame.reps}</div>
             <div className="text-muted">
-              {frame.angle === null ? "–" : frame.vel.toFixed(0)} °/s
+              {frame.angle === null ? "–" : frame.vel.toFixed(0)}°/s
             </div>
           </div>
         </div>
@@ -223,7 +223,7 @@ export function PhoneScreen({
   return (
     <div
       className={cn(
-        "relative mx-auto w-[16.5rem] rounded-[2.9rem] bg-[#0b0f0e] p-[0.55rem] shadow-[0_50px_100px_-40px_rgb(11_31_28/0.55),0_0_0_1px_rgb(255_255_255/0.08)_inset] sm:w-[17.5rem]",
+        "relative mx-auto w-[17rem] rounded-[2.9rem] bg-[#0b0f0e] p-[0.55rem] shadow-[0_50px_100px_-40px_rgb(11_31_28/0.55),0_0_0_1px_rgb(255_255_255/0.08)_inset] sm:w-[18.5rem]",
         className,
       )}
     >

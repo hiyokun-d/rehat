@@ -13,6 +13,8 @@
   --color-surface: #ffffff;
   --color-surface-2: #eef2f1;
   --color-border: #d9e0de;
+  /* Interactive controls (inputs, secondary buttons, chips): >= 3:1 WCAG 1.4.11 on surface. */
+  --color-border-control: #7b8a85;
   --color-text: #14201d;
   /* 6.5:1 on --color-bg, 7.4:1 on white: small captions stay readable. */
   --color-muted: #3a4642;
@@ -50,13 +52,13 @@
   --color-warning-on-ink: #fde9a8;
 
   --color-success: #067647;
+  --color-success-fg: #ffffff;
   --color-success-soft: #dcfae6;
 
-  /* Chart series (x / y / z), validated with the dataviz palette checker (light surface).
-     The 3rd is below 3:1 contrast, so charts always show a legend with live values. */
+  /* Chart series (x / y / z), validated >= 3:1 contrast on light surface. */
   --color-series-1: #2a78d6;
   --color-series-2: #eb6834;
-  --color-series-3: #1baf7a;
+  --color-series-3: #0d8a5e;
 
   --radius-card: 1.25rem;
   --radius-control: 0.75rem;
@@ -82,6 +84,7 @@
   --color-surface: #121c19;
   --color-surface-2: #19241f;
   --color-border: #29352f;
+  --color-border-control: #5b6e66;
   --color-text: #e7f0ed;
   --color-muted: #a3b7b1;
 
@@ -116,6 +119,7 @@
   --color-warning-soft: #3a2b08;
 
   --color-success: #6ee7a0;
+  --color-success-fg: #052e16;
   --color-success-soft: #0e2f1e;
 
   /* Brightened for a dark surface; same hue family as the light palette. */
@@ -500,9 +504,6 @@ body {
 .rehat-mark.rm-q-look .rm-acc-clip {
   animation: rm-q-wiggle 0.9s ease-in-out;
 }
-.rehat-mark .rm-wave {
-  animation: rm-wave 0.5s ease-out both;
-}
 .rehat-mark .rm-acc-band.rm-acc--in {
   transform-origin: 50% 100%;
   animation: rm-band-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -580,11 +581,6 @@ body {
   }
   40% {
     transform: scale(1);
-  }
-}
-@keyframes rm-wave {
-  from {
-    opacity: 0;
   }
 }
 /* flat: eyes closed, R faded. */
@@ -700,8 +696,7 @@ html.ecg-scroll::-webkit-scrollbar {
 :root[data-lite] .rehat-mark[class*="rm-q-"] .rm-eye,
 :root[data-lite] .rehat-mark[class*="rm-q-"] .rm-leg,
 :root[data-lite] .rehat-mark[class*="rm-q-"] .rm-all,
-:root[data-lite] .rehat-mark .rm-acc,
-:root[data-lite] .rehat-mark .rm-wave {
+:root[data-lite] .rehat-mark .rm-acc {
   /* biome-ignore lint/complexity/noImportantStyles: must beat each state's own animation rule */
   animation: none !important;
 }

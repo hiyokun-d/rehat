@@ -3,9 +3,9 @@
 // and it shows "how close to the limit" without reading numbers. The number is still there.
 import { cn } from "@/lib/cn";
 
-const R = 80;
+const R = 72;
 const CX = 100;
-const CY = 96;
+const CY = 106;
 const MAX_DEG = 180; // gauge scale, not a limit
 
 /** Point on the arc for an angle 0..180 (0 = left end, 180 = right end). */
@@ -35,11 +35,13 @@ export function AngleGauge({
   className?: string;
 }) {
   const v = angleDeg ?? 0;
-  const tickIn = at(limitDeg, R - 14);
-  const tickOut = at(limitDeg, R + 12);
+  const tickIn = at(limitDeg, R - 12);
+  const tickOut = at(limitDeg, R + 9);
+  const labelX = Math.min(170, Math.max(30, tickOut.x));
+  const labelY = Math.max(12, tickOut.y - 6);
   return (
     <svg
-      viewBox="0 0 200 112"
+      viewBox="0 0 200 124"
       role="img"
       aria-label={`${label} ${angleDeg === null ? "belum ada" : `${v.toFixed(0)} derajat`}, batas ${limitDeg} derajat`}
       className={cn("block w-full", className)}
@@ -47,9 +49,10 @@ export function AngleGauge({
       <path
         d={arc(0, MAX_DEG)}
         fill="none"
+        stroke="currentColor"
+        strokeOpacity={0.14}
         strokeWidth={14}
         strokeLinecap="round"
-        className="stroke-surface-2"
       />
       {angleDeg !== null && v > 0.5 && (
         <path
@@ -70,10 +73,10 @@ export function AngleGauge({
         className="stroke-danger"
       />
       <text
-        x={tickOut.x}
-        y={tickOut.y - 4}
+        x={labelX}
+        y={labelY}
         textAnchor="middle"
-        className="fill-muted text-[9px]"
+        className="fill-muted text-[10px] font-medium"
       >
         batas {limitDeg}°
       </text>

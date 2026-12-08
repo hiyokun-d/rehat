@@ -10,7 +10,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import type { AuthState } from "./useBackend";
 
 const field =
-  "h-12 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-lg focus:border-primary focus:outline-none";
+  "h-12 w-full rounded-(--radius-control) border-2 border-border-control bg-surface px-3 text-lg focus:border-primary focus:outline-none";
 
 export function AccountCard({
   auth,
@@ -46,13 +46,20 @@ export function AccountCard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-lg font-semibold break-all">{auth.email}</div>
-            <div className="text-sm text-muted">
+            <div className="text-base text-muted">
               {pending
                 ? `${pending} sesi nunggu dikirim ke server`
                 : "Sesi langsung dikirim ke server pas selesai"}
             </div>
           </div>
-          <Button variant="ghost" size="sm" icon={LogOut} onClick={onSignOut}>
+          <Button
+            variant="ghost"
+            size="md"
+            stable
+            className="min-h-12"
+            icon={LogOut}
+            onClick={onSignOut}
+          >
             Keluar
           </Button>
         </div>

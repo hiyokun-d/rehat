@@ -30,14 +30,14 @@ const CHIPS = [
     icon: BellRing,
     title: "Aba-aba suara",
     body: "Saat lewat batas",
-    pos: "right-0 top-[38%]",
+    pos: "right-0 top-[36%]",
     delay: 1.25,
   },
   {
     icon: ClipboardList,
     title: "Ringkasan ke terapis",
     body: "Bukan data mentah",
-    pos: "left-[4%] bottom-[14%]",
+    pos: "left-0 bottom-[14%]",
     delay: 1.4,
   },
 ] as const;
@@ -98,7 +98,7 @@ export function Hero() {
         </div>
       </motion.div>
 
-      <div className="relative mx-auto mt-14 max-w-3xl sm:mt-20">
+      <div className="relative mx-auto mt-14 max-w-4xl sm:mt-20">
         <div
           className="hero-in hero-in--rise"
           style={{ "--d": "0.45s" } as React.CSSProperties}
@@ -107,10 +107,10 @@ export function Hero() {
             <LivePhone />
           </motion.div>
         </div>
-        {/* Floating notes around the phone. Wide screens only: on a phone they would cover it. */}
+        {/* Floating notes around the phone. Wide screens only: kept outside the phone bezel. */}
         <motion.div
           style={reduce ? undefined : { y: chipsY }}
-          className="pointer-events-none absolute inset-0 hidden md:block"
+          className="pointer-events-none absolute inset-0 hidden min-[900px]:block"
           aria-hidden
         >
           {CHIPS.map((c) => (

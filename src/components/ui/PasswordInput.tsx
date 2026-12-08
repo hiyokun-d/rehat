@@ -6,7 +6,7 @@ import { type ComponentPropsWithoutRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 const DEFAULT_FIELD =
-  "h-12 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-lg focus:border-primary focus:outline-none";
+  "h-12 w-full rounded-(--radius-control) border-2 border-border-control bg-surface px-3 text-lg focus:border-primary focus:outline-none";
 
 export function PasswordInput({
   className,
@@ -26,7 +26,7 @@ export function PasswordInput({
         aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
         aria-pressed={show}
         title={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-        className="absolute inset-y-0 right-1 my-auto grid size-10 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
+        className="absolute inset-y-0 right-1 my-auto grid size-10 cursor-pointer place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
       >
         {show ? (
           <EyeOff size={18} aria-hidden />

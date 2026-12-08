@@ -32,10 +32,7 @@ import {
   STALE_MS,
   worst,
 } from "@/lib/live/condition";
-import {
-  duplicateDisagreement,
-  type SegmentReading,
-} from "@/lib/live/fusion";
+import { duplicateDisagreement, type SegmentReading } from "@/lib/live/fusion";
 import { placementLabel, SEGMENTS } from "@/lib/live/placement";
 import { drawAngle, exercisePlacement } from "@/lib/live/preview";
 import type { LivePeer } from "@/lib/live/protocol";
@@ -72,6 +69,35 @@ const BADGE: Record<
   info: "primary",
   muted: "neutral",
 };
+
+const PRIMARY_LEGEND: CondCode[] = [
+  "breach",
+  "lost-while-running",
+  "sensor-lost",
+  "near-limit",
+  "paused",
+  "running",
+];
+const SECONDARY_LEGEND: CondCode[] = (
+  Object.keys(CONDITIONS) as CondCode[]
+).filter((c) => !PRIMARY_LEGEND.includes(c));
+
+function LegendList({ codes }: { codes: CondCode[] }) {
+  return (
+    <ul className="grid gap-2 sm:grid-cols-2">
+      {codes.map((code) => (
+        <li key={code} className="flex gap-2 text-sm">
+          <span className="shrink-0">
+            <Badge tone={BADGE[CONDITIONS[code].tone]}>
+              {CONDITIONS[code].label}
+            </Badge>
+          </span>
+          <span className="text-muted">{CONDITIONS[code].hint}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 const RING: Record<CondTone, string> = {
   danger: "ring-2 ring-danger",
   warning: "ring-2 ring-warning",
@@ -668,18 +694,10 @@ export function LivePanel({
       )}
 
       <Disclosure title="Arti semua kondisi HP" icon={Info}>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {(Object.keys(CONDITIONS) as CondCode[]).map((code) => (
-            <li key={code} className="flex gap-2 text-sm">
-              <span className="shrink-0">
-                <Badge tone={BADGE[CONDITIONS[code].tone]}>
-                  {CONDITIONS[code].label}
-                </Badge>
-              </span>
-              <span className="text-muted">{CONDITIONS[code].hint}</span>
-            </li>
-          ))}
-        </ul>
+        <LegendList codes={PRIMARY_LEGEND} />
+        <Disclosure title="Detail teknis" icon={Info}>
+          <LegendList codes={SECONDARY_LEGEND} />
+        </Disclosure>
       </Disclosure>
     </div>
   );

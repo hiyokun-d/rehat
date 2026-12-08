@@ -96,10 +96,10 @@ export function CodeSignIn({ signedIn }: { signedIn: boolean }) {
           spellCheck={false}
           placeholder="XXXX-XXXX"
           aria-describedby="code-help"
-          className="h-16 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-center font-mono text-3xl tracking-widest focus:border-primary focus:outline-none"
+          className="h-16 w-full rounded-(--radius-control) border-2 border-border-control bg-surface px-3 text-center font-mono text-3xl tracking-widest focus:border-primary focus:outline-none"
         />
       </label>
-      <p id="code-help" className="text-sm text-muted">
+      <p id="code-help" className="text-base text-muted">
         Masukkan 8 karakter yang tertera di bawah QR Code pada dashboard
         terapis. Kode berlaku selama 10 menit.
       </p>
@@ -107,6 +107,7 @@ export function CodeSignIn({ signedIn }: { signedIn: boolean }) {
       <Button
         type="submit"
         size="xl"
+        stable
         icon={LogIn}
         loading={busy}
         disabled={!ready}
@@ -157,7 +158,7 @@ export function LinkSignIn({ signedIn }: { signedIn: boolean }) {
         </div>
       )}
       {!err && (
-        <Button size="xl" icon={LogIn} loading={busy} onClick={claim}>
+        <Button size="xl" stable icon={LogIn} loading={busy} onClick={claim}>
           Masuk sebagai pasien
         </Button>
       )}

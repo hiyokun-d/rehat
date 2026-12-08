@@ -131,13 +131,13 @@ export function LiveMark({
   onDark,
   className,
   who,
-  signal,
+  signal: _signal,
 }: {
   size?: number;
   state?: LiveMarkState;
   /** Accessory: patient = sweatband, caregiver = heart, therapist = clipboard. */
   who?: MarkWho;
-  /** Connected to a device: little signal waves, coloured and counted by quality. */
+  /** Deprecated prop kept for caller compatibility (signal waves removed from logo). */
   signal?: MarkSignal | null;
   /** Squeeze on every tap / key press on the page, on hover, and react to window resizes. */
   react?: boolean;
@@ -310,12 +310,11 @@ export function LiveMark({
       {who && acc !== "off" && (
         <Accessory who={who} onDark={onDark} phase={acc} />
       )}
-      {signal && <SignalWaves level={signal} />}
     </svg>
   );
 }
 
-// --- accessories + signal (drawn in the logo's own coordinates, LOGO_VIEWBOX) ---------------
+// --- accessories (drawn in the logo's own coordinates, LOGO_VIEWBOX) -------------------------
 // Small and wordless on purpose: a 40 px mark that tells you who this screen is for.
 
 type AccPhase = "in" | "on" | "out";
@@ -382,35 +381,6 @@ function Accessory({
         strokeWidth="6"
         strokeLinecap="round"
       />
-    </g>
-  );
-}
-
-const WAVE_COLOR: Record<MarkSignal, string> = {
-  ok: "#16a34a",
-  warn: "#d97706",
-  down: "#9ca3af",
-};
-
-/** Wi-fi style waves at the top-left: 3 = good, 2 = slow, 1 grey = lost. */
-function SignalWaves({ level }: { level: MarkSignal }) {
-  const n = level === "ok" ? 3 : level === "warn" ? 2 : 1;
-  const c = WAVE_COLOR[level];
-  return (
-    <g key={level} className="rm-acc rm-waves" aria-hidden>
-      <circle cx="402" cy="176" r="8" fill={c} />
-      {[26, 44, 62].slice(0, n).map((r, i) => (
-        <path
-          key={r}
-          className="rm-wave"
-          style={{ animationDelay: `${i * 0.12}s` }}
-          d={`M${402 + r * Math.cos(-2.4)} ${176 + r * Math.sin(-2.4)} A${r} ${r} 0 0 1 ${402 + r * Math.cos(-0.75)} ${176 + r * Math.sin(-0.75)}`}
-          fill="none"
-          stroke={c}
-          strokeWidth="9"
-          strokeLinecap="round"
-        />
-      ))}
     </g>
   );
 }

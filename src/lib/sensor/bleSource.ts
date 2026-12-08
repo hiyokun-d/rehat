@@ -1,4 +1,4 @@
-// Tier 1 (EXPERIMENT): samples from an ESP32 + MPU6050 over Web Bluetooth.
+// Tier 1 (EXPERIMENT): samples from a BLE pod (nRF52840 / ESP32 + IMU) over Web Bluetooth.
 // Works in Chrome on Android, Windows, macOS, ChromeOS. Not in any iPhone browser (Safari has no
 // Web Bluetooth). Web Bluetooth cannot link the phone to the laptop: it only talks to BLE
 // peripherals, so the phone <-> laptop link stays on the Wi-Fi relay.
@@ -46,7 +46,7 @@ export class BleSource extends BaseSource {
   private device: BleDevice | null = null;
   private stream: Characteristic | null = null;
   private lastSeq: number | null = null;
-  // Device ms -> page ms. The ESP32 clock is not ours; anchor its first packet to now.
+  // Device ms -> page ms. The BLE pod clock is not ours; anchor its first packet to now.
   private offset: number | null = null;
 
   /** Must be called from a user tap (the browser shows a device chooser). */

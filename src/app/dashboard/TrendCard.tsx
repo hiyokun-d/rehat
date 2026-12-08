@@ -183,7 +183,7 @@ export function TrendCard({
       <button
         type="button"
         onClick={onHistory}
-        className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary/15"
+        className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary/15"
       >
         <History size={15} aria-hidden /> Lihat riwayat sesi
       </button>

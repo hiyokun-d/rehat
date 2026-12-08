@@ -62,7 +62,14 @@ export function SwitchView<T extends string>({
             reduce
               ? {
                   in: { opacity: 0 },
-                  on: { opacity: 1, transition: { duration: 0.15 } },
+                  on: {
+                    opacity: 1,
+                    x: 0,
+                    scaleX: 1,
+                    scaleY: 1,
+                    filter: "none",
+                    transition: { duration: 0.15 },
+                  },
                   out: { opacity: 0, transition: { duration: 0.1 } },
                 }
               : {

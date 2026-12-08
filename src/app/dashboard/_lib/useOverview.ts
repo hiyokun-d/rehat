@@ -12,6 +12,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiveChannel } from "@/hooks/useLiveChannel";
 import type { LiveMsg, LivePeer } from "@/lib/live/protocol";
 import { api, type DashError, type OverviewRow } from "./api";
+import { dismissHelpPing, enqueueHelpPing, type HelpPing } from "./helpQueue";
+
+export type { HelpPing };
 
 const KEY = "rehat.overview.v1";
 const POLL_MS = 30_000;
@@ -37,19 +40,12 @@ export function clearOverviewCache() {
   } catch {}
 }
 
-export interface HelpPing {
-  requestId: string;
-  patientId: string;
-  displayName: string;
-  at: string;
-}
-
 export function useOverview(owner: string | null, me: LivePeer | null) {
   const [rows, setRows] = useState<OverviewRow[] | null>(null);
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [ping, setPing] = useState<HelpPing | null>(null);
+  const [pings, setPings] = useState<HelpPing[]>([]);
   // Caregiver / patient asked for the limits to be checked (POST .../limit-request).
   const [limitAsk, setLimitAsk] = useState<
     (HelpPing & { by?: "PATIENT" | "CAREGIVER" }) | null
@@ -81,6 +77,7 @@ export function useOverview(owner: string | null, me: LivePeer | null) {
   useEffect(() => {
     if (!owner) {
       setRows(null);
+      setPings([]);
       return;
     }
     const c = readCache(owner);
@@ -110,8 +107,9 @@ export function useOverview(owner: string | null, me: LivePeer | null) {
         return;
       }
       if (m.type !== "help") return;
-      setPing(m.payload as HelpPing);
-      navigator.vibrate?.([200, 100, 200, 100, 200]);
+      const incoming = m.payload as HelpPing;
+      setPings((prev) => enqueueHelpPing(prev, incoming));
+      navigator.vibrate?.([200, 100, 200]);
       refresh();
     },
     [refresh],
@@ -124,14 +122,19 @@ export function useOverview(owner: string | null, me: LivePeer | null) {
     onMessage,
   });
 
+  const dismissPing = useCallback(
+    (patientId: string) => setPings((prev) => dismissHelpPing(prev, patientId)),
+    [],
+  );
+
   return {
     rows,
     fetchedAt,
     fromCache,
     error,
     refresh,
-    ping,
-    clearPing: useCallback(() => setPing(null), []),
+    pings,
+    dismissPing,
     limitAsk,
     liveState: live.state,
   };

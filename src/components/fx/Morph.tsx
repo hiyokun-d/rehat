@@ -47,7 +47,7 @@ export function Sk({ className }: { className?: string }) {
       )}
     >
       <motion.span
-        className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/70 to-transparent"
+        className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/60 to-transparent dark:via-white/10"
         initial={{ x: "-100%" }}
         animate={{ x: "250%" }}
         transition={{

@@ -4,6 +4,7 @@
 import {
   BellRing,
   Check,
+  ChevronDown,
   ClipboardList,
   History,
   NotebookPen,
@@ -11,13 +12,14 @@ import {
   RefreshCw,
   ThumbsDown,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Sk } from "@/components/fx/Morph";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { QrCode } from "@/components/ui/QrCode";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { cn } from "@/lib/cn";
 import {
   type AlertRow,
   api,
@@ -49,11 +51,87 @@ function useLoad<T>(load: () => Promise<T>) {
 
 // --- history ----------------------------------------------------------------
 
-export function HistoryPanel({ patientId }: { patientId: string }) {
+/** Single tabular stat box used in both the 7-day strip and each session row grid. */
+function MetricTile({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) {
+  return (
+    <div className="rounded-xl border border-border/60 bg-surface px-3 py-2">
+      <div className="text-xs text-muted">{label}</div>
+      <div className="mt-0.5 text-sm font-semibold text-text tabular-nums">
+        {value}
+      </div>
+    </div>
+  );
+}
+
+/** Matches the card + metric-grid geometry of HistoryPanel so loading feels seamless. */
+function HistorySkeleton() {
+  return (
+    <ul className="space-y-3" aria-label="Memuat riwayat sesi">
+      {[0, 1, 2].map((i) => (
+        <li
+          key={i}
+          className="rounded-(--radius-control) border border-border bg-surface-2/40 p-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sk className="h-5 w-32" />
+              <Sk className="h-5 w-16 rounded-full" />
+            </div>
+            <div className="flex items-center gap-2">
+              <Sk className="h-6 w-16 rounded-full" />
+              <Sk className="h-6 w-24 rounded-full" />
+              <Sk className="size-5 rounded-full" />
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {[0, 1, 2, 3, 4, 5].map((k) => (
+              <Sk key={k} className="h-13 rounded-xl" />
+            ))}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function sessionMetrics(s: ServerSession) {
+  if (!s.attempt) return [];
+  return [
+    { label: "Repetisi", value: s.attempt.reps },
+    { label: "Puncak sudut", value: `${s.attempt.maxAngleDeg.toFixed(0)}°` },
+    {
+      label: "Kecepatan maks",
+      value: `${s.attempt.maxVelDegPerS.toFixed(0)}°/s`,
+    },
+    { label: "Aktif", value: `${Math.round(s.attempt.activeMs / 1000)} dtk` },
+    { label: "Jeda", value: s.attempt.pauses },
+    { label: "Batas", value: `v${s.envelopeVersion}` },
+  ];
+}
+
+export function HistoryPanel({
+  patientId,
+  exercises,
+}: {
+  patientId: string;
+  exercises?: { id: string; exercise: { name: string } }[];
+}) {
   const load = useCallback(() => api.sessions(patientId), [patientId]);
   const { data, err, reload } = useLoad(load);
   const [open, setOpen] = useState<string | null>(null);
   const [breaches, setBreaches] = useState<Record<string, ServerBreach[]>>({});
+
+  const exerciseNames = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const ex of exercises ?? []) m.set(ex.id, ex.exercise.name);
+    return m;
+  }, [exercises]);
 
   const toggle = (s: ServerSession) => {
     setOpen((o) => (o === s.id ? null : s.id));
@@ -67,18 +145,46 @@ export function HistoryPanel({ patientId }: { patientId: string }) {
   const week = data?.items.filter(
     (s) => Date.now() - new Date(s.startedAt).getTime() < 7 * 86_400_000,
   );
+  const weekDone = week?.filter((s) => s.status === "COMPLETED").length ?? 0;
+  const weekReps =
+    week?.reduce((sum, s) => sum + (s.attempt?.reps ?? 0), 0) ?? 0;
+  const weekMinutes = Math.round(
+    (week?.reduce((sum, s) => sum + (s.attempt?.activeMs ?? 0), 0) ?? 0) /
+      60_000,
+  );
+
   return (
     <div className="space-y-4">
       <Card title="Kepatuhan 7 hari terakhir" icon={ClipboardList}>
-        <p className="text-3xl font-bold tabular-nums">
-          {week ? week.length : <Skeleton className="inline-block h-9 w-16" />}{" "}
-          sesi
-        </p>
-        <p className="mt-1 text-sm text-muted">
-          Jumlah sesi latihan yang tercatat dalam 7 hari terakhir. Angka ini
-          menunjukkan aktivitas latihan pasien, bukan tingkat pemulihan. Evaluasi
-          pemulihan tetap dilakukan oleh terapis.
-        </p>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 flex-1">
+            <p className="text-3xl font-bold tabular-nums">
+              {week ? (
+                `${week.length} sesi`
+              ) : (
+                <Sk className="inline-block h-9 w-24 align-middle" />
+              )}
+            </p>
+            <p className="mt-1 max-w-2xl text-sm text-muted">
+              Jumlah sesi latihan yang tercatat dalam 7 hari terakhir. Angka ini
+              menunjukkan aktivitas latihan pasien, bukan tingkat pemulihan.
+              Evaluasi pemulihan tetap dilakukan oleh terapis.
+            </p>
+          </div>
+          {week ? (
+            <div className="grid shrink-0 grid-cols-3 gap-2 sm:min-w-[18rem]">
+              <MetricTile label="Selesai" value={weekDone} />
+              <MetricTile label="Repetisi" value={weekReps} />
+              <MetricTile label="Waktu aktif" value={`${weekMinutes} mnt`} />
+            </div>
+          ) : (
+            <div className="grid shrink-0 grid-cols-3 gap-2 sm:min-w-[18rem]">
+              {[0, 1, 2].map((k) => (
+                <Sk key={k} className="h-14 rounded-xl" />
+              ))}
+            </div>
+          )}
+        </div>
       </Card>
       <Card
         title="Riwayat sesi (server)"
@@ -90,77 +196,97 @@ export function HistoryPanel({ patientId }: { patientId: string }) {
         }
       >
         {err && <p className="text-base text-danger">{err}</p>}
-        {!data && !err && (
-          <ul className="space-y-3" aria-label="Memuat riwayat sesi">
-            {[0, 1, 2].map((i) => (
-              <li key={i} className="space-y-2 py-2">
-                <Skeleton className="h-5 w-2/5" />
-                <Skeleton className="h-4 w-3/4" />
-              </li>
-            ))}
-          </ul>
-        )}
+        {!data && !err && <HistorySkeleton />}
         {data && data.items.length === 0 && (
           <p className="text-base text-muted">
             Belum ada sesi. Sesi muncul setelah pasien selesai latihan dan
             HP-nya online.
           </p>
         )}
-        <ul className="divide-y divide-border">
-          {data?.items.map((s) => (
-            <li key={s.id} className="py-3">
-              <button
-                type="button"
-                className="flex w-full flex-wrap items-center justify-between gap-2 text-left"
-                onClick={() => toggle(s)}
-                aria-expanded={open === s.id}
+        <ul className="space-y-3">
+          {data?.items.map((s) => {
+            const exName = exerciseNames.get(s.planExerciseId);
+            const metrics = sessionMetrics(s);
+            const isOpen = open === s.id;
+            return (
+              <li
+                key={s.id}
+                className="overflow-hidden rounded-(--radius-control) border border-border bg-surface-2/40 transition-colors hover:border-border-control hover:bg-surface-2/65"
               >
-                <span className="text-base font-medium">
-                  {fmtDate(s.startedAt)}
-                </span>
-                <span className="flex flex-wrap gap-2">
-                  <Badge
-                    tone={s.status === "COMPLETED" ? "success" : "neutral"}
-                  >
-                    {STATUS_LABEL[s.status]}
-                  </Badge>
-                  <Badge>
-                    {s.reportedBy === "CAREGIVER"
-                      ? "oleh pendamping"
-                      : "oleh pasien"}
-                  </Badge>
-                </span>
-              </button>
-              {s.attempt && (
-                <p className="mt-1 text-sm text-muted tabular-nums">
-                  {s.attempt.reps} repetisi · puncak{" "}
-                  {s.attempt.maxAngleDeg.toFixed(0)}° · kecepatan maks{" "}
-                  {s.attempt.maxVelDegPerS.toFixed(0)}°/s ·{" "}
-                  {Math.round(s.attempt.activeMs / 1000)} dtk aktif · jeda{" "}
-                  {s.attempt.pauses} · batas v{s.envelopeVersion}
-                </p>
-              )}
-              {open === s.id && (
-                <div className="mt-2 rounded-(--radius-control) bg-surface-2 p-3 text-sm">
-                  {!breaches[s.id] ? (
-                    "Memuat…"
-                  ) : breaches[s.id].length === 0 ? (
-                    "Belum pernah lewat batas."
-                  ) : (
-                    <ul className="space-y-1 tabular-nums">
-                      {breaches[s.id].map((b) => (
-                        <li key={b.id}>
-                          {fmtDate(b.occurredAt)} ·{" "}
-                          {b.kind === "ANGLE" ? "sudut" : "kecepatan"}{" "}
-                          {b.value.toFixed(0)} (batas {b.limit}) · {b.heldMs} ms
-                        </li>
+                <button
+                  type="button"
+                  className="w-full cursor-pointer p-3.5 text-left"
+                  onClick={() => toggle(s)}
+                  aria-expanded={isOpen}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-base font-semibold">
+                        {fmtDate(s.startedAt)}
+                      </span>
+                      {exName && <Badge tone="primary">{exName}</Badge>}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        tone={s.status === "COMPLETED" ? "success" : "neutral"}
+                      >
+                        {STATUS_LABEL[s.status]}
+                      </Badge>
+                      <Badge>
+                        {s.reportedBy === "CAREGIVER"
+                          ? "oleh pendamping"
+                          : "oleh pasien"}
+                      </Badge>
+                      <ChevronDown
+                        size={16}
+                        aria-hidden
+                        className={cn(
+                          "text-muted transition-transform duration-200",
+                          isOpen && "rotate-180",
+                        )}
+                      />
+                    </span>
+                  </div>
+                  {metrics.length > 0 && (
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                      {metrics.map((m) => (
+                        <MetricTile
+                          key={m.label}
+                          label={m.label}
+                          value={m.value}
+                        />
                       ))}
-                    </ul>
+                    </div>
                   )}
-                </div>
-              )}
-            </li>
-          ))}
+                </button>
+                {isOpen && (
+                  <div className="border-t border-border/70 bg-surface-2/60 px-3.5 py-3 text-sm">
+                    {!breaches[s.id] ? (
+                      <output
+                        className="block space-y-1.5"
+                        aria-label="Memuat detail"
+                      >
+                        <Sk className="h-4 w-48" />
+                      </output>
+                    ) : breaches[s.id].length === 0 ? (
+                      <p className="text-muted">Belum pernah lewat batas.</p>
+                    ) : (
+                      <ul className="space-y-1 tabular-nums">
+                        {breaches[s.id].map((b) => (
+                          <li key={b.id}>
+                            {fmtDate(b.occurredAt)} ·{" "}
+                            {b.kind === "ANGLE" ? "sudut" : "kecepatan"}{" "}
+                            {b.value.toFixed(0)} (batas {b.limit}) · {b.heldMs}{" "}
+                            ms
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </Card>
     </div>
@@ -194,10 +320,13 @@ export function AlertsPanel({
           {[0, 1].map((i) => (
             <li
               key={i}
-              className="space-y-2 rounded-(--radius-control) border border-border p-3"
+              className="space-y-2.5 rounded-(--radius-control) border border-border bg-surface-2/40 p-3.5"
             >
-              <Skeleton className="h-5 w-1/3" />
-              <Skeleton className="h-4 w-3/4" />
+              <div className="flex items-center justify-between gap-2">
+                <Sk className="h-5 w-1/3" />
+                <Sk className="h-6 w-28 rounded-full" />
+              </div>
+              <Sk className="h-4 w-3/4" />
             </li>
           ))}
         </ul>
@@ -286,7 +415,7 @@ export function NotesPanel({ patientId }: { patientId: string }) {
           maxLength={2000}
           rows={3}
           placeholder="Misal: latihan siku lancar, minta terapis cek nyeri bahu."
-          className="w-full rounded-(--radius-control) border-2 border-border bg-surface p-3 text-base focus:border-primary focus:outline-none"
+          className="w-full rounded-(--radius-control) border-2 border-border-control bg-surface p-3 text-base focus:border-primary focus:outline-none"
         />
         <Button type="submit" loading={busy} disabled={!text.trim()}>
           Simpan catatan

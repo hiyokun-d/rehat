@@ -150,7 +150,7 @@ function caregiverBubble(c: Cond | null): string {
  */
 function movementTrendNote(
   sessions: CaregiverReport["sessions"],
-): string | null {
+): { delta: number; limit: number } | null {
   const measured = sessions
     .filter((s) => s.attempt && s.limit?.maxAngleDeg)
     .sort((a, b) => +new Date(a.startedAt) - +new Date(b.startedAt));
@@ -162,8 +162,11 @@ function movementTrendNote(
     avg(measured.slice(-half)) - avg(measured.slice(0, half)),
   );
   if (delta <= 0) return null;
-  const limit = Math.round(measured[measured.length - 1].limit!.maxAngleDeg);
-  return `Puncak gerakan lengan tercatat naik ${delta}° dibandingkan awal latihan. Angka ini masih berada dalam batas gerakan yang ditetapkan terapis (${limit}°).`;
+  const limit = Math.round(
+    measured[measured.length - 1].limit?.maxAngleDeg ?? 0,
+  );
+  if (!limit) return null;
+  return { delta, limit };
 }
 
 export function HomeView({
@@ -189,139 +192,216 @@ export function HomeView({
   const trendNote = movementTrendNote(report.sessions);
 
   return (
-    <div className="space-y-4">
-      {/* Live status: one big tappable card. */}
-      <button
-        type="button"
-        onClick={() => go("live")}
-        className="block w-full text-left"
-      >
-        <Card
-          tone={
-            top?.tone === "danger" ? "danger" : running ? "success" : undefined
-          }
-          className="flex items-center gap-4"
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="space-y-4">
+        {/* Live status: one big tappable card. */}
+        <button
+          type="button"
+          onClick={() => go("live")}
+          className="block w-full cursor-pointer text-left"
         >
-          <span
-            className={cn(
-              "grid size-12 shrink-0 place-items-center rounded-full",
-              running
-                ? "bg-success-soft text-success"
-                : "bg-surface-2 text-muted",
-            )}
+          <Card
+            tone={
+              top?.tone === "danger"
+                ? "danger"
+                : running
+                  ? "success"
+                  : undefined
+            }
+            className="flex items-center gap-4"
           >
-            <Radio size={22} aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-semibold">
-              {running
-                ? `${name} lagi latihan`
-                : rows.length
-                  ? "HP-nya on, belum mulai"
-                  : "Lagi nggak latihan"}
+            <span
+              className={cn(
+                "grid size-12 shrink-0 place-items-center rounded-full",
+                running
+                  ? "bg-success-soft text-success"
+                  : "bg-surface-2 text-muted",
+              )}
+            >
+              <Radio size={22} aria-hidden />
             </span>
-            <span className="block text-sm text-muted">
-              {running
-                ? "Tap buat lihat gerakannya real-time"
-                : "Pas mulai latihan, kamu bisa nonton live di sini"}
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-semibold">
+                {running
+                  ? `${name} lagi latihan`
+                  : rows.length
+                    ? "HP-nya on, belum mulai"
+                    : "Lagi nggak latihan"}
+              </span>
+              <span className="block text-base text-muted">
+                {running
+                  ? "Tap buat lihat gerakannya real-time"
+                  : "Pas mulai latihan, kamu bisa nonton live di sini"}
+              </span>
             </span>
-          </span>
-          <ChevronRight className="text-muted" aria-hidden />
-        </Card>
-      </button>
+            <ChevronRight className="text-muted" aria-hidden />
+          </Card>
+        </button>
 
-      {/* Line trend like the therapist sees, from the same patient sessions. */}
-      <Card collapsible title="Grafik gerak" icon={ChartColumn}>
-        <TrendLine
-          points={measured
-            .slice()
-            .sort((a, b) => +new Date(a.startedAt) - +new Date(b.startedAt))
-            .map((x) => ({
-              t: new Date(x.startedAt).toISOString(),
-              maxDeg: x.attempt?.maxAngleDeg ?? 0,
-            }))}
-        />
-        {trendNote && <p className="mt-3 text-base">{trendNote}</p>}
-      </Card>
-
-      {report.alerts.length > 0 && (
-        <Card collapsible title="Peringatan" icon={OctagonAlert} tone="danger">
-          <ul className="space-y-2">
-            {report.alerts.slice(0, 4).map((a) => (
-              <li key={a.id} className="text-base">
-                <span className="font-medium">
-                  {exerciseInfo(a.exercise.slug, a.exercise.name).title}
-                </span>{" "}
-                · {dayWord(a.createdAt, now)} · {a.level} ·{" "}
-                {a.breach
-                  ? `${Math.round(a.breach.value)}° (batas ${Math.round(a.breach.limit)}°)`
-                  : "dicek terapis"}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-2 space-y-1.5 text-sm text-muted">
-            <p>
-              HP memberikan peringatan suara dan dapat menjeda latihan ketika
-              gerakan melewati batas yang ditetapkan terapis.
+        {/* Line trend like the therapist sees, from the same patient sessions. */}
+        <Card collapsible title="Grafik gerak" icon={ChartColumn}>
+          <TrendLine
+            points={measured
+              .slice()
+              .sort((a, b) => +new Date(a.startedAt) - +new Date(b.startedAt))
+              .map((x) => ({
+                t: new Date(x.startedAt).toISOString(),
+                maxDeg: x.attempt?.maxAngleDeg ?? 0,
+              }))}
+          />
+          {trendNote && (
+            <p className="mt-3 rounded-(--radius-control) border border-border/60 bg-surface-2/55 p-3 text-base leading-relaxed text-muted">
+              Puncak gerakan lengan tercatat{" "}
+              <strong className="font-semibold text-text tabular-nums">
+                naik {trendNote.delta}°
+              </strong>{" "}
+              dibandingkan awal latihan, masih dalam{" "}
+              <strong className="font-semibold text-text tabular-nums">
+                batas terapis ({trendNote.limit}°)
+              </strong>
+              .
             </p>
-            <p>
-              Jika pasien mengalami gejala baru atau kondisi darurat, segera
-              hubungi layanan darurat melalui tombol SOS.
-            </p>
-          </div>
+          )}
         </Card>
-      )}
 
-      <QuickReport sessions={report.sessions} name={name} now={now} />
-
-      {/* The therapist's plan, each exercise drawn with its limit. */}
-      <Card collapsible title="Latihan dari terapis" icon={Hand}>
-        {report.exercises.length === 0 ? (
-          <p className="text-base text-muted">Terapis belum bikin program.</p>
-        ) : (
-          <ul className="space-y-4">
-            {report.exercises.map((e) => {
-              const info = exerciseInfo(e.slug, e.name);
-              return (
-                <li
-                  key={e.planExerciseId}
-                  className="grid grid-cols-[auto_1fr] items-center gap-3"
-                >
-                  <PosePic
-                    slug={e.slug}
-                    angle={e.limit?.maxAngleDeg ?? null}
-                    limit={e.limit?.maxAngleDeg}
-                    size={96}
-                  />
-                  <div>
-                    <div className="font-semibold">
-                      {info.title}
-                      {info.sub && (
-                        <span className="font-normal text-muted">
-                          {" "}
-                          ({info.sub})
+        {/* The therapist's plan, each exercise separated in its own sub-card. */}
+        <Card collapsible title="Latihan dari terapis" icon={Hand}>
+          {report.exercises.length === 0 ? (
+            <p className="text-base text-muted">Terapis belum bikin program.</p>
+          ) : (
+            <ul className="space-y-3">
+              {report.exercises.map((e) => {
+                const info = exerciseInfo(e.slug, e.name);
+                return (
+                  <li
+                    key={e.planExerciseId}
+                    className="grid grid-cols-[auto_1fr] items-center gap-3.5 rounded-(--radius-control) border border-border/75 bg-surface-2/40 p-3.5"
+                  >
+                    <div className="rounded-xl bg-surface/90 p-1.5">
+                      <PosePic
+                        slug={e.slug}
+                        angle={e.limit?.maxAngleDeg ?? null}
+                        limit={e.limit?.maxAngleDeg}
+                        size={88}
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="leading-snug">
+                        <span className="text-base font-bold text-text">
+                          {info.title}
                         </span>
+                        {info.sub && (
+                          <span className="block text-sm font-medium text-muted">
+                            {info.sub}
+                          </span>
+                        )}
+                      </div>
+                      {info.how && (
+                        <p className="text-sm leading-relaxed text-text">
+                          {info.how}
+                        </p>
+                      )}
+                      {info.phone && (
+                        <p className="flex items-start gap-2 rounded-lg border border-border/60 bg-surface/85 px-2.5 py-1.5 text-sm leading-snug text-muted">
+                          <Smartphone
+                            size={15}
+                            className="mt-0.5 shrink-0 text-primary"
+                            aria-hidden
+                          />
+                          <span>{info.phone}</span>
+                        </p>
+                      )}
+                      {e.limit && (
+                        <p className="inline-flex flex-wrap items-center gap-1 rounded-full bg-danger-soft/65 px-2.5 py-1 text-sm text-danger tabular-nums">
+                          <span>Batas maks</span>
+                          <strong className="font-bold">
+                            {Math.round(e.limit.maxAngleDeg)}°
+                          </strong>
+                          <span>· jangan lewat garis merah</span>
+                        </p>
                       )}
                     </div>
-                    {info.how && <p className="text-sm">{info.how}</p>}
-                    {info.phone && (
-                      <p className="mt-1 flex items-center gap-1 text-sm text-muted">
-                        <Smartphone size={14} aria-hidden /> {info.phone}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <div className="space-y-4">
+        {report.alerts.length > 0 && (
+          <Card
+            collapsible
+            title="Peringatan"
+            icon={OctagonAlert}
+            tone="danger"
+          >
+            <ul className="space-y-2.5">
+              {report.alerts.slice(0, 4).map((a) => {
+                const unit = a.breach?.kind === "VELOCITY" ? "°/s" : "°";
+                const metric =
+                  a.breach?.kind === "VELOCITY" ? "Kecepatan" : "Sudut";
+                return (
+                  <li
+                    key={a.id}
+                    className="rounded-(--radius-control) border border-danger/20 bg-danger-soft/35 p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex flex-wrap items-baseline gap-2">
+                        <span className="text-base font-semibold text-text">
+                          {exerciseInfo(a.exercise.slug, a.exercise.name).title}
+                        </span>
+                        <span className="text-sm text-muted">
+                          {dayWord(a.createdAt, now)}
+                        </span>
+                      </span>
+                      <Badge tone="danger">{a.level}</Badge>
+                    </div>
+                    {a.breach ? (
+                      <p className="mt-1.5 text-base leading-snug text-text tabular-nums">
+                        <span className="text-muted">{metric} </span>
+                        <strong className="font-bold text-danger">
+                          {Math.round(a.breach.value)}
+                          {unit}
+                        </strong>{" "}
+                        <span className="text-sm text-muted">
+                          (batas {Math.round(a.breach.limit)}
+                          {unit})
+                        </span>
                       </p>
+                    ) : (
+                      <p className="mt-1 text-sm text-muted">dicek terapis</p>
                     )}
-                    {e.limit && (
-                      <p className="mt-1 text-sm">
-                        Max <b>{Math.round(e.limit.maxAngleDeg)}°</b>, tangan
-                        nggak boleh lewat garis merah.
-                      </p>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-3.5 space-y-2.5 border-t border-border/70 pt-3">
+              <p className="text-sm leading-relaxed text-muted">
+                HP memberikan{" "}
+                <strong className="font-semibold text-text">
+                  peringatan suara
+                </strong>{" "}
+                dan dapat{" "}
+                <strong className="font-semibold text-text">
+                  menjeda latihan
+                </strong>{" "}
+                ketika gerakan melewati batas yang ditetapkan terapis.
+              </p>
+              <p className="rounded-(--radius-control) border border-danger/30 bg-danger-soft/45 px-3 py-2.5 text-sm leading-relaxed text-text">
+                <strong className="font-semibold text-danger">
+                  Gejala baru atau darurat:
+                </strong>{" "}
+                segera hubungi layanan darurat melalui{" "}
+                <strong className="font-semibold">tombol SOS</strong>.
+              </p>
+            </div>
+          </Card>
         )}
-      </Card>
+
+        <QuickReport sessions={report.sessions} name={name} now={now} />
+      </div>
     </div>
   );
 }
@@ -492,7 +572,7 @@ export function LiveView({
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <div className="rounded-(--radius-control) bg-surface-2 p-3">
-              <div className="flex items-center gap-1 text-sm text-muted">
+              <div className="flex items-center gap-1 text-base text-muted">
                 <Repeat size={14} aria-hidden /> Reps
               </div>
               <motion.div
@@ -503,12 +583,12 @@ export function LiveView({
               >
                 {st.reps}
               </motion.div>
-              <div className="text-xs text-muted">
+              <div className="text-sm text-muted">
                 1 rep = naik terus turun lagi
               </div>
             </div>
             <div className="rounded-(--radius-control) bg-surface-2 p-3">
-              <div className="flex items-center gap-1 text-sm text-muted">
+              <div className="flex items-center gap-1 text-base text-muted">
                 <Gauge size={14} aria-hidden /> Paling tinggi
               </div>
               <div
@@ -520,7 +600,7 @@ export function LiveView({
               >
                 {Math.round(st.maxAngleDeg)}°
               </div>
-              <div className="text-xs text-muted">di sesi ini</div>
+              <div className="text-sm text-muted">di sesi ini</div>
             </div>
           </div>
         </Card>
@@ -531,6 +611,7 @@ export function LiveView({
           <Button
             variant="danger"
             size="xl"
+            stable
             icon={PauseCircle}
             onClick={() => {
               room.send("pause", {});
@@ -539,7 +620,7 @@ export function LiveView({
           >
             {paused ? "Pause terkirim" : "Pause latihan"}
           </Button>
-          <p className="mt-2 text-sm text-muted">
+          <p className="mt-2 text-base text-muted">
             Cuma bisa nge-pause. Kamu nggak bisa mulai atau ngubah latihan dari
             sini, itu urusan terapis.
           </p>
@@ -583,7 +664,7 @@ function WeekStrip({ sessions, now }: { sessions: Sess[]; now: number }) {
               d.breaches > 0 && "ring-2 ring-danger/60",
             )}
           >
-            <span className="text-xs font-semibold text-muted">{label}</span>
+            <span className="text-sm font-semibold text-muted">{label}</span>
             {items.slice(0, 4).map((s, i) => {
               const I = STATUS_ICON[s];
               return (
@@ -592,7 +673,7 @@ function WeekStrip({ sessions, now }: { sessions: Sess[]; now: number }) {
                   key={i}
                   className={cn(
                     "grid size-6 place-items-center rounded-full",
-                    s === "COMPLETED" && "bg-success text-white",
+                    s === "COMPLETED" && "bg-success text-success-fg",
                     s === "POSTPONED" && "bg-warning-soft text-warning",
                     s === "CANNOT_DO" && "bg-surface text-muted",
                   )}
@@ -630,14 +711,14 @@ function SessionRow({ s, now }: { s: Sess; now: number }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex min-h-14 w-full items-center gap-3 p-3 text-left"
+        className="flex min-h-14 w-full cursor-pointer items-center gap-3 p-3 text-left"
       >
         <Badge tone={STATUS_TONE[s.status]}>
           <I size={14} aria-hidden /> {STATUS_WORD[s.status]}
         </Badge>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{info.title}</span>
-          <span className="block text-xs text-muted">
+          <span className="block text-base text-muted">
             {dayWord(s.startedAt, now)} {time(s.startedAt)} · lapor:{" "}
             {s.reportedBy === "CAREGIVER" ? "pendamping" : "pasien"}
           </span>
@@ -710,7 +791,7 @@ function SessionRow({ s, now }: { s: Sess; now: number }) {
                 </p>
               )}
               {s.feedback?.difficulty != null && (
-                <p className="text-sm">
+                <p className="text-base">
                   Rasanya:{" "}
                   <b>
                     {[
@@ -725,7 +806,7 @@ function SessionRow({ s, now }: { s: Sess; now: number }) {
                 </p>
               )}
               {s.feedback?.note && (
-                <p className="rounded-lg bg-surface p-2 text-sm">
+                <p className="rounded-lg bg-surface p-2 text-base">
                   "{s.feedback.note}"
                 </p>
               )}
@@ -764,7 +845,7 @@ function ExerciseReport({
   ).length;
   return (
     <Card title={title} icon={Activity}>
-      <p className="mb-3 text-sm text-muted">
+      <p className="mb-3 text-base text-muted">
         Setiap bar mewakili satu sesi latihan. Semakin tinggi bar, semakin
         tinggi posisi lengan yang tercatat selama latihan. Pilih bar untuk
         melihat kembali rekaman gerakannya.
@@ -801,7 +882,7 @@ function ExerciseReport({
         />
       )}
       {best?.attempt && (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-base text-muted">
           Paling tinggi 2 minggu ini: {Math.round(best.attempt.maxAngleDeg)}°
           (batas terapis {Math.round(best.limit.maxAngleDeg)}°).
         </p>
@@ -817,56 +898,61 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
   const byEx = report.exercises.map((e) => ({
     e,
     s: report.sessions.filter(
-      (s) => s.planExerciseId === e.planExerciseId || s.exercise.slug === e.slug,
+      (s) =>
+        s.planExerciseId === e.planExerciseId || s.exercise.slug === e.slug,
     ),
   }));
   return (
     <div className="space-y-4">
-      <QuickReport
-        sessions={report.sessions}
-        name={report.patient.displayName}
-        now={now}
-      />
-      <Card title="7 hari terakhir" icon={CalendarDays}>
-        <WeekStrip sessions={report.sessions} now={now} />
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-          <span className="inline-flex items-center gap-1">
-            <Check size={12} aria-hidden /> Selesai
-          </span>
-          <span aria-hidden>·</span>
-          <span className="inline-flex items-center gap-1">
-            <Clock size={12} aria-hidden /> Ditunda
-          </span>
-          <span aria-hidden>·</span>
-          <span className="inline-flex items-center gap-1">
-            <X size={12} aria-hidden /> Tidak selesai
-          </span>
-          <span aria-hidden>·</span>
-          <span className="inline-flex items-center gap-1 text-danger">
-            <BellRing size={12} aria-hidden /> Ada peringatan
-          </span>
-        </div>
-      </Card>
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <QuickReport
+          sessions={report.sessions}
+          name={report.patient.displayName}
+          now={now}
+        />
+        <Card title="7 hari terakhir" icon={CalendarDays}>
+          <WeekStrip sessions={report.sessions} now={now} />
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-muted">
+            <span className="inline-flex items-center gap-1">
+              <Check size={12} aria-hidden /> Selesai
+            </span>
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-1">
+              <Clock size={12} aria-hidden /> Ditunda
+            </span>
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-1">
+              <X size={12} aria-hidden /> Tidak selesai
+            </span>
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-1 text-danger">
+              <BellRing size={12} aria-hidden /> Ada peringatan
+            </span>
+          </div>
+        </Card>
+      </div>
 
-      {byEx.map(({ e, s }) => {
-        const info = exerciseInfo(e.slug, e.name);
-        const best = s
-          .filter((x) => x.attempt)
-          .sort(
-            (a, b) =>
-              (b.attempt?.maxAngleDeg ?? 0) - (a.attempt?.maxAngleDeg ?? 0),
-          )[0];
-        return (
-          <ExerciseReport
-            key={e.planExerciseId}
-            title={info.title}
-            slug={e.slug}
-            sessions={s}
-            best={best}
-            now={now}
-          />
-        );
-      })}
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        {byEx.map(({ e, s }) => {
+          const info = exerciseInfo(e.slug, e.name);
+          const best = s
+            .filter((x) => x.attempt)
+            .sort(
+              (a, b) =>
+                (b.attempt?.maxAngleDeg ?? 0) - (a.attempt?.maxAngleDeg ?? 0),
+            )[0];
+          return (
+            <ExerciseReport
+              key={e.planExerciseId}
+              title={info.title}
+              slug={e.slug}
+              sessions={s}
+              best={best}
+              now={now}
+            />
+          );
+        })}
+      </div>
 
       <Card title="Alerts" icon={OctagonAlert}>
         {report.alerts.length === 0 ? (
@@ -884,22 +970,26 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
                   <span className="font-medium">
                     {exerciseInfo(a.exercise.slug, a.exercise.name).title}
                   </span>
-                  <span className="text-xs text-muted">
+                  <span className="text-base text-muted">
                     {dayWord(a.createdAt, now)} {time(a.createdAt)}
                   </span>
                 </div>
                 {a.breach && (
-                  <p className="text-sm">
+                  <p className="mt-1 text-base leading-snug tabular-nums">
                     {a.breach.kind === "ANGLE"
-                      ? "Lengan naik"
-                      : "Gerakan secepat"}{" "}
-                    {Math.round(a.breach.value)}
-                    {a.breach.kind === "ANGLE" ? "°" : "°/s"}, lewat batas
-                    terapis {Math.round(a.breach.limit)}
-                    {a.breach.kind === "ANGLE" ? "°" : "°/s"}.
+                      ? "Lengan naik "
+                      : "Gerakan secepat "}
+                    <strong className="font-bold text-danger">
+                      {Math.round(a.breach.value)}
+                      {a.breach.kind === "ANGLE" ? "°" : "°/s"}
+                    </strong>
+                    <span className="text-sm text-muted">
+                      , lewat batas terapis {Math.round(a.breach.limit)}
+                      {a.breach.kind === "ANGLE" ? "°" : "°/s"}
+                    </span>
                   </p>
                 )}
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-base text-muted">
                   {a.status === "ACKNOWLEDGED"
                     ? "Terapis udah lihat."
                     : a.status === "FALSE_ALARM"
@@ -925,7 +1015,8 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
             {show < report.sessions.length && (
               <Button
                 variant="ghost"
-                className="mt-2 w-full"
+                stable
+                className="mt-2 min-h-12 w-full"
                 onClick={() => setShow(show + 10)}
               >
                 Lihat lagi
@@ -992,153 +1083,155 @@ export function GuideView() {
       <p className="px-1 text-base text-muted">
         Panduan membaca informasi di aplikasi
       </p>
-      <Card title="Garis merah menunjukkan batas gerakan" icon={Hand}>
-        <p className="text-base">
-          Terapis menentukan batas maksimal gerakan lengan pasien. Garis
-          putus-putus merah menunjukkan batas tersebut, sedangkan area hijau
-          menunjukkan zona gerakan yang masih diperbolehkan.
-        </p>
-        <SessionReplay
-          className="mt-3"
-          slug="shoulder-flexion"
-          peak={78}
-          limit={90}
-          title="Contoh: latihan yang aman"
-        />
-        <p className="mt-2 text-sm text-muted">
-          Perhatikan gerakan lengan yang naik dan turun tanpa melewati garis
-          merah. Angka sudut dan bar akan tetap berwarna hijau selama gerakan
-          berada dalam batas.
-        </p>
-      </Card>
-      <Card title="Gerakan melewati batas" icon={OctagonAlert}>
-        <p className="text-base">
-          Ketika lengan melewati garis merah, HP akan memberikan peringatan
-          suara. Latihan juga dapat dijeda otomatis jika fitur tersebut
-          diaktifkan oleh terapis.
-        </p>
-        <SessionReplay
-          className="mt-3"
-          slug="shoulder-flexion"
-          peak={104}
-          limit={90}
-          title="Contoh: lewat batas"
-        />
-        <p className="mt-2 text-sm text-muted">
-          Jika peringatan muncul, bantu pasien menghentikan gerakan dan
-          beristirahat sejenak. Tanyakan apakah pasien merasa nyaman atau
-          mengalami keluhan.
-        </p>
-      </Card>
-      <Card title="Tekuk siku di meja" icon={Hand}>
-        <p className="text-base">
-          Pada latihan kedua, siku tetap bertumpu di meja sementara lengan bawah
-          diangkat dan diturunkan. Garis merah tetap menunjukkan batas gerakan
-          yang ditetapkan terapis.
-        </p>
-        <SessionReplay
-          className="mt-3"
-          slug="elbow-flexion"
-          peak={95}
-          limit={110}
-          title="Contoh: tekuk siku"
-        />
-      </Card>
-      <GuideItem pic={<RepDemo />} title="Repetisi (Reps)">
-        <p>
-          1 repetisi dihitung setiap kali lengan diangkat lalu diturunkan
-          kembali. HP menghitungnya secara otomatis selama latihan.
-        </p>
-      </GuideItem>
-      <GuideItem
-        pic={
-          <div className="grid size-[100px] place-items-center rounded-2xl bg-surface-2">
-            <Gauge size={42} className="text-warning" aria-hidden />
-          </div>
-        }
-        title="Kecepatan Gerakan (Speed)"
-      >
-        <p>
-          Menunjukkan seberapa cepat lengan bergerak. Kecepatan gerakan dipantau
-          berdasarkan batas yang ditetapkan terapis.
-        </p>
-        <ZoneBar className="mt-2" value={40} limit={120} unit="°/s" />
-        <p className="pt-1 text-sm font-medium text-muted">
-          Batas kecepatan: 120°/detik
-        </p>
-      </GuideItem>
-      <GuideItem
-        pic={
-          <div className="grid size-[100px] place-items-center rounded-2xl bg-danger-soft">
-            <Unplug size={42} className="text-danger" aria-hidden />
-          </div>
-        }
-        title="Pemantauan Terhenti"
-      >
-        <p>
-          Jika layar HP terkunci atau aplikasi tertutup, sensor tidak dapat
-          memantau gerakan. Latihan akan dijeda otomatis sampai pemantauan
-          kembali tersedia.
-        </p>
-        <p className="pt-1 font-semibold">Apa yang perlu dilakukan?</p>
-        <p className="text-muted">
-          Buka kembali aplikasi Rehat di HP pasien dan pastikan sensor dapat
-          memantau gerakan sebelum melanjutkan latihan.
-        </p>
-      </GuideItem>
-      <GuideItem
-        pic={
-          <div className="grid size-[100px] place-items-center gap-1 rounded-2xl bg-surface-2">
-            <span className="flex gap-1">
-              <span className="grid size-7 place-items-center rounded-full bg-success text-white">
-                <Check size={15} aria-hidden />
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <Card title="Garis merah menunjukkan batas gerakan" icon={Hand}>
+          <p className="text-base">
+            Terapis menentukan batas maksimal gerakan lengan pasien. Garis
+            putus-putus merah menunjukkan batas tersebut, sedangkan area hijau
+            menunjukkan zona gerakan yang masih diperbolehkan.
+          </p>
+          <SessionReplay
+            className="mt-3"
+            slug="shoulder-flexion"
+            peak={78}
+            limit={90}
+            title="Contoh: latihan yang aman"
+          />
+          <p className="mt-2 text-base text-muted">
+            Perhatikan gerakan lengan yang naik dan turun tanpa melewati garis
+            merah. Angka sudut dan bar akan tetap berwarna hijau selama gerakan
+            berada dalam batas.
+          </p>
+        </Card>
+        <Card title="Gerakan melewati batas" icon={OctagonAlert}>
+          <p className="text-base">
+            Ketika lengan melewati garis merah, HP akan memberikan peringatan
+            suara. Latihan juga dapat dijeda otomatis jika fitur tersebut
+            diaktifkan oleh terapis.
+          </p>
+          <SessionReplay
+            className="mt-3"
+            slug="shoulder-flexion"
+            peak={104}
+            limit={90}
+            title="Contoh: lewat batas"
+          />
+          <p className="mt-2 text-base text-muted">
+            Jika peringatan muncul, bantu pasien menghentikan gerakan dan
+            beristirahat sejenak. Tanyakan apakah pasien merasa nyaman atau
+            mengalami keluhan.
+          </p>
+        </Card>
+        <Card title="Tekuk siku di meja" icon={Hand}>
+          <p className="text-base">
+            Pada latihan kedua, siku tetap bertumpu di meja sementara lengan
+            bawah diangkat dan diturunkan. Garis merah tetap menunjukkan batas
+            gerakan yang ditetapkan terapis.
+          </p>
+          <SessionReplay
+            className="mt-3"
+            slug="elbow-flexion"
+            peak={95}
+            limit={110}
+            title="Contoh: tekuk siku"
+          />
+        </Card>
+        <GuideItem pic={<RepDemo />} title="Repetisi (Reps)">
+          <p>
+            1 repetisi dihitung setiap kali lengan diangkat lalu diturunkan
+            kembali. HP menghitungnya secara otomatis selama latihan.
+          </p>
+        </GuideItem>
+        <GuideItem
+          pic={
+            <div className="grid size-[100px] place-items-center rounded-2xl bg-surface-2">
+              <Gauge size={42} className="text-warning" aria-hidden />
+            </div>
+          }
+          title="Kecepatan Gerakan (Speed)"
+        >
+          <p>
+            Menunjukkan seberapa cepat lengan bergerak. Kecepatan gerakan
+            dipantau berdasarkan batas yang ditetapkan terapis.
+          </p>
+          <ZoneBar className="mt-2" value={40} limit={120} unit="°/s" />
+          <p className="pt-1 text-base font-medium text-muted">
+            Batas kecepatan: 120°/detik
+          </p>
+        </GuideItem>
+        <GuideItem
+          pic={
+            <div className="grid size-[100px] place-items-center rounded-2xl bg-danger-soft">
+              <Unplug size={42} className="text-danger" aria-hidden />
+            </div>
+          }
+          title="Pemantauan Terhenti"
+        >
+          <p>
+            Jika layar HP terkunci atau aplikasi tertutup, sensor tidak dapat
+            memantau gerakan. Latihan akan dijeda otomatis sampai pemantauan
+            kembali tersedia.
+          </p>
+          <p className="pt-1 font-semibold">Apa yang perlu dilakukan?</p>
+          <p className="text-muted">
+            Buka kembali aplikasi Rehat di HP pasien dan pastikan sensor dapat
+            memantau gerakan sebelum melanjutkan latihan.
+          </p>
+        </GuideItem>
+        <GuideItem
+          pic={
+            <div className="grid size-[100px] place-items-center gap-1 rounded-2xl bg-surface-2">
+              <span className="flex gap-1">
+                <span className="grid size-7 place-items-center rounded-full bg-success text-success-fg">
+                  <Check size={15} aria-hidden />
+                </span>
+                <span className="grid size-7 place-items-center rounded-full bg-warning-soft text-warning">
+                  <Clock size={15} aria-hidden />
+                </span>
+                <span className="grid size-7 place-items-center rounded-full bg-surface text-muted">
+                  <X size={15} aria-hidden />
+                </span>
               </span>
-              <span className="grid size-7 place-items-center rounded-full bg-warning-soft text-warning">
-                <Clock size={15} aria-hidden />
-              </span>
-              <span className="grid size-7 place-items-center rounded-full bg-surface text-muted">
-                <X size={15} aria-hidden />
-              </span>
-            </span>
-          </div>
-        }
-        title="Status Latihan"
-      >
-        <p className="font-semibold">
-          Selesai, Ditunda, atau Tidak Dapat Diselesaikan
-        </p>
-        <p>
-          Status ini merupakan catatan aktivitas latihan, bukan penilaian
-          keberhasilan pasien. Jika latihan tidak dapat diselesaikan, informasi
-          tersebut tetap membantu terapis mengevaluasi dan menyesuaikan program
-          latihan.
-        </p>
-      </GuideItem>
-      <GuideItem
-        pic={
-          <div className="grid size-[100px] place-items-center rounded-2xl bg-danger">
-            <Siren size={42} className="text-danger-fg" aria-hidden />
-          </div>
-        }
-        title="Kapan Menggunakan SOS?"
-      >
-        <p>
-          Segera cari bantuan medis jika pasien mengalami gejala baru seperti
-          wajah mencong, lengan tiba-tiba melemah, bicara pelo, atau terjatuh.
-          Jangan menunggu gejala membaik. Gunakan tombol <b>SOS</b> untuk
-          menghubungi layanan darurat.
-        </p>
-        <p className="pt-1 text-sm">
-          <b>119</b> · Layanan darurat medis
-          <br />
-          <b>112</b> · Layanan darurat umum (sesuai ketersediaan wilayah)
-        </p>
-        <p className="pt-1 text-sm text-muted">
-          <b>Penting:</b> Rehat bukan alat diagnosis medis dan tidak dapat
-          menilai kondisi pasien. Jika muncul gejala yang mengkhawatirkan,
-          segera cari bantuan medis.
-        </p>
-      </GuideItem>
+            </div>
+          }
+          title="Status Latihan"
+        >
+          <p className="font-semibold">
+            Selesai, Ditunda, atau Tidak Dapat Diselesaikan
+          </p>
+          <p>
+            Status ini merupakan catatan aktivitas latihan, bukan penilaian
+            keberhasilan pasien. Jika latihan tidak dapat diselesaikan,
+            informasi tersebut tetap membantu terapis mengevaluasi dan
+            menyesuaikan program latihan.
+          </p>
+        </GuideItem>
+        <GuideItem
+          pic={
+            <div className="grid size-[100px] place-items-center rounded-2xl bg-danger">
+              <Siren size={42} className="text-danger-fg" aria-hidden />
+            </div>
+          }
+          title="Kapan Menggunakan SOS?"
+        >
+          <p>
+            Segera cari bantuan medis jika pasien mengalami gejala baru seperti
+            wajah mencong, lengan tiba-tiba melemah, bicara pelo, atau terjatuh.
+            Jangan menunggu gejala membaik. Gunakan tombol <b>SOS</b> untuk
+            menghubungi layanan darurat.
+          </p>
+          <p className="pt-1 text-base">
+            <b>119</b> · Layanan darurat medis
+            <br />
+            <b>112</b> · Layanan darurat umum (sesuai ketersediaan wilayah)
+          </p>
+          <p className="pt-1 text-base text-muted">
+            <b>Penting:</b> Rehat bukan alat diagnosis medis dan tidak dapat
+            menilai kondisi pasien. Jika muncul gejala yang mengkhawatirkan,
+            segera cari bantuan medis.
+          </p>
+        </GuideItem>
+      </div>
     </div>
   );
 }

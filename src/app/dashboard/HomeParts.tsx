@@ -188,7 +188,7 @@ export function Greeting({
 }
 
 const field =
-  "h-12 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-lg focus:border-primary focus:outline-none";
+  "h-12 w-full rounded-(--radius-control) border-2 border-border-control bg-surface px-3 text-lg focus:border-primary focus:outline-none";
 
 /** "+ Pasien baru" pill that morphs into the form, and back after the patient is added. */
 export function AddPatient({
@@ -558,8 +558,8 @@ export function HelpAck({
             })}
           </div>
           <p className="text-xs text-muted">
-            Catatan: Jika pasien telah menyelesaikan masa rehabilitasi dan
-            perlu dikeluarkan dari daftar pasien aktif, gunakan tombol{" "}
+            Catatan: Jika pasien telah menyelesaikan masa rehabilitasi dan perlu
+            dikeluarkan dari daftar pasien aktif, gunakan tombol{" "}
             <b>Keluarkan</b> di pojok kanan atas.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">

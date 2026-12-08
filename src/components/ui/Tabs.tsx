@@ -65,7 +65,7 @@ export function Tabs<T extends string>({
             onMouseEnter={() => setHover(t)}
             whileTap={{ scale: 0.94 }}
             className={cn(
-              "relative flex items-center gap-2 rounded-xl px-3.5 text-base font-semibold transition-colors",
+              "relative flex cursor-pointer items-center gap-2 rounded-xl px-3.5 text-base font-semibold transition-colors",
               stack
                 ? "min-h-11 py-1.5 text-left"
                 : dense

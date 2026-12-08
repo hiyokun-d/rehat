@@ -76,7 +76,7 @@ export function IoTPage({
             <h2 className="font-display text-xl font-semibold">
               Pasang sensor
             </h2>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-base text-muted">
               Dua pod: satu di bicep, satu di forearm.
             </p>
           </div>
@@ -84,7 +84,7 @@ export function IoTPage({
         <IoTPreview />
 
         {pair === "found" ? (
-          <output className="block space-y-2 rounded-(--radius-control) bg-success-soft p-3 text-sm leading-relaxed text-text">
+          <output className="block space-y-2 rounded-(--radius-control) bg-success-soft p-3 text-base leading-relaxed text-text">
             <span className="flex items-start gap-2">
               <CheckCircle2
                 size={18}
@@ -105,7 +105,7 @@ export function IoTPage({
             </span>
           </output>
         ) : (
-          <output className="flex items-center gap-2 rounded-(--radius-control) bg-surface-2 p-3 text-sm">
+          <output className="flex items-center gap-2 rounded-(--radius-control) bg-surface-2 p-3 text-base">
             <Bluetooth size={18} className="shrink-0 text-muted" aria-hidden />
             {pair === "idle"
               ? "Belum cari perangkat."
@@ -115,10 +115,11 @@ export function IoTPage({
 
         <Button
           variant={pair === "found" ? "secondary" : "primary"}
+          stable
           icon={pair === "found" ? RefreshCw : Bluetooth}
           onClick={search}
           disabled={pair === "searching"}
-          className="w-full"
+          className="min-h-12 w-full"
         >
           {pair === "found" ? "Cari lagi" : "Cari perangkat"}
         </Button>
@@ -128,6 +129,7 @@ export function IoTPage({
 
       <Button
         size="xl"
+        stable
         icon={Play}
         onClick={onStart}
         disabled={pair !== "found"}
@@ -153,7 +155,7 @@ export function IoTPage({
           {DANGER.map(({ icon: Icon, text }) => (
             <li
               key={text}
-              className="flex items-start gap-2 text-sm leading-relaxed"
+              className="flex items-start gap-2 text-base leading-relaxed"
             >
               <Icon
                 size={18}
@@ -164,7 +166,7 @@ export function IoTPage({
             </li>
           ))}
         </ul>
-        <p className="text-sm text-muted">
+        <p className="text-base text-muted">
           Ada tanda stroke atau keadaan darurat? Pencet SOS.
         </p>
         <EmergencyCall variant="block" extra={emergencyExtra} />
