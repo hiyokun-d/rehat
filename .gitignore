@@ -49,3 +49,6 @@ next-env.d.ts
 /public/litert/
 /public/asl/
 /src/generated/
+
+# local research notes (not for the repo)
+docs/RESEARCH.md
