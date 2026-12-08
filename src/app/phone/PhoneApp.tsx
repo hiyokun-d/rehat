@@ -72,9 +72,11 @@ import { playChime, unlockAudioOnFirstTap } from "@/lib/chime";
 import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db";
 import { type DeviceIdentity, getDeviceIdentity } from "@/lib/device";
+import { isLaptop } from "@/lib/deviceLabel";
 import { vibrateCue } from "@/lib/haptics";
 import type { Placement } from "@/lib/live/placement";
 import { isPlacement, placementLabel } from "@/lib/live/placement";
+import { buildRoster, takenPlacements } from "@/lib/live/roster";
 import { CUES } from "@/lib/rehab/cues";
 import {
   EXERCISES,
@@ -104,6 +106,7 @@ import {
 import { AccountCard } from "./AccountCard";
 import { ActingHistory } from "./ActingHistory";
 import { ActingStrip } from "./ActingStrip";
+import { DeviceRoster, LaptopNotice } from "./DeviceRoster";
 import { LimitsMissing } from "./LimitsMissing";
 import { LiveHero } from "./LiveHero";
 import { LiveInfo } from "./LiveInfo";
@@ -183,7 +186,12 @@ export function PhoneApp() {
   const [reporter, setReporter] = useState<Reporter>("patient");
   const [caps, setCaps] = useState<Capability[]>([]);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
-  const [placement, setPlacement] = useState<Placement | null>(null);
+  const [savedPlacement, setPlacement] = useState<Placement | null>(null);
+  // A laptop / desktop browser has no motion sensor: it is labelled "Laptop" in the room and
+  // never claims a body spot, even if a placement was saved earlier in this browser. Detected
+  // after mount (no navigator on the server).
+  const [laptop, setLaptop] = useState(false);
+  const placement = laptop ? null : savedPlacement;
   const [sensorMode, setSensorMode] = useState<"phone" | "iot">("phone");
   // Team request (30 Nov): the Akun tab only shows what a patient needs. Local LAN screen,
   // sensor capability list and the no-sensor tools (synthetic data, BLE, replay) stay reachable
@@ -272,6 +280,7 @@ export function PhoneApp() {
     actingFor: backend.acting?.id ?? null,
     device,
     placement,
+    hasSensor: !laptop,
     onPause: () => sessionRef.current?.pause(),
     onRefreshBundle: () => void backend.refreshBundle(true),
     onPing: (kind) => {
@@ -282,6 +291,14 @@ export function PhoneApp() {
       if (kind === "find") speak("HP ini di sini.");
     },
   });
+  // Everyone strapped on this patient right now, and which spots the OTHER devices hold.
+  const inRoom = patientLive.isPatient === true || !!backend.acting;
+  const { me: liveMe, peers: livePeers } = patientLive;
+  const roster = useMemo(
+    () => (liveMe ? buildRoster(liveMe, livePeers) : []),
+    [liveMe, livePeers],
+  );
+  const taken = useMemo(() => takenPlacements(roster), [roster]);
   const liveSend = patientLive.send;
   const sayNurse = useCallback((t: string) => speak(t), []);
   const sendAll = useCallback(
@@ -334,6 +351,7 @@ export function PhoneApp() {
   useEffect(() => {
     if (!window.isSecureContext) setProblem("insecure");
     setCaps(detectCapabilities());
+    setLaptop(isLaptop());
     // Opened from the QR on a screen: /phone?room=1234 pre-fills the code.
     // The user still taps Mulai, because iOS only grants motion access from a tap.
     const room = new URLSearchParams(location.search).get("room");
@@ -837,8 +855,12 @@ export function PhoneApp() {
                       </button>
                     </Disclosure>
                   )}
+                {inRoom && (
+                  <DeviceRoster roster={roster} state={patientLive.state} />
+                )}
                 {sensorMode === "phone" ? (
                   <>
+<<<<<<< HEAD
                     {serverExercises.length > 0 ? (
                       <>
                         <Card title="Latihan dari terapis" icon={ListChecks}>
@@ -862,10 +884,18 @@ export function PhoneApp() {
                           />
                         </Disclosure>
                       </>
+=======
+                    {laptop ? (
+                      <LaptopNotice />
+>>>>>>> 239f9c2 (adding an icon on mobile to show where the each device placement)
                     ) : (
                       <PlacementPicker
                         value={placement}
                         onChange={changePlacement}
+<<<<<<< HEAD
+=======
+                        taken={taken}
+>>>>>>> 239f9c2 (adding an icon on mobile to show where the each device placement)
                       />
                     )}
                     {!backend.acting && (
@@ -1303,8 +1333,26 @@ export function PhoneApp() {
                   />
                 </div>
               )}
+<<<<<<< HEAD
               <PlacementPicker value={placement} onChange={changePlacement} />
               <p className="mt-2 text-base text-muted">
+=======
+              {inRoom && (
+                <div className="mb-4">
+                  <DeviceRoster roster={roster} state={patientLive.state} />
+                </div>
+              )}
+              {laptop ? (
+                <LaptopNotice />
+              ) : (
+                <PlacementPicker
+                  value={placement}
+                  onChange={changePlacement}
+                  taken={taken}
+                />
+              )}
+              <p className="mt-2 text-sm text-muted">
+>>>>>>> 239f9c2 (adding an icon on mobile to show where the each device placement)
                 Ganti posisi HP sebelum kalibrasi. Batasnya tetap dari terapis.
               </p>
               <div className="mt-4 grid gap-2">

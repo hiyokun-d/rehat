@@ -25,6 +25,10 @@ export interface LivePeer {
   placement?: Placement;
   /** Who is signed in on that device: PATIENT, CAREGIVER, THERAPIST (display only). */
   account?: string;
+  /** When this device opened the page (its own clock, ms). Orders devices: 1st, 2nd, 3rd. */
+  since?: number;
+  /** false = a laptop / desktop browser: no motion sensor, so it has no placement. */
+  sensor?: boolean;
 }
 
 export interface LiveMsg<P = unknown> {

@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import {
   normalizePlacement,
   type Placement,
+  placementKey,
   placementLabel,
   SEGMENTS,
   type Segment,
@@ -42,16 +43,33 @@ export function PlacementPicker({
   value,
   onChange,
   device = "HP",
+  taken,
 }: {
   value: Placement | null;
   onChange: (p: Placement) => void;
   /** What is being strapped on: "HP" (Mobile tab) or "Pod" (IoT tab). */
   device?: "HP" | "Pod";
+  /** Spots another device already uses: placementKey -> its name ("HP 2"). Cannot be picked. */
+  taken?: Record<string, string>;
 }) {
   const side: Side = value?.side && value.side !== "C" ? value.side : "R";
   const axial = value ? SEGMENTS[value.segment].axial : false;
+  const takenBy = (segment: Segment, s: Side = side) =>
+    taken?.[placementKey(normalizePlacement({ segment, side: s }))];
   const pick = (segment: Segment, s: Side = side) => {
     const next = normalizePlacement({ segment, side: s });
+    const by = takenBy(segment, s);
+    if (by) {
+      // One spot = one device. Say who is there instead of silently doing nothing.
+      showIsland({
+        tone: "warning",
+        title: `Udah ada ${by} di sini`,
+        sub: `${placementLabel(next)}: pilih posisi lain`,
+        body: next,
+        ms: 2200,
+      });
+      return;
+    }
     onChange(next);
     // A small confirmation in the island: the R turns into a little body with this part lit.
     showIsland({
@@ -62,17 +80,32 @@ export function PlacementPicker({
       ms: 1400,
     });
   };
-  const segChip = (seg: Segment) => (
-    <button
-      key={seg}
-      type="button"
-      aria-pressed={value?.segment === seg}
-      className={choiceChip(value?.segment === seg)}
-      onClick={() => pick(seg)}
-    >
-      {SEGMENTS[seg].label}
-    </button>
-  );
+  const segChip = (seg: Segment) => {
+    const active = value?.segment === seg;
+    // Our own spot stays normal even if someone else is on it; the device list flags that.
+    const by = active ? undefined : takenBy(seg);
+    return (
+      <button
+        key={seg}
+        type="button"
+        aria-pressed={active}
+        aria-disabled={!!by}
+        className={cn(
+          choiceChip(active),
+          "inline-flex items-center justify-center gap-2",
+          by && "border-dashed opacity-60",
+        )}
+        onClick={() => pick(seg)}
+      >
+        {SEGMENTS[seg].label}
+        {by && (
+          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-text">
+            {by}
+          </span>
+        )}
+      </button>
+    );
+  };
   return (
     <Card title={`${device} ini dipasang di mana?`} icon={MapPin}>
       {/* Side only means something for arms and legs; Dada / Kepala sit below the plain divider

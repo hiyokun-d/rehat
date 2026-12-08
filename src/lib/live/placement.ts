@@ -49,6 +49,9 @@ export function placementLabel(p: Placement): string {
   return seg.axial ? seg.label : `${seg.label} ${SIDE_LABEL[p.side]}`;
 }
 
+/** One string per body spot, e.g. "forearm:L". Two devices with the same key are in one place. */
+export const placementKey = (p: Placement) => `${p.segment}:${p.side}`;
+
 /** Axial segments have no side; limbs must have one. Normalises user input. */
 export function normalizePlacement(p: Placement): Placement {
   if (SEGMENTS[p.segment].axial) return { segment: p.segment, side: "C" };

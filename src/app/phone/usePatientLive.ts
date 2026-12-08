@@ -33,6 +33,7 @@ export function usePatientLive({
   actingFor = null,
   device,
   placement,
+  hasSensor = true,
   onPause,
   onRefreshBundle,
   onPing,
@@ -42,6 +43,8 @@ export function usePatientLive({
   actingFor?: string | null;
   device: DeviceIdentity | null;
   placement: Placement | null;
+  /** false on a laptop / desktop browser: announced as "no sensor", and never with a placement. */
+  hasSensor?: boolean;
   onPause: () => void;
   onRefreshBundle: () => void;
   onPing?: (kind: PingKind) => void;
@@ -65,6 +68,8 @@ export function usePatientLive({
     };
   }, [userId]);
 
+  // When this page opened: every device sorts the room by it, so "HP 1, HP 2" match everywhere.
+  const [since] = useState(() => Date.now());
   const me: LivePeer | null = useMemo(
     () =>
       device
@@ -73,10 +78,15 @@ export function usePatientLive({
             role: "phone",
             label: device.label,
             account: actingFor ? "CAREGIVER" : "PATIENT",
-            ...(placement ? { placement } : {}),
+            since,
+            ...(hasSensor
+              ? placement
+                ? { placement }
+                : {}
+              : { sensor: false }),
           }
         : null,
-    [device, placement, actingFor],
+    [device, placement, actingFor, since, hasSensor],
   );
 
   const live = useLiveChannel({
@@ -135,6 +145,9 @@ export function usePatientLive({
   return {
     state: live.state,
     screens: live.peers.filter((p) => p.role === "screen").length,
+    /** This device as announced to the room, and everyone else in it (for the device list). */
+    me,
+    peers: live.peers,
     error: live.error,
     send,
     isPatient,
