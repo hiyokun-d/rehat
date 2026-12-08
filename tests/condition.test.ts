@@ -62,7 +62,7 @@ describe("phone condition", () => {
   test("extras", () => {
     const c = at(
       base({
-        rate: { hz: 12, dtMedianMs: 80, dtMaxMs: 200 },
+        rate: { hz: 25, dtMedianMs: 40, dtMaxMs: 80 },
         extras: {
           battery: { level: 0.1, charging: false },
         } as PhoneState["extras"],
@@ -73,6 +73,11 @@ describe("phone condition", () => {
     expect(c.extras.map((e) => e.code as string).sort()).toEqual(
       ["battery-low", "no-placement", "replay", "slow-rate"].sort(),
     );
+    expect(
+      at(base({ rate: { hz: 30, dtMedianMs: 33, dtMaxMs: 45 } })).extras.some(
+        (e) => e.code === "slow-rate",
+      ),
+    ).toBe(false);
   });
   test("worst of several phones", () => {
     const a = at(base()).primary;

@@ -25,7 +25,7 @@ export function CodeInput({
           onChange(e.target.value.replace(/\D/g, "").slice(0, length))
         }
         placeholder={"0".repeat(length)}
-        className="h-20 w-full rounded-(--radius-control) border-2 border-border bg-surface text-center text-5xl font-semibold tracking-[0.4em] tabular-nums placeholder:text-border focus:border-primary focus:outline-none"
+        className="h-20 w-full rounded-(--radius-control) border-2 border-border-control bg-surface text-center text-5xl font-semibold tracking-[0.4em] tabular-nums placeholder:text-border focus:border-primary focus:outline-none"
       />
     </label>
   );

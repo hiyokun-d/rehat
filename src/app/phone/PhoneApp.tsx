@@ -79,6 +79,7 @@ import { CUES } from "@/lib/rehab/cues";
 import {
   EXERCISES,
   type ExerciseId,
+  exerciseSegment,
   segmentExercise,
 } from "@/lib/rehab/defaults";
 import type { PhoneInfo, ScreenPayloads } from "@/lib/rehab/messages";
@@ -138,7 +139,7 @@ function TherapistLimitSummary({
 }) {
   return (
     <div className="space-y-3">
-      <p className="text-sm tabular-nums text-muted">
+      <p className="text-base tabular-nums text-muted">
         {isExample
           ? "Batas contoh (mode lokal)"
           : `Batas dari ${fromScreen ? "layar terapis" : "terapis"}`}
@@ -517,11 +518,12 @@ export function PhoneApp() {
   const signOutHeader = signedIn ? (
     <Button
       variant="danger"
-      size="sm"
+      size="md"
+      stable
       icon={LogOut}
       onClick={switchPatient}
       aria-label="Keluar"
-      className="rounded-full"
+      className="min-h-12 rounded-full"
     >
       Keluar
     </Button>
@@ -574,12 +576,12 @@ export function PhoneApp() {
         <button
           type="button"
           onClick={() => setView("main")}
-          className="mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+          className="mb-2 inline-flex min-h-12 cursor-pointer items-center gap-1.5 px-1 text-base font-semibold text-primary"
         >
-          <ArrowLeft size={16} aria-hidden /> Balik ke latihan
+          <ArrowLeft size={18} aria-hidden /> Balik ke latihan
         </button>
         {paired && (
-          <p className="flex items-center gap-2 text-sm text-muted">
+          <p className="flex items-center gap-2 text-base text-muted">
             <CloudCheck size={16} aria-hidden />
             {linked
               ? unsynced
@@ -613,7 +615,7 @@ export function PhoneApp() {
             <div className="text-lg font-semibold">
               Tersambung, kode {relay.roomId}
             </div>
-            <div className="text-sm text-muted">
+            <div className="text-base text-muted">
               {unsynced
                 ? `${unsynced} sesi belum terkirim`
                 : "Riwayat udah terkirim ke laptop"}
@@ -621,7 +623,9 @@ export function PhoneApp() {
           </div>
           <Button
             variant="ghost"
-            size="sm"
+            size="md"
+            stable
+            className="min-h-12"
             icon={Link2Off}
             onClick={() => {
               setCode("");
@@ -639,6 +643,7 @@ export function PhoneApp() {
             <Button
               variant="secondary"
               size="xl"
+              stable
               icon={ScanLine}
               onClick={() => setScanning(true)}
             >
@@ -654,15 +659,17 @@ export function PhoneApp() {
             Kosongin aja kalau latihan cuma pakai HP ini.
           </p>
           {paired && relay.state !== "open" && (
-            <p className="text-sm text-muted">
+            <p className="text-base text-muted">
               {signedIn
                 ? "Nyambung…"
                 : "Masuk dulu biar nyambung ke layar terapis. Latihan di HP ini tetap jalan."}
             </p>
           )}
-          {relay.error && <p className="text-sm text-danger">{relay.error}</p>}
+          {relay.error && (
+            <p className="text-base text-danger">{relay.error}</p>
+          )}
           {!canScan && (
-            <p className="text-sm text-muted">
+            <p className="text-base text-muted">
               iPhone: buka app Kamera, arahkan ke QR di laptop.
             </p>
           )}
@@ -684,6 +691,21 @@ export function PhoneApp() {
     backend.role !== "PATIENT"
   )
     return <WhoAreYou onPick={chooseWho} />;
+
+  const serverExercises = (Object.keys(EXERCISES) as ExerciseId[]).filter(
+    (id) => cache?.exercises[id]?.envelope,
+  );
+  const selectProgramExercise = (id: ExerciseId) => {
+    const nextPlacement: Placement = {
+      segment: exerciseSegment(id),
+      side: placement && placement.side !== "C" ? placement.side : "R",
+    };
+    setPlacement(nextPlacement);
+    getDb()
+      .settings.put({ key: PLACEMENT_KEY, value: nextPlacement })
+      .catch(() => {});
+    changeConfig(applyBundle({ ...s.config, exercise: id }, cache));
+  };
 
   if (!started || tab !== "train") {
     return (
@@ -740,7 +762,7 @@ export function PhoneApp() {
                 </div>
                 {patientLive.isPatient && (
                   <Card title="Nyambung ke terapis" icon={MonitorSmartphone}>
-                    <p className="text-base">
+                    <p className="text-lg">
                       {patientLive.state === "open"
                         ? patientLive.screens > 0
                           ? "Terapis lagi mantau. Latihanmu langsung kelihatan di dashboard."
@@ -749,7 +771,7 @@ export function PhoneApp() {
                           ? (patientLive.error ?? "Live gagal nyambung.")
                           : "Nyambung…"}
                     </p>
-                    <p className="mt-1 text-sm text-muted">
+                    <p className="mt-1 text-base text-muted">
                       Tanpa internet latihan tetap jalan, sesinya dikirim nanti.
                     </p>
                     <div className="mt-3">
@@ -801,7 +823,7 @@ export function PhoneApp() {
                         (signedIn && patientLive.isPatient === false)
                       }
                     >
-                      <p className="text-sm text-muted">
+                      <p className="text-base text-muted">
                         Scan QR Code dari terapis atau masukkan kode untuk
                         menghubungkan aplikasi dengan akun terapis.
                       </p>
@@ -809,7 +831,7 @@ export function PhoneApp() {
                       <button
                         type="button"
                         onClick={() => setTab("account")}
-                        className="inline-flex min-h-11 w-full items-center justify-center rounded-(--radius-control) bg-surface-2 px-4 font-medium text-text transition-colors hover:bg-border/60"
+                        className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-(--radius-control) bg-surface-2 px-4 text-base font-medium text-text transition-colors hover:bg-border/60"
                       >
                         Buka halaman akun
                       </button>
@@ -817,10 +839,35 @@ export function PhoneApp() {
                   )}
                 {sensorMode === "phone" ? (
                   <>
-                    <PlacementPicker
-                      value={placement}
-                      onChange={changePlacement}
-                    />
+                    {serverExercises.length > 0 ? (
+                      <>
+                        <Card title="Latihan dari terapis" icon={ListChecks}>
+                          <Tabs<ExerciseId>
+                            stack
+                            items={serverExercises.map((id) => ({
+                              id,
+                              label: EXERCISES[id].name,
+                            }))}
+                            value={s.config.exercise}
+                            onChange={selectProgramExercise}
+                          />
+                        </Card>
+                        <Disclosure
+                          title="Ganti latihan / posisi HP"
+                          icon={SlidersHorizontal}
+                        >
+                          <PlacementPicker
+                            value={placement}
+                            onChange={changePlacement}
+                          />
+                        </Disclosure>
+                      </>
+                    ) : (
+                      <PlacementPicker
+                        value={placement}
+                        onChange={changePlacement}
+                      />
+                    )}
                     {!backend.acting && (
                       <div>
                         <div className="mb-2 text-base font-medium">
@@ -836,7 +883,7 @@ export function PhoneApp() {
                             r === "caregiver" && router.push("/care")
                           }
                         />
-                        <p className="mt-1 text-sm text-muted">
+                        <p className="mt-1 text-base text-muted">
                           Pendamping dapat menggunakan aplikasi tersendiri untuk
                           memantau latihan dan melihat laporan aktivitas pasien.
                         </p>
@@ -854,7 +901,7 @@ export function PhoneApp() {
 
                 {sensorMode === "phone" && (
                   <>
-                    <Button size="xl" icon={Play} onClick={begin}>
+                    <Button size="xl" stable icon={Play} onClick={begin}>
                       Mulai Latihan
                     </Button>
                     <p className="text-base text-muted">
@@ -874,7 +921,7 @@ export function PhoneApp() {
             {tab === "history" && (
               <div className="space-y-5">
                 {paired && (
-                  <p className="flex items-center gap-2 text-sm text-muted">
+                  <p className="flex items-center gap-2 text-base text-muted">
                     <CloudCheck size={16} aria-hidden />
                     {linked
                       ? unsynced
@@ -916,7 +963,7 @@ export function PhoneApp() {
                       menghubungkan aplikasi dengan akun terapis.
                     </p>
                     <CodeSignIn signedIn={signedIn} />
-                    <p className="mt-3 text-sm text-muted">
+                    <p className="mt-3 text-base text-muted">
                       Belum punya kode penghubung? Kamu tetap bisa mencoba
                       latihan tanpa menghubungkan akun terapis. Hasil latihan
                       hanya tersimpan di perangkat dan tidak dikirim ke terapis.
@@ -964,9 +1011,10 @@ export function PhoneApp() {
                     >
                       <Button
                         variant="secondary"
+                        stable
                         icon={FlaskConical}
                         onClick={synthetic}
-                        className="w-full"
+                        className="min-h-12 w-full"
                       >
                         Data buatan (bukan pengukuran)
                       </Button>
@@ -974,13 +1022,14 @@ export function PhoneApp() {
                         <div className="space-y-1">
                           <Button
                             variant="secondary"
+                            stable
                             icon={Bluetooth}
                             onClick={beginBle}
-                            className="w-full"
+                            className="min-h-12 w-full"
                           >
                             Sensor Bluetooth (eksperimen)
                           </Button>
-                          <p className="text-xs text-muted">
+                          <p className="text-base text-muted">
                             Buat sensor ESP32 Tier 1 (firmware belum ada). Nggak
                             bisa di iPhone.
                           </p>
@@ -1015,9 +1064,6 @@ export function PhoneApp() {
   const therapistOnly =
     !screenOwnsConfig && (patientLive.isPatient === true || !!backend.acting);
   const limitsMissing = therapistOnly && !therapistEnvelope;
-  const serverExercises = (Object.keys(EXERCISES) as ExerciseId[]).filter(
-    (id) => cache?.exercises[id]?.envelope,
-  );
   const { phase } = s.snap;
   const live = phase === "running" || phase === "paused";
   const breach = s.lastBreach;
@@ -1095,22 +1141,22 @@ export function PhoneApp() {
         )}
         {/* Always a visible way out (team, 1 Dec 2026: "I don't know how to get out"). While
           an exercise runs, leaving goes through Selesai / Stop below so the session is saved. */}
-        <div className="flex min-h-10 items-center justify-between gap-2">
+        <div className="flex min-h-12 items-center justify-between gap-2">
           {phase === "idle" ? (
             backend.acting ? (
               <Link
                 href={`/care?p=${backend.acting.id}`}
-                className="inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+                className="inline-flex min-h-12 cursor-pointer items-center gap-1.5 px-1 text-base font-semibold text-primary"
               >
-                <ArrowLeft size={16} aria-hidden /> Balik ke Care
+                <ArrowLeft size={18} aria-hidden /> Balik ke Care
               </Link>
             ) : (
               <button
                 type="button"
                 onClick={exitToStart}
-                className="inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+                className="inline-flex min-h-12 cursor-pointer items-center gap-1.5 px-1 text-base font-semibold text-primary"
               >
-                <ArrowLeft size={16} aria-hidden /> Keluar latihan
+                <ArrowLeft size={18} aria-hidden /> Keluar latihan
               </button>
             )
           ) : (
@@ -1191,9 +1237,13 @@ export function PhoneApp() {
         {phase === "idle" && (
           <>
             {stoppedSick && (
-              <Alert tone="info" title="Latihan dihentikan">
-                Kabari pendamping atau terapis kamu ya.
-              </Alert>
+              <div className="space-y-3">
+                <Alert tone="info" title="Latihan dihentikan">
+                  Kabari pendamping atau terapis kamu ya.
+                </Alert>
+                {patientLive.isPatient && <HelpButton />}
+                <EmergencyCall variant="block" />
+              </div>
             )}
             {/* The main action dock sits fixed below (outside PageIn) so it never gets clipped. */}
             {limitsMissing ? (
@@ -1225,7 +1275,7 @@ export function PhoneApp() {
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-base font-bold text-primary">
                       {i + 1}
                     </span>
-                    <span className="pt-0.5 text-base">{t}</span>
+                    <span className="pt-0.5 text-lg">{t}</span>
                   </li>
                 ))}
               </ol>
@@ -1254,24 +1304,32 @@ export function PhoneApp() {
                 </div>
               )}
               <PlacementPicker value={placement} onChange={changePlacement} />
-              <p className="mt-2 text-sm text-muted">
+              <p className="mt-2 text-base text-muted">
                 Ganti posisi HP sebelum kalibrasi. Batasnya tetap dari terapis.
               </p>
               <div className="mt-4 grid gap-2">
                 <Button
                   variant="secondary"
+                  stable
+                  className="min-h-12"
                   icon={ArrowLeft}
                   onClick={exitToStart}
                 >
                   Kembali ke awal
                 </Button>
                 {signedIn && (
-                  <Button variant="ghost" icon={LogOut} onClick={switchPatient}>
+                  <Button
+                    variant="ghost"
+                    stable
+                    className="min-h-12"
+                    icon={LogOut}
+                    onClick={switchPatient}
+                  >
                     Keluar / ganti pasien
                   </Button>
                 )}
                 {signedIn && backend.pending > 0 && (
-                  <p className="text-sm text-muted">
+                  <p className="text-base text-muted">
                     {backend.pending} sesi belum terkirim. Tetap aman di HP ini
                     dan dikirim pas akun ini masuk lagi.
                   </p>
@@ -1281,13 +1339,19 @@ export function PhoneApp() {
           </>
         )}
         {phase === "calibrating" && (
-          <p className="text-base text-muted">
+          <p className="text-lg text-muted">
             Goyang dikit nggak apa-apa. Kalau lengannya gerak, bar-nya mulai
             lagi dari awal.
           </p>
         )}
         {phase === "running" && (
-          <Button variant="ghost" icon={Crosshair} onClick={recalibrate}>
+          <Button
+            variant="ghost"
+            stable
+            className="min-h-12"
+            icon={Crosshair}
+            onClick={recalibrate}
+          >
             Kalibrasi ulang (reps balik ke 0)
           </Button>
         )}
@@ -1301,6 +1365,7 @@ export function PhoneApp() {
             </div>
             <Button
               size="xl"
+              stable
               icon={RotateCcw}
               onClick={s.resume}
               disabled={s.sensor !== "ok"}
@@ -1309,6 +1374,8 @@ export function PhoneApp() {
             </Button>
             <Button
               variant="secondary"
+              stable
+              className="min-h-12"
               icon={Crosshair}
               onClick={recalibrate}
               disabled={s.sensor !== "ok"}
@@ -1318,6 +1385,7 @@ export function PhoneApp() {
             <Button
               size="xl"
               variant="secondary"
+              stable
               icon={Square}
               onClick={s.stop}
             >
@@ -1326,6 +1394,7 @@ export function PhoneApp() {
             <Button
               size="xl"
               variant="danger"
+              stable
               icon={OctagonX}
               onClick={stopSick}
             >
@@ -1339,14 +1408,16 @@ export function PhoneApp() {
           onClose={patientLive.clearMessage}
           speak={sayNurse}
         />
-        {patientLive.isPatient && phase !== "calibrating" && <HelpButton />}
+        {patientLive.isPatient && phase !== "calibrating" && !stoppedSick && (
+          <HelpButton />
+        )}
 
         {screenOwnsConfig || serverVersion !== null || therapistOnly
           ? null
           : phase !== "calibrating" && (
               <Disclosure title="Atur latihan & batas" icon={ShieldAlert}>
                 {signedIn && (
-                  <p className="text-sm text-muted">
+                  <p className="text-base text-muted">
                     Mode lokal, nggak dikirim.
                   </p>
                 )}
@@ -1400,6 +1471,7 @@ export function PhoneApp() {
             <div className={ACTION_DOCK}>
               <Button
                 size="xl"
+                stable
                 icon={Crosshair}
                 onClick={calibrate}
                 disabled={s.sensor !== "ok" || limitsMissing}
@@ -1408,7 +1480,7 @@ export function PhoneApp() {
                 Start latihan
               </Button>
               {s.sensor !== "ok" && !limitsMissing && (
-                <p className="mt-1 text-center text-sm text-muted">
+                <p className="mt-1 text-center text-base text-muted">
                   Nunggu sensor nyala…
                 </p>
               )}
@@ -1419,6 +1491,7 @@ export function PhoneApp() {
               <Button
                 size="xl"
                 variant="secondary"
+                stable
                 icon={Square}
                 onClick={s.stop}
                 className="w-full"
@@ -1432,6 +1505,7 @@ export function PhoneApp() {
               <Button
                 size="xl"
                 variant="secondary"
+                stable
                 icon={Square}
                 onClick={s.stop}
               >
@@ -1440,6 +1514,7 @@ export function PhoneApp() {
               <Button
                 size="xl"
                 variant="danger"
+                stable
                 icon={OctagonX}
                 onClick={stopSick}
               >
@@ -1470,7 +1545,7 @@ function WhoAreYou({
       type="button"
       onClick={() => onPick(w)}
       whileTap={{ scale: 0.98 }}
-      className="flex w-full items-center gap-4 rounded-(--radius-card) border border-border/60 bg-surface p-5 text-left shadow-(--shadow-card)"
+      className="flex w-full cursor-pointer items-center gap-4 rounded-(--radius-card) border border-border/60 bg-surface p-5 text-left shadow-(--shadow-card)"
     >
       <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
         <Icon size={28} aria-hidden />

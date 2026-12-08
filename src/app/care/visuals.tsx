@@ -22,6 +22,11 @@ import {
 } from "@/components/care/BodyBuddy";
 import { ZoneBar } from "@/components/care/ZoneBar";
 import { zoneOf } from "@/lib/care/explain";
+import {
+  MIN_PAIR_DAY_GAP,
+  MIN_TREND_SPAN_DAYS,
+  theilSen,
+} from "@/lib/care/triage";
 import { cn } from "@/lib/cn";
 import type { Cond } from "@/lib/live/condition";
 import { exercisePlacement } from "@/lib/live/preview";
@@ -306,11 +311,21 @@ export function TrendLine({
   const sy = (y: number) =>
     H - 22 - ((y - y0) / Math.max(1, y1 - y0)) * (H - 30);
   const days = (x1 - x0) / 86_400_000;
-  const slope = days > 0 ? ((ys[ys.length - 1] - ys[0]) / days) * 7 : 0;
+  const slopePerDay =
+    days >= MIN_TREND_SPAN_DAYS
+      ? theilSen(
+          points.map((p, i) => ({ x: xs[i] / 86_400_000, y: p.maxDeg })),
+          2,
+          MIN_PAIR_DAY_GAP,
+        )
+      : null;
+  const slope = slopePerDay === null ? null : slopePerDay * 7;
   const headline =
-    Math.abs(slope) < 0.5
-      ? "Puncak sudut cenderung stabil."
-      : `Puncak sudut cenderung ${slope > 0 ? "naik" : "turun"} ${Math.abs(slope).toFixed(1)}° per minggu.`;
+    slope === null
+      ? "Sesinya belum cukup buat lihat arahnya."
+      : Math.abs(slope) < 0.5
+        ? "Puncak sudut cenderung stabil."
+        : `Puncak sudut cenderung ${slope > 0 ? "naik" : "turun"} ${Math.abs(slope).toFixed(1)}° per minggu.`;
   const fmtDay = (t: string) =>
     new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
   const h = hover != null ? points[hover] : null;

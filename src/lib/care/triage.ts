@@ -23,6 +23,9 @@ export const CANNOT_DO_FLAG = 2;
 export const BREACH_RISE_MIN = 2;
 export const ROM_DROP_DEG_PER_WEEK = -5;
 export const MIN_TREND_POINTS = 4;
+/** Require multi-day span and cross-day pairs so same-day sessions never blow up °/week. */
+export const MIN_TREND_SPAN_DAYS = 2;
+export const MIN_PAIR_DAY_GAP = 0.5;
 
 export type SessionStatus = "COMPLETED" | "CANNOT_DO" | "POSTPONED";
 
@@ -107,17 +110,19 @@ export function median(xs: readonly number[]): number | null {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** Theil–Sen slope of y over x. Pairs with equal x are skipped. Null below `min` points. */
+/** Theil–Sen slope of y over x. Pairs with |dx| <= minDx are skipped. Null below `min` points or no valid pairs. */
 export function theilSen(
   pts: readonly { x: number; y: number }[],
   min = MIN_TREND_POINTS,
+  minDx = 0,
 ): number | null {
   if (pts.length < min) return null;
   const slopes: number[] = [];
   for (let i = 0; i < pts.length; i++)
     for (let j = i + 1; j < pts.length; j++) {
       const dx = pts[j].x - pts[i].x;
-      if (dx !== 0) slopes.push((pts[j].y - pts[i].y) / dx);
+      if (dx !== 0 && Math.abs(dx) >= minDx)
+        slopes.push((pts[j].y - pts[i].y) / dx);
     }
   return median(slopes);
 }
@@ -151,12 +156,15 @@ export function overview(p: PatientFacts, now = Date.now()): PatientOverview {
     if (s.status === "COMPLETED" && s.maxAngleDeg !== null)
       byEx.set(s.exercise, [...(byEx.get(s.exercise) ?? []), s]);
   const trends: ExerciseTrend[] = [...byEx.entries()].map(([exercise, xs]) => {
-    const slopePerDay = theilSen(
-      xs.map((s) => ({
-        x: Date.parse(s.startedAt) / DAY_MS,
-        y: s.maxAngleDeg as number,
-      })),
-    );
+    const pts = xs.map((s) => ({
+      x: Date.parse(s.startedAt) / DAY_MS,
+      y: s.maxAngleDeg as number,
+    }));
+    const spanDays = pts.length >= 2 ? pts[pts.length - 1].x - pts[0].x : 0;
+    const slopePerDay =
+      spanDays >= MIN_TREND_SPAN_DAYS
+        ? theilSen(pts, MIN_TREND_POINTS, MIN_PAIR_DAY_GAP)
+        : null;
     return {
       exercise,
       sessions: xs.length,

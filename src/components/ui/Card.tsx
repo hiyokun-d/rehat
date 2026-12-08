@@ -17,6 +17,13 @@ const toneCls = {
   primary: "ring-2 ring-primary/40",
 };
 
+const iconToneCls = {
+  danger: "bg-danger-soft text-danger",
+  warning: "bg-warning-soft text-warning",
+  success: "bg-success-soft text-success",
+  primary: "bg-primary-soft text-primary",
+};
+
 export interface CardProps {
   title?: string;
   icon?: LucideIcon;
@@ -58,10 +65,15 @@ export function Card({
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
-              className="flex min-h-9 min-w-0 items-center gap-2.5 text-left"
+              className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2.5 text-left"
             >
               {Icon && (
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                <span
+                  className={cn(
+                    "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                    tone ? iconToneCls[tone] : "bg-primary-soft text-primary",
+                  )}
+                >
                   <Icon size={18} aria-hidden />
                 </span>
               )}
@@ -79,7 +91,12 @@ export function Card({
           ) : (
             <h2 className="flex items-center gap-2.5 text-lg font-semibold text-text">
               {Icon && (
-                <span className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                <span
+                  className={cn(
+                    "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                    tone ? iconToneCls[tone] : "bg-primary-soft text-primary",
+                  )}
+                >
                   <Icon size={18} aria-hidden />
                 </span>
               )}

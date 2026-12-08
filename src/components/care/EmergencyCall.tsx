@@ -32,7 +32,7 @@ export function EmergencyCall({
         aria-label="SOS: telepon 119 atau 112"
         title="SOS"
         className={cn(
-          "inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-danger font-semibold text-danger-fg transition-[background-color,transform] hover:bg-danger-hover active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger",
+          "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-danger font-semibold text-danger-fg transition-[background-color,transform] hover:bg-danger-hover active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger",
           variant === "pill" && "h-10 px-4 text-sm",
           variant === "icon" && "size-10",
           variant === "fab" &&

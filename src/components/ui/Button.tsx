@@ -20,7 +20,7 @@ import { cn } from "@/lib/cn";
 const variants = {
   primary: "bg-primary text-primary-fg hover:bg-primary-hover",
   secondary:
-    "bg-surface text-text border-2 border-border hover:border-primary/40 hover:bg-surface-2",
+    "bg-surface text-text border-2 border-border-control hover:border-primary/60 hover:bg-surface-2",
   danger: "bg-danger text-danger-fg hover:bg-danger-hover",
   ghost: "text-text hover:bg-surface-2",
 };
@@ -44,6 +44,8 @@ export interface ButtonProps
   loadingLabel?: string;
   successLabel?: string;
   errorLabel?: string;
+  /** Keep size/position steady (no pill morph, tap shrink, or Burst particles). Use on /phone. */
+  stable?: boolean;
   children?: React.ReactNode;
 }
 
@@ -135,6 +137,7 @@ export function Button({
   loadingLabel = "Memproses",
   successLabel = "Berhasil",
   errorLabel = "Gagal",
+  stable = false,
   disabled,
   className,
   children,
@@ -156,23 +159,28 @@ export function Button({
   return (
     <motion.button
       type={type}
-      // Size only: the pill narrows while busy. Position is never animated, so a button does not
-      // slide around when content above it changes.
-      layout="size"
-      transition={{
-        ...morph,
-        boxShadow:
-          status === "loading"
-            ? { duration: 1.4, repeat: Number.POSITIVE_INFINITY }
-            : { duration: 0.5, ease: cine },
-      }}
-      whileHover={disabled || busy ? undefined : { y: -1 }}
-      whileTap={disabled || busy ? undefined : { scale: 0.95 }}
+      // Size only: the pill narrows while busy unless `stable` is set (patient-facing controls
+      // stay steady for tremor/spasticity). Position is never animated.
+      layout={stable ? false : "size"}
+      transition={
+        stable
+          ? { duration: 0.15 }
+          : {
+              ...morph,
+              boxShadow:
+                status === "loading"
+                  ? { duration: 1.4, repeat: Number.POSITIVE_INFINITY }
+                  : { duration: 0.5, ease: cine },
+            }
+      }
+      whileHover={stable || disabled || busy ? undefined : { y: -1 }}
+      whileTap={stable || disabled || busy ? undefined : { scale: 0.95 }}
       animate={{
-        x: status === "error" && !reduce ? [0, -10, 8, -6, 3, 0] : 0,
+        x: status === "error" && !reduce && !stable ? [0, -10, 8, -6, 3, 0] : 0,
         // Glow follows the state: breathing teal while busy, green on done, red on error.
-        boxShadow:
-          status === "loading"
+        boxShadow: stable
+          ? "0 0 0 0 rgba(0,0,0,0)"
+          : status === "loading"
             ? [
                 glow("15,118,110"),
                 "0 0 0 12px rgba(15,118,110,0.04), 0 26px 50px -16px rgba(15,118,110,0.7)",
@@ -186,36 +194,48 @@ export function Button({
       }}
       disabled={disabled || busy}
       aria-busy={busy}
-      style={{ borderRadius: busy ? 999 : 12 }}
+      style={{ borderRadius: !stable && busy ? 999 : 12 }}
       className={cn(
-        "relative inline-flex items-center justify-center overflow-visible font-semibold transition-colors duration-300",
+        "relative inline-flex cursor-pointer items-center justify-center overflow-visible font-semibold transition-colors duration-300",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
         "disabled:cursor-not-allowed",
         disabled && !busy && "opacity-45 saturate-50",
         variants[variant],
-        status === "success" && "!bg-success !text-white !border-success",
-        status === "error" && "!bg-danger !text-white !border-danger",
+        status === "success" && "!bg-success !text-success-fg !border-success",
+        status === "error" && "!bg-danger !text-danger-fg !border-danger",
         sizes[size],
         className,
       )}
       {...rest}
     >
-      <Burst fire={status === "success" ? "ok" : null} />
+      {!stable && <Burst fire={status === "success" ? "ok" : null} />}
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={status}
-          layout="position"
+          layout={stable ? false : "position"}
           className="inline-flex items-center gap-[inherit]"
-          // Short slide + light blur while the label changes.
-          initial={{ opacity: 0, y: 10, filter: "blur(3px)" }}
-          animate={{
-            opacity: 1,
-            y: 0,
-            filter: "blur(0px)",
-            transitionEnd: { filter: "none" },
-          }}
-          exit={{ opacity: 0, y: -10, filter: "blur(3px)" }}
-          transition={{ duration: 0.22, ease: cine }}
+          // Short slide + light blur while the label changes (skipped when stable).
+          initial={
+            stable ? { opacity: 0 } : { opacity: 0, y: 10, filter: "blur(3px)" }
+          }
+          animate={
+            stable
+              ? { opacity: 1 }
+              : {
+                  opacity: 1,
+                  y: 0,
+                  filter: "blur(0px)",
+                  transitionEnd: { filter: "none" },
+                }
+          }
+          exit={
+            stable
+              ? { opacity: 0 }
+              : { opacity: 0, y: -10, filter: "blur(3px)" }
+          }
+          transition={
+            stable ? { duration: 0.12 } : { duration: 0.22, ease: cine }
+          }
         >
           {status === "loading" ? (
             <Ring size={iconSize} />

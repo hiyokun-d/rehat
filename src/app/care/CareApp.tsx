@@ -69,7 +69,7 @@ type Auth =
   | { kind: "in"; me: Me };
 
 const field =
-  "h-12 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-lg focus:border-primary focus:outline-none";
+  "h-12 w-full rounded-(--radius-control) border-2 border-border-control bg-surface px-3 text-lg focus:border-primary focus:outline-none";
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, { credentials: "same-origin", ...init });
@@ -249,7 +249,7 @@ function SignIn() {
           </Button>
         </form>
       </Card>
-      <p className="mt-4 text-center text-sm text-muted">
+      <p className="mt-4 text-center text-base text-muted">
         Kamu pasien?{" "}
         <Link href="/phone" className="font-semibold text-primary">
           Buka app latihan
@@ -406,11 +406,12 @@ function Linked({
   const signOut = (
     <Button
       variant="danger"
-      size="sm"
+      size="md"
+      stable
       icon={LogOut}
       onClick={onSignOut}
       aria-label="Keluar"
-      className="rounded-full"
+      className="min-h-12 rounded-full"
     >
       Keluar
     </Button>
@@ -452,7 +453,7 @@ function Linked({
         {me.displayName.trim().charAt(0).toUpperCase() || "?"}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-xs font-semibold tracking-wide text-muted uppercase">
+        <div className="text-base font-semibold tracking-wide text-muted uppercase">
           Hai, {me.displayName}
         </div>
         <h2 className="text-2xl leading-tight font-bold">
@@ -460,7 +461,7 @@ function Linked({
         </h2>
       </div>
       {listTab === "patients" && active.length > 0 && (
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-sm font-semibold text-muted">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-base font-semibold text-muted">
           <Users size={14} aria-hidden /> {active.length}
         </span>
       )}
@@ -653,48 +654,49 @@ function Dashboard({
       title="Rehat Care"
       subtitle="Buat pendamping di rumah"
       right={signOut}
-      narrow
       standalone
     >
       {/* Opening a patient: the page slides in from the right (going deeper). The bottom bar
           stays outside: a transformed parent would break its position: fixed. */}
-      <PageIn from="right" className="space-y-4">
+      <PageIn from="right" className="mx-auto max-w-5xl space-y-4">
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="-mb-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-primary"
+            className="-mb-2 inline-flex min-h-12 cursor-pointer items-center gap-1.5 px-1 text-base font-semibold text-primary"
           >
-            <ArrowLeft size={16} aria-hidden /> Semua pasien
+            <ArrowLeft size={18} aria-hidden /> Semua pasien
           </button>
         )}
         {/* The patient gets their own area, not the header (team, 1 Dec 2026). */}
-        <section className="flex items-center gap-3 rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
-          <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-fg">
-            {patient.displayName.trim().charAt(0).toUpperCase() || "?"}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold tracking-wide text-muted uppercase">
-              {self ? "Akun ini" : "Lagi kamu pantau"}
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-stretch">
+          <section className="flex items-center gap-3 rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
+            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-fg">
+              {patient.displayName.trim().charAt(0).toUpperCase() || "?"}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold tracking-wide text-muted uppercase">
+                {self ? "Akun ini" : "Lagi kamu pantau"}
+              </div>
+              <h2 className="text-2xl leading-tight font-bold break-words">
+                {patient.displayName}
+              </h2>
             </div>
-            <h2 className="text-2xl leading-tight font-bold break-words">
-              {patient.displayName}
-            </h2>
-          </div>
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold",
-              running
-                ? "bg-success-soft text-success"
-                : "bg-surface-2 text-muted",
-            )}
-          >
-            <Radio size={14} aria-hidden /> {running ? "Live" : "Off"}
-          </span>
-        </section>
-        <section className="rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
-          <NurseRow nurses={patient.nurses ?? []} watching={nurseWatching} />
-        </section>
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-base font-semibold",
+                running
+                  ? "bg-success-soft text-success"
+                  : "bg-surface-2 text-muted",
+              )}
+            >
+              <Radio size={14} aria-hidden /> {running ? "Live" : "Off"}
+            </span>
+          </section>
+          <section className="flex items-center rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)">
+            <NurseRow nurses={patient.nurses ?? []} watching={nurseWatching} />
+          </section>
+        </div>
         {error && (
           <Alert tone="danger" title="Report gagal load">
             {error}

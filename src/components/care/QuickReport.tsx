@@ -54,6 +54,74 @@ const FILL: Record<Tone, string> = {
 const toneOfRatio = (r: number): Tone =>
   r > 1 ? "danger" : r >= 0.85 ? "warning" : "ok";
 
+const LEGEND_BARS = [
+  { swatch: "bg-success", label: "Hijau", desc: "Dalam batas" },
+  { swatch: "bg-warning", label: "Kuning", desc: "Mendekati batas" },
+  { swatch: "bg-danger", label: "Merah", desc: "Melewati batas" },
+] as const;
+
+function renderSummary({
+  subj,
+  done,
+  over,
+  skipped,
+}: {
+  subj: string;
+  done: number;
+  over: number;
+  skipped: number;
+}) {
+  if (done === 0) {
+    return (
+      <>
+        <span className="font-semibold text-text">{subj}</span> belum memiliki
+        catatan sesi latihan dalam 7 hari terakhir.
+        {skipped ? (
+          <>
+            {" "}
+            <strong className="font-semibold text-text tabular-nums">
+              {skipped} sesi
+            </strong>{" "}
+            tercatat tertunda atau tidak dapat diselesaikan.
+          </>
+        ) : null}
+      </>
+    );
+  }
+  return (
+    <>
+      <span className="font-semibold text-text">{subj}</span> tercatat melakukan{" "}
+      <strong className="font-bold text-text tabular-nums">
+        {done} sesi latihan
+      </strong>{" "}
+      dalam 7 hari terakhir.{" "}
+      {over ? (
+        <>
+          <strong className="font-bold text-danger tabular-nums">
+            {over} sesi
+          </strong>{" "}
+          melewati batas terapis
+        </>
+      ) : (
+        <strong className="font-semibold text-success">
+          Semua sesi dalam batas terapis
+        </strong>
+      )}
+      {skipped ? (
+        <>
+          , sementara{" "}
+          <strong className="font-semibold text-text tabular-nums">
+            {skipped} sesi
+          </strong>{" "}
+          tertunda/tidak selesai.
+        </>
+      ) : (
+        "."
+      )}
+    </>
+  );
+}
+
 export function QuickReport({
   sessions,
   name,
@@ -153,12 +221,12 @@ export function QuickReport({
       ref={ref}
       className="rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card)"
     >
-      <div className="mb-1 flex items-center justify-between gap-2">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setMin((v) => !v)}
           aria-expanded={!min}
-          className="flex min-h-10 items-center gap-1 text-lg font-bold"
+          className="flex min-h-10 cursor-pointer items-center gap-1 text-lg font-bold"
         >
           Quick report · 7 hari
           <motion.span animate={{ rotate: min ? -90 : 0 }}>
@@ -169,7 +237,7 @@ export function QuickReport({
           <button
             type="button"
             onClick={() => setRun((r) => r + 1)}
-            className="inline-flex min-h-10 items-center gap-1 px-2 text-sm font-semibold text-primary"
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-primary-soft/60 px-3 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"
           >
             <RotateCcw size={14} aria-hidden /> Replay
           </button>
@@ -177,7 +245,9 @@ export function QuickReport({
       </div>
       {!min && (
         <>
-          <p className="text-base leading-snug">{sentence}</p>
+          <p className="text-base leading-relaxed text-muted">
+            {renderSummary({ subj, done, over, skipped })}
+          </p>
 
           <div className="mt-3 grid grid-cols-3 gap-2">
             <Fact
@@ -209,8 +279,13 @@ export function QuickReport({
             />
           </div>
 
-          <div className="mt-4 text-sm font-semibold">
-            Grafik Aktivitas 7 Hari
+          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <div className="text-base font-semibold text-text">
+              Grafik Aktivitas 7 Hari
+            </div>
+            <div className="text-sm text-muted">
+              Sudut tertinggi harian vs batas terapis
+            </div>
           </div>
 
           <svg
@@ -347,20 +422,55 @@ export function QuickReport({
             </text>
           </svg>
 
-          <div className="mt-2 space-y-1.5 text-sm text-muted">
-            <p>
-              Setiap batang menunjukkan sudut tertinggi gerakan lengan yang
-              tercatat pada hari tersebut. Warna menunjukkan posisi gerakan
-              terhadap batas dari terapis:
-            </p>
-            <ul className="space-y-0.5 pl-4">
-              <li>Hijau: Dalam batas</li>
-              <li>Kuning: Mendekati batas</li>
-              <li>Merah: Melewati batas</li>
+          <div className="mt-3 space-y-2.5 rounded-(--radius-control) border border-border/60 bg-surface-2/55 p-3">
+            <ul className="flex flex-wrap gap-1.5">
+              {LEGEND_BARS.map((item) => (
+                <li
+                  key={item.label}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-surface/85 px-2.5 py-1.5 text-sm"
+                >
+                  <span
+                    aria-hidden
+                    className={cn("size-3 shrink-0 rounded-full", item.swatch)}
+                  />
+                  <span className="font-semibold text-text">{item.label}:</span>
+                  <span className="text-muted">{item.desc}</span>
+                </li>
+              ))}
             </ul>
-            <p>
-              Titik merah menandakan adanya peringatan pada hari tersebut. Tidak
-              ada batang berarti tidak ada sesi latihan yang tercatat.
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden className="size-2.5 rounded-full bg-danger" />
+                <span>
+                  <strong className="font-semibold text-text">
+                    Titik merah:
+                  </strong>{" "}
+                  ada peringatan hari itu
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden
+                  className="inline-block h-0.5 w-3 rounded-full bg-muted/60"
+                />
+                <span>
+                  <strong className="font-semibold text-text">
+                    Garis pendek:
+                  </strong>{" "}
+                  belum ada sesi
+                </span>
+              </span>
+            </div>
+            <p className="border-t border-border/60 pt-2 text-sm leading-relaxed text-muted">
+              Tinggi batang menunjukkan{" "}
+              <strong className="font-semibold text-text">
+                sudut tertinggi lengan
+              </strong>{" "}
+              yang tercatat pada hari tersebut terhadap{" "}
+              <strong className="font-semibold text-danger">
+                garis batas terapis
+              </strong>
+              .
             </p>
           </div>
         </>
@@ -395,7 +505,7 @@ function Fact({
 }) {
   const shown = useCountUp(value, play, k);
   return (
-    <div className="rounded-(--radius-control) bg-surface-2 p-2.5 text-center">
+    <div className="rounded-(--radius-control) border border-border/60 bg-surface-2 p-3 text-center">
       <Icon size={18} className={cn("mx-auto", FACT_TEXT[tone])} aria-hidden />
       <div
         className={cn(
@@ -408,7 +518,7 @@ function Fact({
           {value == null ? "" : unit}
         </span>
       </div>
-      <div className="mt-1 text-xs text-muted">{label}</div>
+      <div className="mt-1.5 text-sm leading-tight text-muted">{label}</div>
     </div>
   );
 }

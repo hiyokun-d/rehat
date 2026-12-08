@@ -9,14 +9,14 @@
 // danger, because nobody can see what it measures.
 //
 // Thresholds here are DISPLAY rules, not clinical: "near" = 85% of the therapist's limit (a heads-up
-// colour), "slow" = under 20 samples/s (a technical data-quality warning), "battery low" = 15%.
+// colour), "slow" = under 30 samples/s (a technical data-quality warning), "battery low" = 15%.
 // All ILLUSTRATIVE and changeable by the team.
 import type { PhoneState } from "@/lib/rehab/messages";
 
 export const STALE_MS = 2000;
 export const RECENT_BREACH_MS = 4000;
 export const NEAR_FRACTION = 0.85;
-export const SLOW_HZ = 20;
+export const SLOW_HZ = 30;
 export const LOW_BATTERY = 0.15;
 
 export type CondCode =
@@ -112,7 +112,7 @@ export const CONDITIONS: Record<CondCode, Omit<Cond, "code">> = {
   "slow-rate": {
     tone: "warning",
     label: "Data lambat",
-    hint: "Kurang dari 20 sampel per detik. Sudut bisa kurang akurat, tutup app lain dulu.",
+    hint: "Kurang dari 30 sampel per detik. Sudut bisa kurang akurat, tutup app lain dulu.",
   },
   "no-placement": {
     tone: "info",

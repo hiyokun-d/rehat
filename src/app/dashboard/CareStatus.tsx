@@ -241,7 +241,7 @@ export function DischargePanel({
                         ? "Misal: dirujuk ke RS…"
                         : "Tanpa diagnosis"
                     }
-                    className="mt-1 block h-11 w-full rounded-(--radius-control) border-2 border-border bg-surface px-3 text-base font-normal"
+                    className="mt-1 block h-11 w-full rounded-(--radius-control) border-2 border-border-control bg-surface px-3 text-base font-normal"
                   />
                 </label>
                 <div className="flex flex-wrap gap-2">
