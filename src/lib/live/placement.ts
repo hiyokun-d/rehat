@@ -31,7 +31,7 @@ export const SEGMENTS: Record<
   hand: { label: "Hand", experimental: true, axial: false },
   thigh: { label: "Upper leg", experimental: true, axial: false },
   shank: { label: "Lower leg", experimental: true, axial: false },
-  head: { label: "Kepala", experimental: true, axial: true },
+  head: { label: "Head", experimental: true, axial: true },
 };
 
 export const SIDE_LABEL: Record<Side, string> = {

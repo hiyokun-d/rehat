@@ -75,7 +75,7 @@ export const EXERCISE_CATALOG: readonly CatalogExerciseDef[] = [
   },
   {
     slug: "head-tilt",
-    name: "Kepala",
+    name: "Head",
     placement: "HP di dahi atau pelipis, mulai dari posisi kepala netral.",
     description: "Kemiringan kepala (batas tetap dari terapis).",
     segment: "head",

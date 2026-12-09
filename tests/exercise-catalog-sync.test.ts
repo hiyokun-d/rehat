@@ -42,7 +42,7 @@ describe("exercise catalog and phone placement sync", () => {
       exerciseSideLabel({ slug: "elbow-flexion", name: "Forearm" }, "RIGHT"),
     ).toBe("Forearm · Kanan");
     expect(
-      exerciseSideLabel({ slug: "head-tilt", name: "Kepala" }, "RIGHT"),
-    ).toBe("Kepala");
+      exerciseSideLabel({ slug: "head-tilt", name: "Head" }, "RIGHT"),
+    ).toBe("Head");
   });
 });
