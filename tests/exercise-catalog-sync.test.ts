@@ -5,6 +5,7 @@ import {
   EXERCISE_CATALOG,
   EXERCISES,
   exerciseSegment,
+  exerciseSideLabel,
   segmentExercise,
 } from "../src/lib/rehab/defaults";
 import { presetsFor } from "../src/lib/rehab/presets";
@@ -28,5 +29,20 @@ describe("exercise catalog and phone placement sync", () => {
       const presets = presetsFor(item.slug);
       if (item.experimental) expect(presets).toHaveLength(0);
     }
+  });
+
+  test("exerciseSideLabel appends Kiri/Kanan for limbs and keeps axial plain", () => {
+    expect(
+      exerciseSideLabel(
+        { slug: "shoulder-flexion", name: "Upper arm" },
+        "LEFT",
+      ),
+    ).toBe("Upper arm · Kiri");
+    expect(
+      exerciseSideLabel({ slug: "elbow-flexion", name: "Forearm" }, "RIGHT"),
+    ).toBe("Forearm · Kanan");
+    expect(
+      exerciseSideLabel({ slug: "head-tilt", name: "Kepala" }, "RIGHT"),
+    ).toBe("Kepala");
   });
 });

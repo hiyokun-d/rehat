@@ -172,7 +172,7 @@ function EnvelopeEditor({
       <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           <Slider
-            label="Sudut maksimum"
+            label="Sudut maksimum (ROM)"
             unit="°"
             min={10}
             max={180}

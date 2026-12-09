@@ -2,6 +2,7 @@
 // envelope reaches a session. Limits are the therapist's: the phone never invents one. An
 // exercise with no envelope in the cache keeps the local example limits and is labelled as such.
 import type { BreachAction, SafetyEnvelope } from "@/lib/rehab/envelope";
+import { repThresholdsFor } from "@/lib/rehab/reps";
 import type { SessionConfig } from "@/lib/rehab/session";
 import type { Bundle, BundleExercise } from "./client";
 
@@ -120,11 +121,18 @@ const sameEnvelope = (a: SafetyEnvelope, b: SafetyEnvelope) =>
   a.debounceMs === b.debounceMs &&
   (a.pauseSeconds ?? 0) === (b.pauseSeconds ?? 0);
 
-// Also compares the breach behavior: a therapist can change onBreach without changing a number.
-const sameApplied = (config: SessionConfig, v: VersionedEnvelope) =>
-  sameEnvelope(config.envelope, v.envelope) &&
-  (config.onBreach ?? "CUE_ONLY") === v.onBreach &&
-  (config.notifyCaregiver ?? false) === v.notifyCaregiver;
+// Also compares the breach behavior and derived rep thresholds so low-ROM limits update reps
+// once without triggering an effect loop on subsequent applyBundle calls.
+const sameApplied = (config: SessionConfig, v: VersionedEnvelope) => {
+  const reps = repThresholdsFor(v.envelope.maxAngleDeg);
+  return (
+    sameEnvelope(config.envelope, v.envelope) &&
+    (config.onBreach ?? "CUE_ONLY") === v.onBreach &&
+    (config.notifyCaregiver ?? false) === v.notifyCaregiver &&
+    config.reps.upDeg === reps.upDeg &&
+    config.reps.downDeg === reps.downDeg
+  );
+};
 
 /** `config` with the cached envelope applied; the same object when nothing changes. */
 export function applyBundle(
@@ -136,6 +144,7 @@ export function applyBundle(
   return {
     ...config,
     envelope: v.envelope,
+    reps: repThresholdsFor(v.envelope.maxAngleDeg),
     onBreach: v.onBreach,
     notifyCaregiver: v.notifyCaregiver,
   };

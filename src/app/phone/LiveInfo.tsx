@@ -99,7 +99,7 @@ export function LiveInfo({
         </div>
         <p className="mt-1 text-sm text-muted">
           {velTone === "danger"
-            ? "Kecepetan dari batas terapis. Pelan-pelan ya."
+            ? "Gerakan sedikit terlalu cepat dari batas terapis. Pelan-pelan ya."
             : "Batas kecepatan dari terapis."}
         </p>
       </div>

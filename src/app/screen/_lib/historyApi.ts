@@ -10,12 +10,19 @@ export type ServerSession = {
   startedAt: string;
   endedAt: string | null;
   envelopeVersion: number;
+  planExercise?: {
+    side?: "LEFT" | "RIGHT";
+    exercise: { slug: string; name: string };
+  } | null;
   attempt: {
     reps: number;
     activeMs: number;
     maxAngleDeg: number;
     maxVelDegPerS: number;
     pauses: number;
+    sparcMedian?: number | null;
+    peakCv?: number | null;
+    peakTrendDeg?: number | null;
   } | null;
 };
 

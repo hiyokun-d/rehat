@@ -70,6 +70,7 @@ export interface Flag {
 export interface ExerciseTrend {
   exercise: string;
   sessions: number;
+  baselineMaxDeg: number | null;
   latestMaxDeg: number | null;
   medianMaxDeg: number | null;
   /** Theil–Sen slope of session peak angle, degrees per week. Null with too few sessions. */
@@ -168,6 +169,7 @@ export function overview(p: PatientFacts, now = Date.now()): PatientOverview {
     return {
       exercise,
       sessions: xs.length,
+      baselineMaxDeg: r1(xs[0]?.maxAngleDeg ?? null),
       latestMaxDeg: r1(xs.at(-1)?.maxAngleDeg ?? null),
       medianMaxDeg: r1(median(xs.map((s) => s.maxAngleDeg as number))),
       slopeDegPerWeek: slopePerDay === null ? null : r1(slopePerDay * 7),

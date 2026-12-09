@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { QrCode } from "@/components/ui/QrCode";
 import { cn } from "@/lib/cn";
+import { exerciseSideLabel } from "@/lib/rehab/defaults";
 import {
   type AlertRow,
   api,
@@ -102,9 +103,17 @@ function HistorySkeleton() {
 
 function sessionMetrics(s: ServerSession) {
   if (!s.attempt) return [];
+  const { sparcMedian } = s.attempt;
   return [
     { label: "Repetisi", value: s.attempt.reps },
-    { label: "Puncak sudut", value: `${s.attempt.maxAngleDeg.toFixed(0)}°` },
+    {
+      label: "Puncak sudut (ROM)",
+      value: `${s.attempt.maxAngleDeg.toFixed(0)}°`,
+    },
+    {
+      label: "Kehalusan (SPARC)",
+      value: sparcMedian != null ? sparcMedian.toFixed(2) : "– (< 3 rep)",
+    },
     {
       label: "Kecepatan maks",
       value: `${s.attempt.maxVelDegPerS.toFixed(0)}°/s`,
@@ -120,7 +129,11 @@ export function HistoryPanel({
   exercises,
 }: {
   patientId: string;
-  exercises?: { id: string; exercise: { name: string } }[];
+  exercises?: {
+    id: string;
+    side?: "LEFT" | "RIGHT";
+    exercise: { slug: string; name: string };
+  }[];
 }) {
   const load = useCallback(() => api.sessions(patientId), [patientId]);
   const { data, err, reload } = useLoad(load);
@@ -129,7 +142,8 @@ export function HistoryPanel({
 
   const exerciseNames = useMemo(() => {
     const m = new Map<string, string>();
-    for (const ex of exercises ?? []) m.set(ex.id, ex.exercise.name);
+    for (const ex of exercises ?? [])
+      m.set(ex.id, exerciseSideLabel(ex.exercise, ex.side));
     return m;
   }, [exercises]);
 
@@ -205,7 +219,9 @@ export function HistoryPanel({
         )}
         <ul className="space-y-3">
           {data?.items.map((s) => {
-            const exName = exerciseNames.get(s.planExerciseId);
+            const exName = s.planExercise
+              ? exerciseSideLabel(s.planExercise.exercise, s.planExercise.side)
+              : exerciseNames.get(s.planExerciseId);
             const metrics = sessionMetrics(s);
             const isOpen = open === s.id;
             return (
@@ -248,7 +264,7 @@ export function HistoryPanel({
                     </span>
                   </div>
                   {metrics.length > 0 && (
-                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
                       {metrics.map((m) => (
                         <MetricTile
                           key={m.label}
@@ -260,7 +276,30 @@ export function HistoryPanel({
                   )}
                 </button>
                 {isOpen && (
-                  <div className="border-t border-border/70 bg-surface-2/60 px-3.5 py-3 text-sm">
+                  <div className="space-y-2 border-t border-border/70 bg-surface-2/60 px-3.5 py-3 text-sm">
+                    {s.attempt &&
+                      (s.attempt.peakCv != null ||
+                        s.attempt.peakTrendDeg != null) && (
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted tabular-nums">
+                          {s.attempt.peakCv != null && (
+                            <span>
+                              Konsistensi (CV):{" "}
+                              <strong className="font-semibold text-text">
+                                {Math.round(s.attempt.peakCv * 100)}%
+                              </strong>
+                            </span>
+                          )}
+                          {s.attempt.peakTrendDeg != null && (
+                            <span>
+                              Tren dalam sesi:{" "}
+                              <strong className="font-semibold text-text">
+                                {s.attempt.peakTrendDeg > 0 ? "+" : ""}
+                                {s.attempt.peakTrendDeg.toFixed(0)}°
+                              </strong>
+                            </span>
+                          )}
+                        </div>
+                      )}
                     {!breaches[s.id] ? (
                       <output
                         className="block space-y-1.5"
@@ -657,11 +696,11 @@ export function LinkPhonePanel({ patientId }: { patientId: string }) {
           Kamera nggak bisa scan? Buka halaman HP Rehat dan ketik kode di bawah
           QR.
         </li>
-        <li>Pilih HP dipasang di mana (bicep, forearm, dll.).</li>
+        <li>Pilih HP dipasang di mana (Upper arm, Forearm, dll.).</li>
       </ol>
       <p className="mb-3 text-sm text-muted">
         Satu QR atau kode bisa dipakai buat {MAX_PHONES} HP pasien yang sama
-        (misal bicep + forearm), berlaku 10 menit.
+        (misal Upper arm + Forearm), berlaku 10 menit.
       </p>
       {err && <p className="mb-2 text-base text-danger">{err}</p>}
       {link && left > 0 ? (

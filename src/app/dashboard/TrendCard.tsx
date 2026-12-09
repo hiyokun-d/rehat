@@ -46,6 +46,10 @@ export function TrendCard({
     t.latestMaxDeg != null && t.medianMaxDeg != null
       ? t.latestMaxDeg - t.medianMaxDeg
       : null;
+  const baselineDiff =
+    t.sessions >= 2 && t.latestMaxDeg != null && t.baselineMaxDeg != null
+      ? t.latestMaxDeg - t.baselineMaxDeg
+      : null;
 
   const ys = pts.map((p) => p.maxDeg);
   const y0 = Math.floor((Math.min(...ys, t.medianMaxDeg ?? 999) - 5) / 5) * 5;
@@ -160,7 +164,7 @@ export function TrendCard({
 
       <div className="mt-2 grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-surface-2 p-3">
-          <div className="text-xs text-muted">Sesi terakhir</div>
+          <div className="text-xs text-muted">Sesi terakhir (ROM)</div>
           <div className="text-2xl font-bold tabular-nums">
             {t.latestMaxDeg ?? "–"}°
           </div>
@@ -171,13 +175,24 @@ export function TrendCard({
                 : `${Math.abs(diff).toFixed(1)}° ${diff > 0 ? "di atas" : "di bawah"} median`}
             </div>
           )}
+          {baselineDiff != null && (
+            <div className="text-xs text-muted">
+              {Math.abs(baselineDiff) < 0.5
+                ? "sama dengan sesi awal"
+                : `${Math.abs(baselineDiff).toFixed(1)}° ${baselineDiff > 0 ? "naik" : "turun"} dari sesi awal`}
+            </div>
+          )}
         </div>
         <div className="rounded-xl bg-surface-2 p-3">
           <div className="text-xs text-muted">Kehalusan gerak</div>
           <div className="text-2xl font-bold tabular-nums">
             {t.smoothnessSparc ?? "–"}
           </div>
-          <div className="text-xs text-muted">makin dekat 0 makin halus</div>
+          <div className="text-xs text-muted">
+            {t.smoothnessSparc == null
+              ? "Butuh min. 3 rep dalam 1 sesi"
+              : "makin dekat 0 makin halus"}
+          </div>
         </div>
       </div>
       <button

@@ -13,11 +13,9 @@ export type Segment =
   | "hand"
   | "thigh"
   | "shank"
-  | "foot"
-  | "trunk"
   | "head";
 
-export type Side = "L" | "R" | "C"; // left, right, centre (trunk/head)
+export type Side = "L" | "R" | "C"; // left, right, centre (head)
 
 export interface Placement {
   segment: Segment;
@@ -28,13 +26,11 @@ export const SEGMENTS: Record<
   Segment,
   { label: string; experimental: boolean; axial: boolean }
 > = {
-  "upper-arm": { label: "Bicep", experimental: false, axial: false },
+  "upper-arm": { label: "Upper arm", experimental: false, axial: false },
   forearm: { label: "Forearm", experimental: false, axial: false },
-  hand: { label: "Tangan", experimental: true, axial: false },
-  thigh: { label: "Paha", experimental: true, axial: false },
-  shank: { label: "Betis", experimental: true, axial: false },
-  foot: { label: "Kaki", experimental: true, axial: false },
-  trunk: { label: "Dada", experimental: true, axial: true },
+  hand: { label: "Hand", experimental: true, axial: false },
+  thigh: { label: "Upper leg", experimental: true, axial: false },
+  shank: { label: "Lower leg", experimental: true, axial: false },
   head: { label: "Kepala", experimental: true, axial: true },
 };
 
@@ -46,6 +42,7 @@ export const SIDE_LABEL: Record<Side, string> = {
 
 export function placementLabel(p: Placement): string {
   const seg = SEGMENTS[p.segment];
+  if (!seg) return String(p.segment);
   return seg.axial ? seg.label : `${seg.label} ${SIDE_LABEL[p.side]}`;
 }
 
@@ -54,7 +51,9 @@ export const placementKey = (p: Placement) => `${p.segment}:${p.side}`;
 
 /** Axial segments have no side; limbs must have one. Normalises user input. */
 export function normalizePlacement(p: Placement): Placement {
-  if (SEGMENTS[p.segment].axial) return { segment: p.segment, side: "C" };
+  const seg = SEGMENTS[p.segment];
+  if (!seg) return p;
+  if (seg.axial) return { segment: p.segment, side: "C" };
   return { segment: p.segment, side: p.side === "C" ? "R" : p.side };
 }
 
@@ -99,13 +98,6 @@ export const JOINTS: JointDef[] = [
     label: "Lutut",
     proximal: "thigh",
     distal: "shank",
-    experimental: true,
-  },
-  {
-    id: "ankle",
-    label: "Pergelangan kaki",
-    proximal: "shank",
-    distal: "foot",
     experimental: true,
   },
 ];

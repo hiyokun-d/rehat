@@ -5,6 +5,28 @@ export interface RepConfig {
   downDeg: number;
 }
 
+const DEFAULT_UP_DEG = 30;
+const DEFAULT_DOWN_DEG = 10;
+
+/**
+ * Derive rep thresholds from the therapist's maxAngleDeg so low-ROM patients (<= 49 deg)
+ * still register reps while normal limits (>= 50 deg) keep the 30/10 deg defaults.
+ */
+export function repThresholdsFor(maxAngleDeg: number): RepConfig {
+  if (!Number.isFinite(maxAngleDeg) || maxAngleDeg >= 50) {
+    return { upDeg: DEFAULT_UP_DEG, downDeg: DEFAULT_DOWN_DEG };
+  }
+  const upDeg = Math.min(
+    DEFAULT_UP_DEG,
+    Math.max(8, Math.round(maxAngleDeg * 0.6)),
+  );
+  const downDeg = Math.min(
+    DEFAULT_DOWN_DEG,
+    Math.max(3, Math.round(upDeg * 0.35)),
+  );
+  return { upDeg, downDeg };
+}
+
 export class RepCounter {
   count = 0;
   private up = false;

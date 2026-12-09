@@ -24,7 +24,7 @@ import { Card } from "@/components/ui/Card";
 import { Stat } from "@/components/ui/Stat";
 import { Tabs } from "@/components/ui/Tabs";
 import { cn } from "@/lib/cn";
-import { EXERCISES, type ExerciseId } from "@/lib/rehab/defaults";
+import { type ExerciseId, exerciseName } from "@/lib/rehab/defaults";
 import { shareOrDownload } from "@/lib/rehab/sessionFiles";
 import {
   type Difficulty,
@@ -137,7 +137,7 @@ export function SessionHistory({
               <Tabs<ExerciseId>
                 items={exercises.map((id) => ({
                   id,
-                  label: EXERCISES[id].name,
+                  label: exerciseName(id),
                 }))}
                 value={ex}
                 onChange={setExercise}
@@ -169,7 +169,7 @@ export function SessionHistory({
               tip: `${day(s.startedAt)} ${time(s.startedAt)} · ${s.maxAngleDeg.toFixed(0)}° · ${s.reps} rep`,
               over: s.breaches.some((b) => b.kind === "angle"),
             }))}
-            ariaLabel={`Sudut puncak dari ${shown.length} sesi ${EXERCISES[ex].name}`}
+            ariaLabel={`Sudut puncak dari ${shown.length} sesi ${exerciseName(ex)}`}
           />
           <p className="mt-2 text-xs text-muted">
             Sudut dari sensor HP, belum divalidasi. Bukan ukuran pemulihan, yang
@@ -325,7 +325,7 @@ function SessionDetail({
           </Button>
           <div className="flex-1">
             <div className="text-lg font-semibold">
-              {EXERCISES[s.exercise].name}
+              {exerciseName(s.exercise)}
             </div>
             <div className="text-sm text-muted">
               {day(s.startedAt)}, {time(s.startedAt)}–{time(s.endedAt)} ·{" "}

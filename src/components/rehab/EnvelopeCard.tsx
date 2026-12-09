@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { Slider } from "@/components/ui/Slider";
 import { Tabs } from "@/components/ui/Tabs";
 import { EXERCISES, type ExerciseId } from "@/lib/rehab/defaults";
+import { repThresholdsFor } from "@/lib/rehab/reps";
 import type { SessionConfig } from "@/lib/rehab/session";
 
 export function EnvelopeCard({
@@ -33,12 +34,18 @@ export function EnvelopeCard({
           onChange={(exercise) => onChange({ ...config, exercise })}
         />
         <Slider
-          label="Sudut maksimum"
+          label="Sudut maksimum (ROM)"
           unit="°"
           min={10}
           max={180}
           value={config.envelope.maxAngleDeg}
-          onChange={(v) => env({ maxAngleDeg: v })}
+          onChange={(v) =>
+            onChange({
+              ...config,
+              envelope: { ...config.envelope, maxAngleDeg: v },
+              reps: repThresholdsFor(v),
+            })
+          }
           example
         />
         <Slider

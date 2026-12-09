@@ -13,14 +13,14 @@ import type { Placement, Segment } from "@/lib/live/placement";
 const TEAL = "#2fb39a";
 
 // One side's limbs, drawn for the right side (x > 30); the left side mirrors x around 30.
-const LIMB: Record<Exclude<Segment, "trunk" | "head">, string> = {
+const LIMB: Record<Exclude<Segment, "head">, string> = {
   "upper-arm": "M40 25 L45 41",
   forearm: "M45 41 L48 56",
   hand: "M48 56 L49.5 62",
   thigh: "M35 51 L37 71",
   shank: "M37 71 L38 88",
-  foot: "M38 88 L43 91",
 };
+const FOOT = "M38 88 L43 91";
 const mirror = (d: string) =>
   d.replace(
     /M(\d+(?:\.\d+)?) (\d+(?:\.\d+)?) L(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/,
@@ -43,7 +43,8 @@ export function BodyGlyph({
   // into brighter dots. The lit part is drawn on top at full strength.
   const dim: { d: string; key: string }[] = [];
   const on: { d: string; key: string }[] = [];
-  (lit("trunk", "C") ? on : dim).push({ d: TRUNK, key: "trunk" });
+  dim.push({ d: TRUNK, key: "trunk" });
+  dim.push({ d: FOOT, key: "foot-R" }, { d: mirror(FOOT), key: "foot-L" });
   for (const [s, d] of Object.entries(LIMB) as [Segment, string][]) {
     (lit(s, "R") ? on : dim).push({ d, key: `${s}-R` });
     (lit(s, "L") ? on : dim).push({ d: mirror(d), key: `${s}-L` });
