@@ -176,7 +176,7 @@ export function usePhoneSession({
           vibrateCue();
         }
         if (pause) {
-          session.pause();
+          session.pause("breach");
           recorder.current?.pause();
           publish();
         }
@@ -321,6 +321,7 @@ export function usePhoneSession({
     },
     resume: () => {
       session.resume();
+      setLastBreach(null);
       publish();
     },
     cancelBreachAlarm: () => {
@@ -332,7 +333,7 @@ export function usePhoneSession({
     /** Remote pause from the nurse's dashboard. Only ever pauses; resuming stays on the phone. */
     pause: () => {
       if (session.phase !== "running") return;
-      session.pause();
+      session.pause("remote");
       recorder.current?.pause();
       speak("Latihan dijeda terapis.");
       vibrateCue();

@@ -30,6 +30,7 @@ import {
 import { type RepConfig, RepCounter } from "./reps";
 
 export type Phase = "idle" | "calibrating" | "running" | "paused";
+export type PauseReason = "breach" | "sensor-lost" | "remote";
 
 export interface SessionConfig {
   exercise: ExerciseId;
@@ -57,6 +58,7 @@ export interface SessionSnapshot {
   maxAngleDeg: number;
   gyroSign: 1 | -1 | 0;
   calibrationProgress: number; // 0..1 while calibrating
+  pauseReason?: PauseReason | null;
 }
 
 export interface StepResult {
@@ -67,6 +69,7 @@ export interface StepResult {
 
 export class RehabSession {
   phase: Phase = "idle";
+  pauseReason: PauseReason | null = null;
   config: SessionConfig;
   private filter: TiltFilter | null = null;
   private reps: RepCounter;
@@ -91,6 +94,7 @@ export class RehabSession {
 
   beginCalibration(): void {
     this.phase = "calibrating";
+    this.pauseReason = null;
     this.calibBuf = [];
     this.calibStart = null;
   }
@@ -111,21 +115,34 @@ export class RehabSession {
   /** Not monitored = not safe: losing the sensor always pauses. */
   status(st: SensorStatus): void {
     if (st !== "lost") return;
-    if (this.phase === "running") this.phase = "paused";
-    if (this.phase === "calibrating") this.phase = "idle";
+    if (this.phase === "running") {
+      this.phase = "paused";
+      this.pauseReason = "sensor-lost";
+    }
+    if (this.phase === "calibrating") {
+      this.phase = "idle";
+      this.pauseReason = null;
+    }
   }
 
   resume(): void {
-    if (this.phase === "paused") this.phase = "running";
+    if (this.phase === "paused") {
+      this.phase = "running";
+      this.pauseReason = null;
+    }
   }
 
   /** The therapist's envelope asked for a pause; the app does not judge safety. */
-  pause(): void {
-    if (this.phase === "running") this.phase = "paused";
+  pause(reason: PauseReason = "remote"): void {
+    if (this.phase === "running") {
+      this.phase = "paused";
+      this.pauseReason = reason;
+    }
   }
 
   stop(): void {
     this.phase = "idle";
+    this.pauseReason = null;
     this.filter = null;
   }
 
@@ -138,6 +155,7 @@ export class RehabSession {
         : 0;
     return {
       phase: this.phase,
+      pauseReason: this.pauseReason,
       ...this.last,
       reps: this.reps.count,
       maxAngleDeg: this.maxAngleDeg,
