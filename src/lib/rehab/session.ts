@@ -33,6 +33,8 @@ export type Phase = "idle" | "calibrating" | "running" | "paused";
 
 export interface SessionConfig {
   exercise: ExerciseId;
+  /** Target body side when the therapist configures Left and Right separately. */
+  side?: "LEFT" | "RIGHT";
   envelope: SafetyEnvelope;
   reps: RepConfig;
   /** Therapist's breach behavior. Absent in phone-only mode means cue only, no pause. */

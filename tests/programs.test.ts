@@ -5,6 +5,8 @@ import {
   deleteProgram,
   putEnvelope,
   putEnvelopeSchema,
+  updatePlanExercise,
+  updatePlanExerciseSchema,
   updateProgram,
 } from "../src/app/api/_domain/programs";
 import type { Profile } from "../src/generated/prisma/client";
@@ -332,6 +334,26 @@ describe("createPlanExercise", () => {
     );
     expect(err?.status).toBe(422);
     expect(db.created.planExercise).toBeUndefined();
+  });
+});
+
+describe("updatePlanExercise (side & position)", () => {
+  test("updates side for therapist-owned plan exercise and audits", async () => {
+    const db = fakeDb();
+    const out = await updatePlanExercise(asDb(db), therapist, "pe1", {
+      side: "LEFT",
+    });
+    expect(out).toMatchObject({ id: "pe1", side: "LEFT" });
+    expect(db.updated.at(-1)?.data).toEqual({ side: "LEFT" });
+    expect(db.audit.at(-1)).toMatchObject({
+      action: "planExercise.update",
+      entityType: "PlanExercise",
+      entityId: "pe1",
+    });
+  });
+
+  test("empty patch is rejected", () => {
+    expect(updatePlanExerciseSchema.safeParse({}).success).toBe(false);
   });
 });
 

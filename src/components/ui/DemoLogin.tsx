@@ -127,7 +127,7 @@ export function DemoLogin({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
       className={cn(
-        "rounded-(--radius-card) border border-dashed border-primary/40 bg-primary-soft/40 p-3",
+        "min-w-0 overflow-hidden rounded-(--radius-card) border border-dashed border-primary/40 bg-primary-soft/40 p-2.5 sm:p-3",
         className,
       )}
     >
@@ -144,7 +144,7 @@ export function DemoLogin({
             whileTap={{ scale: 0.97 }}
             whileHover={{ y: -1 }}
             transition={{ type: "spring", stiffness: 500, damping: 30 }}
-            className="relative flex min-h-16 w-full items-center gap-3 overflow-hidden rounded-2xl bg-surface p-3 text-left shadow-(--shadow-card) disabled:cursor-default"
+            className="relative flex min-h-16 w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl bg-surface p-2.5 text-left shadow-(--shadow-card) disabled:cursor-default sm:gap-3 sm:p-3"
             aria-label={`Masuk otomatis sebagai ${me.label}`}
           >
             {/* Light sweep while the fields are being filled. */}
@@ -197,7 +197,7 @@ export function DemoLogin({
                     : me.sub}
               </span>
             </span>
-            <span className="relative shrink-0 rounded-full bg-primary px-3 py-1.5 text-sm font-semibold text-primary-fg">
+            <span className="relative shrink-0 whitespace-nowrap rounded-full bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-fg sm:px-3 sm:text-sm">
               Isi & masuk
             </span>
           </motion.button>
@@ -209,7 +209,7 @@ export function DemoLogin({
             <Link
               key={o.role}
               href={o.href}
-              className="group flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors hover:bg-surface/70"
+              className="group flex min-h-14 w-full min-w-0 items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-colors hover:bg-surface/70 sm:gap-3 sm:px-3"
             >
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-muted">
                 <OIcon size={18} aria-hidden />
@@ -225,7 +225,7 @@ export function DemoLogin({
               <ArrowRight
                 size={16}
                 aria-hidden
-                className="text-muted transition-transform group-hover:translate-x-1"
+                className="shrink-0 text-muted transition-transform group-hover:translate-x-1"
               />
             </Link>
           );

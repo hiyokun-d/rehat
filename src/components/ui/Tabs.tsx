@@ -15,6 +15,8 @@ export interface TabItem<T extends string> {
   count?: number;
   /** Shorter label below xl (with `fill`), so equal-width tabs never cut a word. */
   short?: string;
+  /** Optional pill badge shown beside the label (e.g. Kiri / Kanan on exercise items). */
+  badge?: string;
 }
 
 export function Tabs<T extends string>({
@@ -53,7 +55,7 @@ export function Tabs<T extends string>({
             : "flex max-w-full overflow-x-auto sm:inline-flex",
       )}
     >
-      {items.map(({ id: t, label, icon: Icon, count, short }) => {
+      {items.map(({ id: t, label, icon: Icon, count, short, badge }) => {
         const on = value === t;
         return (
           <motion.button
@@ -119,6 +121,18 @@ export function Tabs<T extends string>({
                 <span className="min-w-0 max-w-full truncate">{label}</span>
               ) : (
                 label
+              )}
+              {badge && (
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                    on
+                      ? "bg-primary-fg/20 text-primary-fg"
+                      : "border border-border/70 bg-surface text-muted",
+                  )}
+                >
+                  {badge}
+                </span>
               )}
               {!!count && (
                 <motion.span

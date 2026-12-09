@@ -19,9 +19,11 @@ export const PRESETS = [
 export function MessagePanel({
   patientId,
   compact = false,
+  onSent,
 }: {
   patientId: string;
   compact?: boolean;
+  onSent?: () => void;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,6 +50,7 @@ export function MessagePanel({
           : "Tercatat, tapi gagal dikirim live. Coba lagi ya.",
       });
       setText("");
+      onSent?.();
     } catch (x) {
       island({ tone: "danger", title: "Pesan gagal", ms: 2000 });
       setNote({ ok: false, text: (x as DashError).message });

@@ -225,9 +225,10 @@ export function LivePanel({
   onPing: (kind: PingKind, deviceId?: string) => void;
   patientName: string;
 }) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   const [pinged, setPinged] = useState<string | null>(null);
   useEffect(() => {
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, []);
@@ -385,14 +386,6 @@ export function LivePanel({
             )}
             <Button
               variant="secondary"
-              icon={BellRing}
-              disabled={!phonePeers.length}
-              onClick={() => ping("chime")}
-            >
-              {pinged === "chime:all" ? "Terkirim" : "Bunyikan semua HP"}
-            </Button>
-            <Button
-              variant="secondary"
               icon={PhoneCall}
               disabled={!phonePeers.length}
               onClick={() => ping("call")}
@@ -400,27 +393,19 @@ export function LivePanel({
               {pinged === "call:all" ? "Terkirim" : "Panggil pasien"}
             </Button>
           </div>
-          <div className="mt-2 space-y-1 text-xs text-muted">
+          <div className="mt-2.5 space-y-1 text-xs text-muted">
             <p
               className={
                 !phonePeers.length ? "text-sm font-semibold text-warning" : ""
               }
             >
-              Gunakan fitur ini untuk menarik perhatian pasien melalui HP yang
-              sedang terhubung.
-            </p>
-            <p>Bunyikan: Mengirimkan nada dan getaran ke HP pasien.</p>
-            <p>
-              Panggil: Memutar nada disertai instruksi suara &quot;Terapis
-              memanggil&quot;.
+              Memutar nada, getar, dan suara &quot;Terapis memanggil&quot; di HP
+              pasien yang tersambung. Cuma buat manggil, nggak mengubah sesi
+              latihan.
             </p>
             <p>
-              Kedua fitur hanya berfungsi sebagai pemberitahuan dan tidak akan
-              memulai, menghentikan, atau mengubah sesi latihan.
-            </p>
-            <p>
-              Catatan: HP pasien perlu berinteraksi dengan halaman latihan
-              terlebih dahulu agar browser mengizinkan pemutaran suara.
+              Catatan: pasien perlu sudah tap layar halaman latihan dulu biar
+              browser mengizinkan suara.
             </p>
           </div>
         </Card>
@@ -447,7 +432,6 @@ export function LivePanel({
             st && env
               ? Math.round((st.velDegS / env.maxVelDegPerS) * 100)
               : null;
-          const seg = p.placement ? SEGMENTS[p.placement.segment] : null;
           const bat = st?.extras.battery;
           const myBreaches = ph?.breaches.length ?? 0;
           return (
@@ -456,11 +440,6 @@ export function LivePanel({
                 className={`h-full ${RING[cond.primary.tone]}`}
                 title={p.placement ? placementLabel(p.placement) : p.label}
                 icon={Smartphone}
-                actions={
-                  seg?.experimental ? (
-                    <Badge tone="warning">eksperimen</Badge>
-                  ) : null
-                }
               >
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   <CondBadge c={cond.primary} />

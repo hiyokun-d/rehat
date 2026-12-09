@@ -21,6 +21,7 @@ import {
   MonitorSmartphone,
   OctagonX,
   Play,
+  Radio,
   RotateCcw,
   ScanLine,
   ShieldAlert,
@@ -36,6 +37,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PhasePill, RelayPill, SensorPill } from "@/components/ConnectionPills";
 import { EmergencyCall } from "@/components/care/EmergencyCall";
+import { Sk } from "@/components/fx/Morph";
 import { PageIn } from "@/components/fx/PageIn";
 import { SwitchView } from "@/components/fx/SwitchView";
 import { LiveChart } from "@/components/LiveChart";
@@ -65,8 +67,10 @@ import { useUrlTab } from "@/hooks/useUrlTab";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import {
   applyBundle,
+  bundleItems,
   claimedVersion,
   envelopeFor,
+  findBundleExercise,
 } from "@/lib/api/bundleCache";
 import { playChime, unlockAudioOnFirstTap } from "@/lib/chime";
 import { cn } from "@/lib/cn";
@@ -74,8 +78,12 @@ import { getDb } from "@/lib/db";
 import { type DeviceIdentity, getDeviceIdentity } from "@/lib/device";
 import { isLaptop } from "@/lib/deviceLabel";
 import { vibrateCue } from "@/lib/haptics";
-import type { Placement } from "@/lib/live/placement";
-import { isPlacement, placementLabel } from "@/lib/live/placement";
+import {
+  isPlacement,
+  type Placement,
+  placementLabel,
+  SEGMENTS,
+} from "@/lib/live/placement";
 import { buildRoster, takenPlacements } from "@/lib/live/roster";
 import { CUES } from "@/lib/rehab/cues";
 import {
@@ -397,20 +405,67 @@ export function PhoneApp() {
   useEffect(() => {
     if (linked || phase0 !== "idle") return;
     let base = sessionConfig;
-    // Prefer the placement-matched exercise or switch to the first configured exercise
+    // Prefer the placement-matched exercise + side or switch to the first configured item
     // instead of blocking Start when the current exercise has no therapist limits yet.
-    if (cache && !envelopeFor(cache, base.exercise)) {
-      const preferred = placement ? segmentExercise(placement.segment) : null;
-      const available =
-        (preferred && envelopeFor(cache, preferred) ? preferred : null) ??
-        (Object.keys(EXERCISES) as ExerciseId[]).find((id) =>
-          envelopeFor(cache, id),
-        );
-      if (available) base = { ...base, exercise: available };
+    if (cache) {
+      const configured = bundleItems(cache).filter((e) => e.envelope);
+      const preferredSlug = placement
+        ? segmentExercise(placement.segment)
+        : null;
+      const preferredSide =
+        placement?.side === "L"
+          ? "LEFT"
+          : placement?.side === "R"
+            ? "RIGHT"
+            : undefined;
+      if (!envelopeFor(cache, base.exercise, base.side)) {
+        const match =
+          (preferredSlug
+            ? (configured.find(
+                (e) =>
+                  e.exerciseSlug === preferredSlug &&
+                  (!preferredSide || (e.side ?? "RIGHT") === preferredSide),
+              ) ?? configured.find((e) => e.exerciseSlug === preferredSlug))
+            : null) ?? configured[0];
+        if (match) {
+          base = {
+            ...base,
+            exercise: match.exerciseSlug as ExerciseId,
+            side: match.side ?? "RIGHT",
+          };
+        }
+      } else if (!base.side) {
+        const matched = findBundleExercise(cache, base.exercise);
+        if (matched) base = { ...base, side: matched.side ?? "RIGHT" };
+      }
     }
     const next = applyBundle(base, cache);
     if (next !== sessionConfig) setConfig(next);
   }, [cache, linked, phase0, placement, sessionConfig, setConfig]);
+
+  // Sync placement side whenever the therapist's saved side for the current exercise updates.
+  const currentServerSide = findBundleExercise(
+    cache,
+    sessionConfig.exercise,
+    sessionConfig.side,
+  )?.side;
+  useEffect(() => {
+    if (laptop || linked || phase0 !== "idle" || !currentServerSide) return;
+    const seg = exerciseSegment(sessionConfig.exercise);
+    const wantedSide = SEGMENTS[seg]?.axial
+      ? "C"
+      : currentServerSide === "LEFT"
+        ? "L"
+        : "R";
+    setPlacement((prev) => {
+      if (prev && prev.segment === seg && prev.side === wantedSide) return prev;
+      const next: Placement = { segment: seg, side: wantedSide };
+      getDb()
+        .settings.put({ key: PLACEMENT_KEY, value: next })
+        .catch(() => {});
+      return next;
+    });
+  }, [currentServerSide, laptop, linked, phase0, sessionConfig.exercise]);
 
   const changeConfig = (c: SessionConfig) => {
     s.setConfig(c);
@@ -426,8 +481,22 @@ export function PhoneApp() {
       .catch(() => {});
     if (linked || phase0 !== "idle") return;
     const mapped = segmentExercise(p.segment);
-    if (mapped !== sessionConfig.exercise) {
-      changeConfig(applyBundle({ ...sessionConfig, exercise: mapped }, cache));
+    const nextSide =
+      p.side === "L" ? "LEFT" : p.side === "R" ? "RIGHT" : undefined;
+    if (
+      mapped !== sessionConfig.exercise ||
+      (nextSide && nextSide !== sessionConfig.side)
+    ) {
+      changeConfig(
+        applyBundle(
+          {
+            ...sessionConfig,
+            exercise: mapped,
+            ...(nextSide ? { side: nextSide } : {}),
+          },
+          cache,
+        ),
+      );
     }
   };
 
@@ -710,19 +779,38 @@ export function PhoneApp() {
   )
     return <WhoAreYou onPick={chooseWho} />;
 
-  const serverExercises = (Object.keys(EXERCISES) as ExerciseId[]).filter(
-    (id) => cache?.exercises[id]?.envelope,
+  const programItems = bundleItems(cache).filter(
+    (e) => e.envelope && e.exerciseSlug in EXERCISES,
   );
-  const selectProgramExercise = (id: ExerciseId) => {
+  const programKey = (slug: string, side?: "LEFT" | "RIGHT") =>
+    `${slug}:${side ?? "RIGHT"}`;
+  const activeProgramKey =
+    programItems.find(
+      (e) =>
+        e.exerciseSlug === s.config.exercise &&
+        (e.side ?? "RIGHT") ===
+          (s.config.side ?? (placement?.side === "L" ? "LEFT" : "RIGHT")),
+    ) ?? programItems[0];
+  const activeProgramKeyValue = activeProgramKey
+    ? programKey(activeProgramKey.exerciseSlug, activeProgramKey.side)
+    : programKey(s.config.exercise, s.config.side);
+  const selectProgramItem = (key: string) => {
+    const item = programItems.find(
+      (e) => programKey(e.exerciseSlug, e.side) === key,
+    );
+    if (!item) return;
+    const id = item.exerciseSlug as ExerciseId;
+    const seg = exerciseSegment(id);
+    const side = item.side ?? "RIGHT";
     const nextPlacement: Placement = {
-      segment: exerciseSegment(id),
-      side: placement && placement.side !== "C" ? placement.side : "R",
+      segment: seg,
+      side: SEGMENTS[seg]?.axial ? "C" : side === "LEFT" ? "L" : "R",
     };
     setPlacement(nextPlacement);
     getDb()
       .settings.put({ key: PLACEMENT_KEY, value: nextPlacement })
       .catch(() => {});
-    changeConfig(applyBundle({ ...s.config, exercise: id }, cache));
+    changeConfig(applyBundle({ ...s.config, exercise: id, side }, cache));
   };
 
   if (!started || tab !== "train") {
@@ -778,8 +866,8 @@ export function PhoneApp() {
                     onChange={setSensorMode}
                   />
                 </div>
-                {patientLive.isPatient && (
-                  <Card title="Nyambung ke terapis" icon={MonitorSmartphone}>
+                {patientLive.isPatient ? (
+                  <Card title="Hubungkan ke terapis" icon={MonitorSmartphone}>
                     <p className="text-lg">
                       {patientLive.state === "open"
                         ? patientLive.screens > 0
@@ -796,6 +884,21 @@ export function PhoneApp() {
                       <HelpButton />
                     </div>
                   </Card>
+                ) : (
+                  !backend.acting &&
+                  (backend.auth.status === "loading" ||
+                    (signedIn && patientLive.isPatient === null)) && (
+                    <Card title="Hubungkan ke terapis" icon={MonitorSmartphone}>
+                      <output
+                        aria-label="Memuat status koneksi"
+                        className="block space-y-2.5"
+                      >
+                        <Sk className="h-6 w-4/5 rounded-lg" />
+                        <Sk className="h-4 w-full rounded-lg" />
+                        <Sk className="mt-1 h-11 w-40 rounded-(--radius-control)" />
+                      </output>
+                    </Card>
+                  )
                 )}
                 {problem === "insecure" && (
                   <Alert tone="danger" title="Butuh HTTPS">
@@ -855,23 +958,46 @@ export function PhoneApp() {
                       </button>
                     </Disclosure>
                   )}
-                {inRoom && (
+                {inRoom ? (
                   <DeviceRoster roster={roster} state={patientLive.state} />
+                ) : (
+                  !backend.acting &&
+                  (backend.auth.status === "loading" ||
+                    (signedIn && patientLive.isPatient === null)) && (
+                    <Card title="Device di pasien ini" icon={Radio}>
+                      <output
+                        aria-label="Memuat daftar perangkat"
+                        className="block space-y-2"
+                      >
+                        <Sk className="h-14 w-full rounded-(--radius-control)" />
+                      </output>
+                    </Card>
+                  )
                 )}
                 {sensorMode === "phone" ? (
                   <>
                     {/* Laptop: no sensor, so no position picker (the exercise list stays). */}
-                    {serverExercises.length > 0 ? (
+                    {programItems.length > 0 ? (
                       <>
                         <Card title="Latihan dari terapis" icon={ListChecks}>
-                          <Tabs<ExerciseId>
+                          <Tabs<string>
                             stack
-                            items={serverExercises.map((id) => ({
-                              id,
-                              label: EXERCISES[id].name,
-                            }))}
-                            value={s.config.exercise}
-                            onChange={selectProgramExercise}
+                            items={programItems.map((e) => {
+                              const id = e.exerciseSlug as ExerciseId;
+                              const axial =
+                                SEGMENTS[exerciseSegment(id)]?.axial;
+                              return {
+                                id: programKey(e.exerciseSlug, e.side),
+                                label: EXERCISES[id].name,
+                                badge: axial
+                                  ? undefined
+                                  : e.side === "LEFT"
+                                    ? "Kiri"
+                                    : "Kanan",
+                              };
+                            })}
+                            value={activeProgramKeyValue}
+                            onChange={selectProgramItem}
                           />
                         </Card>
                         {laptop ? (
@@ -889,6 +1015,24 @@ export function PhoneApp() {
                           </Disclosure>
                         )}
                       </>
+                    ) : backend.bundleLoading &&
+                      (backend.auth.status === "loading" || signedIn) ? (
+                      <>
+                        <Card title="Latihan dari terapis" icon={ListChecks}>
+                          <output
+                            aria-label="Memuat latihan"
+                            className="block space-y-2 rounded-2xl border border-border/60 bg-surface-2 p-1.5"
+                          >
+                            <Sk className="h-11 w-full rounded-xl" />
+                            <Sk className="h-11 w-full rounded-xl" />
+                          </output>
+                        </Card>
+                        {laptop ? (
+                          <LaptopNotice />
+                        ) : (
+                          <Sk className="h-14 w-full rounded-(--radius-card)" />
+                        )}
+                      </>
                     ) : laptop ? (
                       <LaptopNotice />
                     ) : (
@@ -904,6 +1048,7 @@ export function PhoneApp() {
                           Kamu siapa?
                         </div>
                         <Tabs<Reporter>
+                          fill
                           items={[
                             { id: "patient", label: "Pasien" },
                             { id: "caregiver", label: "Pendamping" },
@@ -913,7 +1058,7 @@ export function PhoneApp() {
                             r === "caregiver" && router.push("/care")
                           }
                         />
-                        <p className="mt-1 text-base text-muted">
+                        <p className="mt-2 text-base text-muted">
                           Pendamping dapat menggunakan aplikasi tersendiri untuk
                           memantau latihan dan melihat laporan aktivitas pasien.
                         </p>
@@ -926,6 +1071,34 @@ export function PhoneApp() {
                     emergencyExtra={
                       patientLive.isPatient ? <HelpButton /> : undefined
                     }
+                    programCard={
+                      programItems.length > 0 ? (
+                        <Card title="Latihan dari terapis" icon={ListChecks}>
+                          <Tabs<string>
+                            stack
+                            items={programItems.map((e) => {
+                              const id = e.exerciseSlug as ExerciseId;
+                              const axial =
+                                SEGMENTS[exerciseSegment(id)]?.axial;
+                              return {
+                                id: programKey(e.exerciseSlug, e.side),
+                                label: EXERCISES[id].name,
+                                badge: axial
+                                  ? undefined
+                                  : e.side === "LEFT"
+                                    ? "Kiri"
+                                    : "Kanan",
+                              };
+                            })}
+                            value={activeProgramKeyValue}
+                            onChange={selectProgramItem}
+                          />
+                        </Card>
+                      ) : undefined
+                    }
+                    placement={placement}
+                    onPlacementChange={changePlacement}
+                    taken={taken}
                   />
                 )}
 
@@ -1057,7 +1230,7 @@ export function PhoneApp() {
                             onClick={beginBle}
                             className="min-h-12 w-full"
                           >
-                            Sensor Bluetooth (eksperimen)
+                            Sensor Bluetooth
                           </Button>
                           <p className="text-base text-muted">
                             Buat sensor ESP32 Tier 1 (firmware belum ada). Nggak
@@ -1082,7 +1255,7 @@ export function PhoneApp() {
   const serverVersion = claimedVersion(s.config, cache);
   const therapistEnvelope = screenOwnsConfig
     ? null
-    : envelopeFor(cache, s.config.exercise);
+    : envelopeFor(cache, s.config.exercise, s.config.side);
   const displayEnvelope = therapistEnvelope?.envelope ?? s.config.envelope;
   const displayVersion = screenOwnsConfig
     ? null
@@ -1130,7 +1303,7 @@ export function PhoneApp() {
               ? "Sensor IoT (simulasi)"
               : "Lagi muter rekaman, bukan sensor langsung"
             : s.sourceKind === "ble"
-              ? "Sensor Bluetooth (eksperimen)"
+              ? "Sensor Bluetooth"
               : "Latihan pakai HP sebagai sensor"
       }
       right={signOutHeader}
@@ -1143,6 +1316,11 @@ export function PhoneApp() {
         </>
       }
     >
+      <NurseMessageCard
+        message={patientLive.message}
+        onClose={patientLive.clearMessage}
+        speak={sayNurse}
+      />
       {/* Starting an exercise: the screen rises in (blur + stretch settle). Nav stays outside. */}
       <PageIn from="below">
         {relay.error && (
@@ -1236,11 +1414,23 @@ export function PhoneApp() {
                 big
                 title={CUES[breach.kind]}
               >
-                {breach.kind === "angle" ? "Sudut" : "Kecepatan"}{" "}
-                {breach.value.toFixed(0)}
-                {breach.kind === "angle" ? "°" : "°/s"} melewati batas{" "}
-                {breach.limit}
-                {breach.kind === "angle" ? "°" : "°/s"} yang diatur.
+                <p>
+                  {breach.kind === "angle" ? "Sudut" : "Kecepatan"}{" "}
+                  {breach.value.toFixed(0)}
+                  {breach.kind === "angle" ? "°" : "°/s"} melewati batas{" "}
+                  {breach.limit}
+                  {breach.kind === "angle" ? "°" : "°/s"} yang diatur.
+                </p>
+                <div className="mt-3">
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    stable
+                    onClick={s.cancelBreachAlarm}
+                  >
+                    Batal (alarm keliru)
+                  </Button>
+                </div>
               </Alert>
             )}
             {s.calibration && !s.calibration.ok && phase === "idle" && (
@@ -1315,21 +1505,28 @@ export function PhoneApp() {
               title="Ganti latihan / posisi HP"
               icon={SlidersHorizontal}
             >
-              {serverExercises.length > 1 && (
+              {programItems.length > 1 && (
                 <div className="mb-4">
                   <div className="mb-2 text-base font-medium">
                     Latihan dari terapis
                   </div>
-                  <Tabs<ExerciseId>
+                  <Tabs<string>
                     stack
-                    items={serverExercises.map((id) => ({
-                      id,
-                      label: EXERCISES[id].name,
-                    }))}
-                    value={s.config.exercise}
-                    onChange={(exercise) =>
-                      changeConfig({ ...s.config, exercise })
-                    }
+                    items={programItems.map((e) => {
+                      const id = e.exerciseSlug as ExerciseId;
+                      const axial = SEGMENTS[exerciseSegment(id)]?.axial;
+                      return {
+                        id: programKey(e.exerciseSlug, e.side),
+                        label: EXERCISES[id].name,
+                        badge: axial
+                          ? undefined
+                          : e.side === "LEFT"
+                            ? "Kiri"
+                            : "Kanan",
+                      };
+                    })}
+                    value={activeProgramKeyValue}
+                    onChange={selectProgramItem}
                   />
                 </div>
               )}

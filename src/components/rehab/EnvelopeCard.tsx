@@ -52,7 +52,7 @@ export function EnvelopeCard({
           example
         />
         <Slider
-          label="Harus lewat batas selama"
+          label="Tahan selama"
           unit="ms"
           min={0}
           max={2000}

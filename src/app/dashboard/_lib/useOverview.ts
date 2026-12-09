@@ -51,13 +51,25 @@ export function useOverview(owner: string | null, me: LivePeer | null) {
     (HelpPing & { by?: "PATIENT" | "CAREGIVER" }) | null
   >(null);
   const busy = useRef(false);
+  const queued = useRef(false);
 
   const refresh = useCallback(async () => {
-    if (!owner || busy.current) return;
+    if (!owner) return;
+    if (busy.current) {
+      queued.current = true;
+      return;
+    }
     busy.current = true;
     try {
       const r = await api.overview();
       setRows(r);
+      // Clear any queued help popups that have already been acknowledged or cancelled on the server.
+      setPings((prev) =>
+        prev.filter((p) => {
+          const row = r.find((x) => x.id === p.patientId);
+          return !!row?.openHelp.some((h) => h.id === p.requestId);
+        }),
+      );
       setFetchedAt(Date.now());
       setFromCache(false);
       setError(null);
@@ -71,6 +83,10 @@ export function useOverview(owner: string | null, me: LivePeer | null) {
       setError((x as DashError).message);
     } finally {
       busy.current = false;
+      if (queued.current) {
+        queued.current = false;
+        void refresh();
+      }
     }
   }, [owner]);
 
@@ -106,9 +122,48 @@ export function useOverview(owner: string | null, me: LivePeer | null) {
         setLimitAsk(m.payload as HelpPing & { by?: "PATIENT" | "CAREGIVER" });
         return;
       }
+      if (m.type === "help-cancel" || m.type === "help-acked") {
+        const { requestId, patientId } = m.payload as {
+          requestId?: string;
+          patientId?: string;
+        };
+        if (patientId) {
+          setPings((prev) => dismissHelpPing(prev, patientId));
+          setRows((prev) =>
+            prev
+              ? prev.map((r) =>
+                  r.id !== patientId
+                    ? r
+                    : {
+                        ...r,
+                        openHelp: r.openHelp.filter((h) => h.id !== requestId),
+                      },
+                )
+              : prev,
+          );
+        }
+        refresh();
+        return;
+      }
       if (m.type !== "help") return;
       const incoming = m.payload as HelpPing;
       setPings((prev) => enqueueHelpPing(prev, incoming));
+      // Optimistically reflect the help request in overview rows at 0ms so patient views/alerts update immediately.
+      setRows((prev) =>
+        prev
+          ? prev.map((r) => {
+              if (r.id !== incoming.patientId) return r;
+              if (r.openHelp.some((h) => h.id === incoming.requestId)) return r;
+              return {
+                ...r,
+                openHelp: [
+                  { id: incoming.requestId, at: incoming.at },
+                  ...r.openHelp,
+                ],
+              };
+            })
+          : prev,
+      );
       navigator.vibrate?.([200, 100, 200]);
       refresh();
     },

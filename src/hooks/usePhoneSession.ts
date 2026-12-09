@@ -48,7 +48,7 @@ const kindOf = (src: SensorSource | null): SourceKind =>
       : "replay";
 
 const TELEMETRY_EVERY_MS = 100; // batch ~6 samples per message instead of 60 messages/s
-const BREACH_VISIBLE_MS = 4000;
+const BREACH_VISIBLE_MS = 8000;
 const CHART_KEEP_MS = 12_000;
 const STATE_EVERY_MS = 250; // UI + screen refresh 4x per second is enough to read numbers
 
@@ -288,12 +288,18 @@ export function usePhoneSession({
     [session, publish],
   );
 
-  // Keep a breach on screen for a few seconds, then clear it (a new breach restarts the timer).
+  // Keep a breach on screen while paused (so the patient can cancel a false alarm) or for
+  // BREACH_VISIBLE_MS while running. Clear it once the session returns to idle.
   useEffect(() => {
     if (!lastBreach) return;
+    if (snap.phase === "idle") {
+      setLastBreach(null);
+      return;
+    }
+    if (snap.phase === "paused") return;
     const id = setTimeout(() => setLastBreach(null), BREACH_VISIBLE_MS);
     return () => clearTimeout(id);
-  }, [lastBreach]);
+  }, [lastBreach, snap.phase]);
 
   return {
     snap,
@@ -315,6 +321,12 @@ export function usePhoneSession({
     },
     resume: () => {
       session.resume();
+      publish();
+    },
+    cancelBreachAlarm: () => {
+      recorder.current?.markFalseAlarm();
+      setLastBreach(null);
+      if (session.phase === "paused") session.resume();
       publish();
     },
     /** Remote pause from the nurse's dashboard. Only ever pauses; resuming stays on the phone. */

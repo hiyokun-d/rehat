@@ -497,6 +497,15 @@ describe("deleted programs take no sessions (R1-M2)", () => {
       program: { patientId: "p1", deletedAt: null, active: true },
     });
   });
+
+  test("the plan lookup matches side when provided", async () => {
+    const db = fakeDb();
+    await ingestBatch(asDb(db), patient, "p1", [item({ side: "LEFT" })], now);
+    expect(db.planWhere[0]).toMatchObject({
+      side: "LEFT",
+      deletedAt: null,
+    });
+  });
 });
 
 describe("children (R1-K5)", () => {
@@ -622,6 +631,25 @@ describe("alerts from breaches (F4)", () => {
     });
     await ingestBatch(asDb(db), patient, "p1", [item({ breaches: [] })], now);
     expect(db.alerts).toHaveLength(0);
+  });
+
+  test("patient falseAlarm flag marks the created Alert FALSE_ALARM immediately", async () => {
+    const db = fakeDb({
+      envelopeBehavior: { onBreach: "CUE_AND_PAUSE", notifyCaregiver: true },
+    });
+    await ingestBatch(
+      asDb(db),
+      patient,
+      "p1",
+      [item({ falseAlarm: true })],
+      now,
+    );
+    expect(db.alerts).toHaveLength(1);
+    expect(db.alerts[0]).toMatchObject({
+      level: "L2",
+      status: "FALSE_ALARM",
+      acknowledgedAt: now,
+    });
   });
 });
 

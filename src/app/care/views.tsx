@@ -18,7 +18,6 @@ import {
   Radio,
   Repeat,
   Siren,
-  Smartphone,
   Unplug,
   X,
 } from "lucide-react";
@@ -93,8 +92,9 @@ const time = (t: string | Date) =>
 // --- live helpers --------------------------------------------------------------
 
 function useNow(ms = 500) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), ms);
     return () => clearInterval(id);
   }, [ms]);
@@ -264,61 +264,50 @@ export function HomeView({
           )}
         </Card>
 
-        {/* The therapist's plan, each exercise separated in its own sub-card. */}
+        {/* The therapist's plan: clean list rows inside one Card (no nested sub-card boxes). */}
         <Card collapsible title="Latihan dari terapis" icon={Hand}>
           {report.exercises.length === 0 ? (
             <p className="text-base text-muted">Terapis belum bikin program.</p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="divide-y divide-border/60">
               {report.exercises.map((e) => {
                 const info = exerciseInfo(e.slug, e.name);
                 return (
                   <li
                     key={e.planExerciseId}
-                    className="grid grid-cols-[auto_1fr] items-center gap-3.5 rounded-(--radius-control) border border-border/75 bg-surface-2/40 p-3.5"
+                    className="grid grid-cols-[auto_1fr] items-center gap-4 py-4 first:pt-0 last:pb-0"
                   >
-                    <div className="rounded-xl bg-surface/90 p-1.5">
-                      <PosePic
-                        slug={e.slug}
-                        angle={e.limit?.maxAngleDeg ?? null}
-                        limit={e.limit?.maxAngleDeg}
-                        size={88}
-                      />
-                    </div>
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="leading-snug">
-                        <span className="text-base font-bold text-text">
+                    <PosePic
+                      slug={e.slug}
+                      angle={e.limit?.maxAngleDeg ?? null}
+                      limit={e.limit?.maxAngleDeg}
+                      size={84}
+                    />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-lg font-bold text-text">
                           {info.title}
                         </span>
                         {info.sub && (
-                          <span className="block text-sm font-medium text-muted">
-                            {info.sub}
-                          </span>
+                          <span className="text-sm text-muted">{info.sub}</span>
                         )}
                       </div>
                       {info.how && (
-                        <p className="text-sm leading-relaxed text-text">
+                        <p className="text-base leading-snug text-text">
                           {info.how}
                         </p>
                       )}
-                      {info.phone && (
-                        <p className="flex items-start gap-2 rounded-lg border border-border/60 bg-surface/85 px-2.5 py-1.5 text-sm leading-snug text-muted">
-                          <Smartphone
-                            size={15}
-                            className="mt-0.5 shrink-0 text-primary"
-                            aria-hidden
-                          />
-                          <span>{info.phone}</span>
-                        </p>
-                      )}
-                      {e.limit && (
-                        <p className="inline-flex flex-wrap items-center gap-1 rounded-full bg-danger-soft/65 px-2.5 py-1 text-sm text-danger tabular-nums">
-                          <span>Batas maks</span>
-                          <strong className="font-bold">
-                            {Math.round(e.limit.maxAngleDeg)}°
-                          </strong>
-                          <span>· jangan lewat garis merah</span>
-                        </p>
+                      {(info.phone || e.limit) && (
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-0.5 text-sm">
+                          {info.phone && (
+                            <span className="text-muted">{info.phone}</span>
+                          )}
+                          {e.limit && (
+                            <span className="font-semibold text-danger tabular-nums">
+                              Batas maks {Math.round(e.limit.maxAngleDeg)}°
+                            </span>
+                          )}
+                        </div>
                       )}
                     </div>
                   </li>

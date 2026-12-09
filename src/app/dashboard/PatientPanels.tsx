@@ -10,7 +10,6 @@ import {
   NotebookPen,
   QrCode as QrIcon,
   RefreshCw,
-  ThumbsDown,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Sk } from "@/components/fx/Morph";
@@ -29,6 +28,7 @@ import {
   type ServerBreach,
   type ServerSession,
 } from "./_lib/api";
+import { HelpAck } from "./HomeParts";
 
 const STATUS_LABEL = {
   COMPLETED: "Selesai",
@@ -297,25 +297,52 @@ export function HistoryPanel({
 
 export function AlertsPanel({
   patientId,
+  patientName = "Pasien",
+  openHelp = [],
   onChange,
 }: {
   patientId: string;
+  patientName?: string;
+  openHelp?: { id: string; at: string }[];
   onChange?: () => void;
 }) {
   const load = useCallback(() => api.alerts(patientId), [patientId]);
   const { data, err, reload } = useLoad(load);
-  const act = async (a: AlertRow, falseAlarm: boolean) => {
-    await api.ackAlert(a.id, falseAlarm).catch(() => {});
+  const helpKey = openHelp.map((h) => h.id).join(",");
+  useEffect(() => {
+    if (helpKey) reload();
+  }, [helpKey, reload]);
+  const act = async (a: AlertRow) => {
+    await api.ackAlert(a.id, false).catch(() => {});
     reload();
     onChange?.();
   };
+  const rows = useMemo(() => {
+    const base = data ?? [];
+    const seen = new Set(base.map((a) => a.id));
+    const missingHelp: AlertRow[] = openHelp
+      .filter((h) => !seen.has(h.id))
+      .map((h) => ({
+        id: h.id,
+        kind: "HELP",
+        level: "L2",
+        status: "PENDING",
+        createdAt: h.at,
+        acknowledgedAt: null,
+        sessionId: null,
+        breachEvent: null,
+      }));
+    return [...missingHelp, ...base].sort(
+      (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt),
+    );
+  }, [data, openHelp]);
   return (
     <Card title="Peringatan keamanan" icon={BellRing}>
       <p className="mb-3 text-sm text-muted">
-        Muncul kalau ada sesi yang lewat batas dari terapis.
+        Log batas keamanan latihan dan permintaan bantuan dari pasien.
       </p>
       {err && <p className="text-base text-danger">{err}</p>}
-      {!data && !err && (
+      {!data && !err && rows.length === 0 && (
         <ul className="space-y-3" aria-label="Memuat peringatan">
           {[0, 1].map((i) => (
             <li
@@ -331,57 +358,92 @@ export function AlertsPanel({
           ))}
         </ul>
       )}
-      {data?.length === 0 && (
+      {data && rows.length === 0 && (
         <p className="text-base text-muted">Belum ada peringatan.</p>
       )}
       <ul className="space-y-3">
-        {data?.map((a) => (
-          <li
-            key={a.id}
-            className="rounded-(--radius-control) border border-border p-3"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium">{fmtDate(a.createdAt)}</span>
-              <Badge
-                tone={
-                  a.status === "PENDING"
-                    ? "danger"
-                    : a.status === "FALSE_ALARM"
-                      ? "neutral"
-                      : "success"
-                }
-              >
-                {a.status === "PENDING"
-                  ? `Belum ditangani · ${a.level}`
-                  : a.status === "FALSE_ALARM"
-                    ? "Alarm salah"
-                    : "Sudah dilihat"}
-              </Badge>
-            </div>
-            {a.breachEvent && (
-              <p className="mt-1 text-sm tabular-nums">
-                {a.breachEvent.kind === "ANGLE" ? "Sudut" : "Kecepatan"}{" "}
-                {a.breachEvent.value.toFixed(0)} lewat batas{" "}
-                {a.breachEvent.limit}, selama {a.breachEvent.heldMs} ms
-              </p>
-            )}
-            {a.status === "PENDING" && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Button size="sm" icon={Check} onClick={() => act(a, false)}>
-                  Sudah saya lihat
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon={ThumbsDown}
-                  onClick={() => act(a, true)}
+        {rows.map((a) => {
+          const isHelp = a.kind === "HELP";
+          const isPendingHelp = isHelp && a.status === "PENDING";
+          return (
+            <li
+              key={a.id}
+              className={cn(
+                "rounded-(--radius-control) p-3",
+                isPendingHelp
+                  ? "border-2 border-danger/45 bg-danger-soft/35"
+                  : "border border-border",
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">{fmtDate(a.createdAt)}</span>
+                <Badge
+                  tone={
+                    a.status === "PENDING"
+                      ? "danger"
+                      : a.status === "FALSE_ALARM"
+                        ? "neutral"
+                        : "success"
+                  }
                 >
-                  Alarm ini salah
-                </Button>
+                  {isHelp
+                    ? a.status === "PENDING"
+                      ? "Minta bantuan · Belum ditangani"
+                      : a.status === "FALSE_ALARM"
+                        ? "Minta bantuan · Alarm salah (pasien)"
+                        : "Minta bantuan · Sudah ditangani"
+                    : a.status === "PENDING"
+                      ? `Belum ditangani · ${a.level}`
+                      : a.status === "FALSE_ALARM"
+                        ? "Alarm salah (pasien)"
+                        : "Sudah dicek"}
+                </Badge>
               </div>
-            )}
-          </li>
-        ))}
+              {isHelp ? (
+                <p className="mt-1 text-sm text-text">
+                  {a.status === "FALSE_ALARM"
+                    ? "Pasien membatalkan permintaan bantuan (salah pencet)."
+                    : "Pasien menekan tombol bantuan di HP."}
+                  {a.acknowledgedAt && a.status !== "FALSE_ALARM" && (
+                    <span className="text-muted">
+                      {" "}
+                      · Ditangani {fmtDate(a.acknowledgedAt)}
+                      {a.reason ? ` · ${a.reason}` : ""}
+                    </span>
+                  )}
+                </p>
+              ) : (
+                a.breachEvent && (
+                  <p className="mt-1 text-sm tabular-nums">
+                    {a.breachEvent.kind === "ANGLE" ? "Sudut" : "Kecepatan"}{" "}
+                    {a.breachEvent.value.toFixed(0)} lewat batas{" "}
+                    {a.breachEvent.limit}, selama {a.breachEvent.heldMs} ms
+                  </p>
+                )
+              )}
+              {a.status === "PENDING" && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {isHelp ? (
+                    <HelpAck
+                      compact
+                      id={a.id}
+                      name={patientName}
+                      at={a.createdAt}
+                      onDone={() => {
+                        reload();
+                        onChange?.();
+                      }}
+                    />
+                  ) : (
+                    <Button size="sm" icon={Check} onClick={() => act(a)}>
+                      Sudah dicek
+                    </Button>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </Card>
   );
@@ -467,8 +529,9 @@ function useDeviceLink(patientId: string, auto: boolean) {
   );
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
@@ -532,21 +595,28 @@ export function QuickConnect({ patientId }: { patientId: string }) {
         )}
       </div>
       {link && left > 0 ? (
-        <div className="mt-3 flex flex-wrap items-center gap-4">
-          <div className="rounded-xl bg-white p-2">
-            <QrCode value={link.url} size={148} label="QR masuk HP pasien" />
+        <div className="mt-3 space-y-3">
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-[auto_minmax(0,1fr)]">
+            <div className="flex shrink-0 items-center justify-center rounded-xl bg-white p-2">
+              <QrCode value={link.url} size={120} label="QR masuk HP pasien" />
+            </div>
+            <div className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-border/60 bg-surface px-2.5 py-3 text-center">
+              <span className="text-xs font-medium text-muted">
+                Atau masukkan kode
+              </span>
+              <div className="mt-1.5 font-mono text-base font-bold tracking-normal whitespace-nowrap text-text tabular-nums select-all sm:text-lg">
+                {link.code}
+              </div>
+            </div>
           </div>
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="space-y-1.5 border-t border-border/60 pt-3">
             <p className="text-sm text-muted">
               Scan QR Code ini menggunakan HP pasien. Jika tidak bisa memindai,
-              masukkan kode berikut pada halaman latihan di HP pasien.
+              masukkan kode di atas pada halaman latihan di HP pasien.
             </p>
-            <div className="font-mono text-2xl font-semibold tracking-widest tabular-nums select-all">
-              {link.code}
-            </div>
             <p className="text-xs text-muted">
               Maksimal {MAX_PHONES} perangkat dapat terhubung ke satu sesi
-              latihan. Jangan bagikan kode ini kepada orang lain
+              latihan. Jangan bagikan kode ini kepada orang lain.
             </p>
           </div>
         </div>
@@ -558,10 +628,19 @@ export function QuickConnect({ patientId }: { patientId: string }) {
           </Button>
         </div>
       ) : (
-        <div
-          className="mt-3 h-[164px] animate-pulse rounded-xl bg-surface"
-          aria-busy={busy}
-        />
+        <div className="mt-3 space-y-3" aria-busy={busy}>
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-[auto_minmax(0,1fr)]">
+            <Sk className="h-[136px] w-[136px] rounded-xl bg-surface" />
+            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border/60 bg-surface px-3 py-4">
+              <Sk className="h-3.5 w-24" />
+              <Sk className="h-6 w-28" />
+            </div>
+          </div>
+          <div className="space-y-2 border-t border-border/60 pt-3">
+            <Sk className="h-3.5 w-full" />
+            <Sk className="h-3.5 w-4/5" />
+          </div>
+        </div>
       )}
     </div>
   );

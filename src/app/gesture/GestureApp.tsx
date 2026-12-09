@@ -327,7 +327,7 @@ export function GestureApp() {
   };
 
   const disclaimer = (
-    <Alert tone="warning" title="Eksperimen, bukan penerjemah bahasa isyarat">
+    <Alert tone="warning" title="Bukan penerjemah bahasa isyarat">
       BISINDO memakai dua tangan, ekspresi wajah dan tata bahasanya sendiri. Di
       sini hanya beberapa gerakan uji yang direkam sendiri lalu dipetakan ke
       kata.
@@ -336,7 +336,7 @@ export function GestureApp() {
 
   if (!started) {
     return (
-      <Screen title="Gestur ke suara" subtitle="Mode 2 (eksperimen)" narrow>
+      <Screen title="Gestur ke suara" subtitle="Mode 2" narrow>
         {disclaimer}
         <Button size="xl" icon={Play} onClick={begin}>
           Mulai
@@ -364,7 +364,7 @@ export function GestureApp() {
   return (
     <Screen
       title="Gestur ke suara"
-      subtitle="Eksperimen, bukan penerjemah"
+      subtitle="Bukan penerjemah"
       narrow
       right={
         <>

@@ -183,6 +183,7 @@ function LoginCard({ onDone }: { onDone: () => void }) {
       icon={mode === "in" ? LogIn : UserPlus}
     >
       <Tabs<AuthMode>
+        fill
         items={[
           { id: "in", label: "Masuk" },
           { id: "up", label: "Daftar baru" },
@@ -475,13 +476,13 @@ function DashboardInner() {
     >
       {auth.kind === "loading" && <Loader label="Nyiapin dashboard" />}
       {auth.kind === "out" && (
-        <div className="mx-auto grid max-w-5xl items-start gap-4 lg:grid-cols-[1fr_420px]">
-          <div className="order-2 space-y-4 lg:order-1">
-            <h2 className="text-3xl font-semibold leading-tight">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_420px]">
+          <div className="order-2 min-w-0 space-y-4 lg:order-1">
+            <h2 className="text-2xl font-semibold leading-tight sm:text-3xl">
               Latihan rehabilitasi lengan di rumah, tetap terpantau oleh
               terapis.
             </h2>
-            <p className="text-lg text-muted">
+            <p className="text-base text-muted sm:text-lg">
               HP pasien berfungsi sebagai sensor gerak. Gerakan diperiksa
               langsung di HP berdasarkan batas yang ditetapkan terapis. Hasil
               latihan dan peringatan muncul di dashboard terapis untuk membantu
@@ -489,7 +490,7 @@ function DashboardInner() {
             </p>
             <HowItWorks />
           </div>
-          <div className="order-1 space-y-4 lg:order-2">
+          <div className="order-1 min-w-0 space-y-4 lg:order-2">
             <LoginCard onDone={checkAuth} />
             <Card title="Pasien atau pendamping?" icon={Smartphone}>
               <p className="text-base">

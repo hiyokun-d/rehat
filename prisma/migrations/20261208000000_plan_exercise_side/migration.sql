@@ -1,0 +1,2 @@
+CREATE TYPE "BodySide" AS ENUM ('LEFT', 'RIGHT');
+ALTER TABLE "PlanExercise" ADD COLUMN "side" "BodySide" NOT NULL DEFAULT 'RIGHT';

@@ -10,51 +10,59 @@ import { Card } from "@/components/ui/Card";
 import { Slider } from "@/components/ui/Slider";
 import { Tabs } from "@/components/ui/Tabs";
 import { cn } from "@/lib/cn";
-import { EXAMPLE_ENVELOPE } from "@/lib/rehab/defaults";
+import { SEGMENTS } from "@/lib/live/placement";
+import { EXAMPLE_ENVELOPE, exerciseSegment } from "@/lib/rehab/defaults";
 import { presetsFor } from "@/lib/rehab/presets";
 import { api, type DashError, type PatientDetail } from "./_lib/api";
 
 type Ex = NonNullable<PatientDetail["program"]>["exercises"][number];
 
-// TODO(BE): Persist target side on PlanExercise.side (Prisma migration + /api/plan-exercises + /api/bundle).
 type ExerciseSide = "LEFT" | "RIGHT";
 const SIDE_LABEL: Record<ExerciseSide, string> = {
   LEFT: "Kiri",
   RIGHT: "Kanan",
 };
-const sideKey = (id: string) => `rehat.programSide.${id}`;
+const isAxialExercise = (slug: string) =>
+  SEGMENTS[exerciseSegment(slug)]?.axial ?? false;
 
-function readLocalSide(id: string): ExerciseSide {
-  if (typeof window === "undefined") return "RIGHT";
-  try {
-    return window.localStorage.getItem(sideKey(id)) === "LEFT"
-      ? "LEFT"
-      : "RIGHT";
-  } catch {
-    return "RIGHT";
-  }
-}
+type GroupedExercise = {
+  exercise: Ex["exercise"];
+  left: Ex | null;
+  right: Ex | null;
+};
 
-function writeLocalSide(id: string, side: ExerciseSide) {
-  try {
-    window.localStorage.setItem(sideKey(id), side);
-  } catch {
-    // ignore storage failures (private mode / quota)
+function groupExercises(list: Ex[]): GroupedExercise[] {
+  const byId = new Map<string, GroupedExercise>();
+  for (const pe of list) {
+    let g = byId.get(pe.exercise.id);
+    if (!g) {
+      g = { exercise: pe.exercise, left: null, right: null };
+      byId.set(pe.exercise.id, g);
+    }
+    if (pe.side === "LEFT") g.left = pe;
+    else g.right = pe;
   }
+  return [...byId.values()];
 }
 
 function EnvelopeEditor({
+  programId,
+  exercise,
   pe,
   side,
+  nextPosition,
   onSideChange,
   onSaved,
 }: {
-  pe: Ex;
+  programId: string;
+  exercise: Ex["exercise"];
+  pe: Ex | null;
   side: ExerciseSide;
+  nextPosition: number;
   onSideChange: (next: ExerciseSide) => void;
   onSaved: () => void;
 }) {
-  const e = pe.envelope;
+  const e = pe?.envelope ?? null;
   const [v, setV] = useState({
     maxAngleDeg: e?.maxAngleDeg ?? EXAMPLE_ENVELOPE.maxAngleDeg,
     maxVelDegPerS: e?.maxVelDegPerS ?? EXAMPLE_ENVELOPE.maxVelDegPerS,
@@ -64,7 +72,7 @@ function EnvelopeEditor({
     notifyCaregiver: e?.notifyCaregiver ?? true,
   });
   // Published reference angles (src/lib/rehab/presets.ts). Fill the slider only, never save.
-  const presets = presetsFor(pe.exercise.slug);
+  const presets = presetsFor(exercise.slug);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const dirty =
@@ -80,7 +88,10 @@ function EnvelopeEditor({
     setBusy(true);
     setErr(null);
     try {
-      await api.putEnvelope({ planExerciseId: pe.id, ...v });
+      const targetId =
+        pe?.id ??
+        (await api.addExercise(programId, exercise.id, nextPosition, side)).id;
+      await api.putEnvelope({ planExerciseId: targetId, ...v });
       onSaved();
     } catch (x) {
       setErr((x as DashError).message);
@@ -148,7 +159,7 @@ function EnvelopeEditor({
             example={!e}
           />
           <Slider
-            label="Harus lewat batas selama"
+            label="Tahan selama"
             unit="ms"
             min={0}
             max={2000}
@@ -170,20 +181,19 @@ function EnvelopeEditor({
           )}
         </div>
         <div className="space-y-4">
-          <div>
-            <div className="mb-1 text-base font-medium">Sisi latihan</div>
-            <Tabs<ExerciseSide>
-              items={[
-                { id: "LEFT", label: "Kiri" },
-                { id: "RIGHT", label: "Kanan" },
-              ]}
-              value={side}
-              onChange={onSideChange}
-            />
-            <p className="mt-1.5 text-xs text-muted">
-              UI sementara (tersimpan di browser ini, belum masuk backend/DB).
-            </p>
-          </div>
+          {!isAxialExercise(exercise.slug) && (
+            <div>
+              <div className="mb-1 text-base font-medium">Sisi latihan</div>
+              <Tabs<ExerciseSide>
+                items={[
+                  { id: "LEFT", label: "Kiri" },
+                  { id: "RIGHT", label: "Kanan" },
+                ]}
+                value={side}
+                onChange={onSideChange}
+              />
+            </div>
+          )}
           <div>
             <div className="mb-1 text-base font-medium">Kalau lewat batas</div>
             <Tabs<"CUE_ONLY" | "CUE_AND_PAUSE">
@@ -237,20 +247,12 @@ export function ProgramPanel({
   const [err, setErr] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
-  const [sides, setSides] = useState<Record<string, ExerciseSide>>(() => {
-    const init: Record<string, ExerciseSide> = {};
-    for (const pe of detail.program?.exercises ?? [])
-      init[pe.id] = readLocalSide(pe.id);
-    return init;
-  });
+  const [sides, setSides] = useState<Record<string, ExerciseSide>>({});
   const [open, setOpen] = useState<string | null>(
-    detail.program?.exercises[0]?.id ?? null,
+    detail.program?.exercises[0]?.exercise.id ?? null,
   );
-  const sideOf = (id: string): ExerciseSide => sides[id] ?? readLocalSide(id);
-  const setSideFor = (id: string, next: ExerciseSide) => {
-    writeLocalSide(id, next);
-    setSides((prev) => ({ ...prev, [id]: next }));
-  };
+  const sideForGroup = (g: GroupedExercise): ExerciseSide =>
+    sides[g.exercise.id] ?? (g.right ? "RIGHT" : g.left ? "LEFT" : "RIGHT");
   const run = async <T,>(f: () => Promise<T>): Promise<T | null> => {
     setBusy(true);
     setErr(null);
@@ -289,7 +291,8 @@ export function ProgramPanel({
       </Card>
     );
 
-  const inPlan = new Set(program.exercises.map((x) => x.exercise.id));
+  const groups = groupExercises(program.exercises);
+  const inPlan = new Set(groups.map((g) => g.exercise.id));
   const addable = detail.catalog.filter((c) => !inPlan.has(c.id));
 
   return (
@@ -302,29 +305,48 @@ export function ProgramPanel({
       {notice && (
         <output className="block text-base text-success">{notice}</output>
       )}
-      {program.exercises.map((pe) => {
-        const side = sideOf(pe.id);
+      {groups.map((g) => {
+        const axial = isAxialExercise(g.exercise.slug);
+        const side = axial ? "RIGHT" : sideForGroup(g);
+        const activePe = side === "LEFT" ? g.left : g.right;
+        const leftEnv = g.left?.envelope ?? null;
+        const rightEnv = g.right?.envelope ?? null;
+        const anyEnv = axial ? (rightEnv ?? leftEnv) : (leftEnv ?? rightEnv);
         return (
           <Card
-            key={pe.id}
-            title={pe.exercise.name}
+            key={g.exercise.id}
+            title={g.exercise.name}
             icon={ShieldAlert}
             actions={
               <span className="flex flex-wrap items-center gap-1.5">
-                <Badge tone="primary">{SIDE_LABEL[side]}</Badge>
-                {pe.envelope ? (
-                  <Badge tone="success">sudah ada batas</Badge>
-                ) : (
+                {axial ? (
+                  anyEnv ? (
+                    <Badge tone="success">sudah ada batas</Badge>
+                  ) : (
+                    <Badge tone="warning">belum ada batas</Badge>
+                  )
+                ) : !leftEnv && !rightEnv ? (
                   <Badge tone="warning">belum ada batas</Badge>
+                ) : (
+                  <>
+                    {leftEnv && <Badge tone="success">Kiri · sudah</Badge>}
+                    {rightEnv && <Badge tone="success">Kanan · sudah</Badge>}
+                  </>
                 )}
               </span>
             }
           >
-            {open === pe.id ? (
+            {open === g.exercise.id ? (
               <EnvelopeEditor
-                pe={pe}
+                key={`${g.exercise.id}:${side}:${activePe?.id ?? "none"}:${activePe?.envelope?.version ?? 0}`}
+                programId={program.id}
+                exercise={g.exercise}
+                pe={activePe}
                 side={side}
-                onSideChange={(next) => setSideFor(pe.id, next)}
+                nextPosition={program.exercises.length}
+                onSideChange={(next) =>
+                  setSides((prev) => ({ ...prev, [g.exercise.id]: next }))
+                }
                 onSaved={() => {
                   onEnvelopeSaved();
                   reload();
@@ -332,24 +354,44 @@ export function ProgramPanel({
               />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-base tabular-nums">
-                  {pe.envelope
-                    ? `Sisi ${SIDE_LABEL[side]} · Sudut maks ${pe.envelope.maxAngleDeg}° · kecepatan maks ${pe.envelope.maxVelDegPerS}°/s · ${pe.envelope.onBreach === "CUE_AND_PAUSE" ? "jeda" : "suara saja"}`
-                    : `Sisi ${SIDE_LABEL[side]} · Batas belum diisi.`}
-                </p>
+                <div className="space-y-1 text-base tabular-nums">
+                  {axial ? (
+                    <p>
+                      {anyEnv
+                        ? `Sudut maks ${anyEnv.maxAngleDeg}° · kecepatan maks ${anyEnv.maxVelDegPerS}°/s · ${anyEnv.onBreach === "CUE_AND_PAUSE" ? "jeda" : "suara saja"}`
+                        : "Batas belum diisi."}
+                    </p>
+                  ) : !leftEnv && !rightEnv ? (
+                    <p>Batas belum diisi (Kiri / Kanan).</p>
+                  ) : (
+                    (["LEFT", "RIGHT"] as const).map((s) => {
+                      const env = s === "LEFT" ? leftEnv : rightEnv;
+                      if (!env) return null;
+                      return (
+                        <p key={s}>
+                          {SIDE_LABEL[s]}: Sudut maks {env.maxAngleDeg}° ·
+                          kecepatan maks {env.maxVelDegPerS}°/s ·{" "}
+                          {env.onBreach === "CUE_AND_PAUSE"
+                            ? "jeda"
+                            : "suara saja"}
+                        </p>
+                      );
+                    })
+                  )}
+                </div>
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => setOpen(pe.id)}
+                  onClick={() => setOpen(g.exercise.id)}
                 >
                   Ubah
                 </Button>
               </div>
             )}
-            {confirmRemoveId === pe.id ? (
+            {confirmRemoveId === g.exercise.id ? (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-control) border border-danger/35 bg-danger-soft/40 p-3">
                 <p className="text-sm font-medium text-text">
-                  Hapus {pe.exercise.name} dari program? Riwayat sesi lama tetap
+                  Hapus {g.exercise.name} dari program? Riwayat sesi lama tetap
                   tersimpan.
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -358,7 +400,14 @@ export function ProgramPanel({
                     size="sm"
                     loading={busy}
                     onClick={async () => {
-                      await run(() => api.removeExercise(pe.id));
+                      await run(async () => {
+                        const rows = [g.left, g.right].filter(
+                          (x): x is Ex => x !== null,
+                        );
+                        await Promise.all(
+                          rows.map((x) => api.removeExercise(x.id)),
+                        );
+                      });
                       setConfirmRemoveId(null);
                     }}
                   >
@@ -381,7 +430,7 @@ export function ProgramPanel({
                 icon={Trash2}
                 className="mt-3"
                 disabled={busy}
-                onClick={() => setConfirmRemoveId(pe.id)}
+                onClick={() => setConfirmRemoveId(g.exercise.id)}
               >
                 Hapus dari program
               </Button>
@@ -404,8 +453,9 @@ export function ProgramPanel({
                       program.id,
                       c.id,
                       program.exercises.length,
+                      "RIGHT",
                     );
-                    setOpen(created.id);
+                    setOpen(c.id);
                     setNotice(
                       "Latihan ditambah. Isi batasnya dulu sebelum pasien mulai.",
                     );

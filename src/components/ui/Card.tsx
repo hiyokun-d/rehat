@@ -53,7 +53,7 @@ export function Card({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: cine }}
       className={cn(
-        "rounded-(--radius-card) border border-border/60 bg-surface p-5 shadow-(--shadow-card)",
+        "min-w-0 rounded-(--radius-card) border border-border/60 bg-surface p-4 shadow-(--shadow-card) sm:p-5",
         tone && toneCls[tone],
         className,
       )}

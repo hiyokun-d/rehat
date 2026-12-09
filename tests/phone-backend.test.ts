@@ -4,7 +4,9 @@ import { describe, expect, test } from "bun:test";
 import {
   applyBundle,
   type BundleCache,
+  bundleItems,
   claimedVersion,
+  envelopeFor,
   mergeBundle,
 } from "../src/lib/api/bundleCache";
 import {
@@ -431,6 +433,43 @@ describe("versioned bundle", () => {
     expect(applyBundle(DEFAULT_CONFIG, cache)).toBe(DEFAULT_CONFIG);
     expect(claimedVersion(DEFAULT_CONFIG, cache)).toBeNull();
     expect(claimedVersion(DEFAULT_CONFIG, null)).toBeNull();
+  });
+
+  test("left and right of the same exercise keep separate limits and claims", () => {
+    const cache = mergeBundle(
+      null,
+      UID,
+      {
+        version: 6,
+        exercises: [
+          {
+            ...ex("shoulder-flexion", 2, 70),
+            planExerciseId: "pe-left",
+            side: "LEFT",
+          },
+          {
+            ...ex("shoulder-flexion", 3, 130),
+            planExerciseId: "pe-right",
+            side: "RIGHT",
+          },
+        ],
+        removed: [],
+      },
+      true,
+    );
+    expect(bundleItems(cache)).toHaveLength(2);
+    expect(
+      envelopeFor(cache, "shoulder-flexion", "LEFT")?.envelope.maxAngleDeg,
+    ).toBe(70);
+    expect(
+      envelopeFor(cache, "shoulder-flexion", "RIGHT")?.envelope.maxAngleDeg,
+    ).toBe(130);
+    const leftCfg = applyBundle({ ...DEFAULT_CONFIG, side: "LEFT" }, cache);
+    const rightCfg = applyBundle({ ...DEFAULT_CONFIG, side: "RIGHT" }, cache);
+    expect(leftCfg.envelope.maxAngleDeg).toBe(70);
+    expect(rightCfg.envelope.maxAngleDeg).toBe(130);
+    expect(claimedVersion(leftCfg, cache)).toBe(2);
+    expect(claimedVersion(rightCfg, cache)).toBe(3);
   });
 
   test("breach behavior comes from the therapist and is part of the claim", () => {

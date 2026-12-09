@@ -245,7 +245,7 @@ export function detectCapabilities(): Capability[] {
       id: "bluetooth",
       label: "Web Bluetooth",
       status: yn(has(nav, "bluetooth")),
-      use: "Sensor ESP32 (Tier 1, eksperimen). Nggak ada di iPhone.",
+      use: "Sensor ESP32 (Tier 1). Nggak ada di iPhone.",
     },
     {
       id: "share",

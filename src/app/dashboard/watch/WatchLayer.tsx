@@ -73,8 +73,9 @@ const TONE_DOT: Record<CondTone, string> = {
 /** Everything a tile, chip or island activity needs about one watched patient. */
 function useWatchedPatient(id: string, me: LivePeer | null) {
   const room = usePatientRoom(id, me);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(t);
   }, []);

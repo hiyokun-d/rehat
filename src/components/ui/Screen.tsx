@@ -944,7 +944,7 @@ export function Screen({
           <PlaceCtx.Provider value={setPlace}>
             <div
               className={cn(
-                "relative mx-auto w-full flex-1 px-4 pt-5 sm:px-6",
+                "relative mx-auto w-full flex-1 overflow-x-clip px-4 pt-5 sm:px-6",
                 narrow ? "pb-24" : "pb-5",
                 narrow
                   ? "max-w-md text-lg"
