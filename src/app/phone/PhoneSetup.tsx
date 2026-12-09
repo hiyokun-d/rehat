@@ -6,7 +6,7 @@
 // - PlacementPicker: where this phone is strapped. Several phones on one patient each pick
 //   their own place, so the dashboard can tell them apart.
 import { LogIn } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -118,16 +118,35 @@ export function CodeSignIn({ signedIn }: { signedIn: boolean }) {
   );
 }
 
-export function LinkSignIn({ signedIn }: { signedIn: boolean }) {
+export function LinkSignIn({
+  signedIn,
+  authLoading = false,
+}: {
+  signedIn: boolean;
+  authLoading?: boolean;
+}) {
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const claimedToken = useRef<string | null>(null);
 
-  useEffect(() => setToken(readLinkToken()), []);
-  if (!token || done) return null;
+  useEffect(() => {
+    const sync = () => {
+      const next = readLinkToken();
+      if (next) {
+        setToken(next);
+        setDone(false);
+        setErr(null);
+      }
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
 
-  const claim = async () => {
+  const claim = useCallback(async () => {
+    if (!token) return;
     setBusy(true);
     setErr(null);
     try {
@@ -139,26 +158,43 @@ export function LinkSignIn({ signedIn }: { signedIn: boolean }) {
       clearHash(); // used or not, the token is worthless now; do not keep it around
       setBusy(false);
     }
-  };
+  }, [token, signedIn]);
+
+  // Auto-claim as soon as the QR link is opened and initial auth state is known.
+  useEffect(() => {
+    if (!token || done || authLoading || claimedToken.current === token) return;
+    claimedToken.current = token;
+    void claim();
+  }, [token, done, authLoading, claim]);
+
+  if (!token || done) return null;
 
   return (
     <Card title="QR dari terapis" icon={LogIn}>
       <p className="mb-3 text-lg">
-        HP ini bakal masuk sebagai pasien. Latihan dan batas dari terapis
-        langsung nyambung.
+        {busy || authLoading
+          ? "Menyambungkan HP ke akun terapis…"
+          : "HP ini bakal masuk sebagai pasien. Latihan dan batas dari terapis langsung nyambung."}
       </p>
-      {signedIn && (
+      {signedIn && !err && (
         <p className="mb-3 text-base text-muted">
           Akun yang lagi masuk di HP ini bakal diganti.
         </p>
       )}
       {err && (
-        <div className="mb-3">
+        <div className="mb-3 space-y-2">
           <Alert tone="danger" title={err} />
         </div>
       )}
       {!err && (
-        <Button size="xl" stable icon={LogIn} loading={busy} onClick={claim}>
+        <Button
+          size="xl"
+          stable
+          icon={LogIn}
+          loading={busy || authLoading}
+          loadingLabel="Menyambungkan"
+          onClick={claim}
+        >
           Masuk sebagai pasien
         </Button>
       )}

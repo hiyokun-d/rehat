@@ -81,6 +81,7 @@ export interface PatientDetail {
       side?: "LEFT" | "RIGHT";
       exercise: { id: string; slug: string; name: string };
       envelope: EnvelopeRow | null;
+      envelopes?: EnvelopeRow[];
     }[];
   } | null;
   catalog: {
@@ -185,6 +186,8 @@ export const api = {
     onBreach: "CUE_ONLY" | "CUE_AND_PAUSE";
     notifyCaregiver: boolean;
   }) => post<EnvelopeRow>("/api/envelopes", body, "PUT"),
+  activateEnvelope: (body: { planExerciseId: string; version: number }) =>
+    post<EnvelopeRow>("/api/envelopes/activate", body),
   sessions: (patientId: string, page = 1) =>
     call<{ items: ServerSession[]; hasMore: boolean; page: number }>(
       `/api/sessions?patientId=${patientId}&page=${page}&limit=20`,

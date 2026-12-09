@@ -115,7 +115,7 @@ export function PlacementPicker({
           <button
             key={s}
             type="button"
-            aria-pressed={!axial && side === s}
+            aria-pressed={!!value && !axial && side === s}
             disabled={axial}
             className={cn(
               choiceChip(!axial && side === s),

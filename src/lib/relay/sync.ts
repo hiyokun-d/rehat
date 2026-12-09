@@ -260,15 +260,25 @@ async function ingestItem(
       ...(item.side ? { side: item.side } : {}),
       program: { patientId, deletedAt: null, active: true },
     },
-    select: { id: true },
+    select: { id: true, activeEnvelopeVersion: true },
   });
   if (!plan) return reject("unknown_exercise");
 
-  const current = await db.safetyEnvelope.findFirst({
-    where: { planExerciseId: plan.id },
-    orderBy: { version: "desc" },
-    select: { version: true },
-  });
+  const current =
+    (plan.activeEnvelopeVersion != null
+      ? await db.safetyEnvelope.findFirst({
+          where: {
+            planExerciseId: plan.id,
+            version: plan.activeEnvelopeVersion,
+          },
+          select: { version: true },
+        })
+      : null) ??
+    (await db.safetyEnvelope.findFirst({
+      where: { planExerciseId: plan.id },
+      orderBy: { version: "desc" },
+      select: { version: true },
+    }));
   if (!current) return reject("no_envelope");
 
   const envelopeMismatch = current.version !== item.envelopeVersion;

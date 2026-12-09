@@ -22,6 +22,7 @@ import { z } from "zod";
 import type { Profile } from "@/generated/prisma/client";
 import type { BodySide } from "@/generated/prisma/enums";
 import type { prisma } from "@/lib/prisma";
+import { resolveActiveEnvelope } from "@/lib/rehab/activeEnvelope";
 import type { BreachAction } from "@/lib/rehab/envelope";
 
 /** `?since=` is a cursor in ms since epoch; anything invalid is treated as 0 (full bundle). */
@@ -113,6 +114,7 @@ export async function buildBundle(
       id: true,
       position: true,
       side: true,
+      activeEnvelopeVersion: true,
       updatedAt: true,
       deletedAt: true,
       exercise: { select: { slug: true, name: true } },
@@ -121,7 +123,7 @@ export async function buildBundle(
       },
       envelopes: {
         orderBy: { version: "desc" },
-        take: 1,
+        take: 20,
         select: {
           version: true,
           maxAngleDeg: true,
@@ -152,7 +154,10 @@ export async function buildBundle(
     }
     if (since > 0 && rowAt < since && programAt < since) continue;
 
-    const current = row.envelopes[0] ?? null;
+    const current = resolveActiveEnvelope(
+      row.envelopes,
+      row.activeEnvelopeVersion,
+    );
     exercises.push({
       planExerciseId: row.id,
       exerciseSlug: row.exercise.slug,

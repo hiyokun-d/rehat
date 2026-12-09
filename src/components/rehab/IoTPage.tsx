@@ -36,11 +36,11 @@ type PairKind = "idle" | "searching" | "found";
 const DANGER = [
   {
     icon: Volume2,
-    text: "Gerakan lewat batas dari terapis: HP kasih suara, terus latihan dijeda kalau terapis ngaturnya begitu.",
+    text: "Gerakan melewati batas: HP akan memberikan peringatan suara. Latihan dijeda otomatis jika diaktifkan oleh terapis.",
   },
   {
     icon: PauseCircle,
-    text: "Sensor putus atau baterai pod habis: latihan langsung dijeda. Nggak terpantau = nggak aman.",
+    text: "Sensor terputus atau baterai pod habis: Latihan akan dijeda hingga pemantauan kembali tersedia.",
   },
 ] as const;
 
@@ -68,8 +68,7 @@ export function IoTPage({
     segment: "upper-arm",
     side: "R",
   });
-  const placement =
-    controlledPlacement !== undefined ? controlledPlacement : localPlacement;
+  const placement = controlledPlacement ?? localPlacement;
   const setPlacement = onPlacementChange ?? setLocalPlacement;
   const [pair, setPair] = useState<PairKind>("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -91,7 +90,7 @@ export function IoTPage({
               Pasang sensor
             </h2>
             <p className="mt-1 text-base text-muted">
-              Dua pod: satu di bicep, satu di forearm.
+              Pasang pod di bagian tubuh yang mau dipantau.
             </p>
           </div>
         </div>
@@ -202,9 +201,14 @@ export function IoTPage({
             </li>
           ))}
         </ul>
-        <p className="text-base text-muted">
-          Ada tanda stroke atau keadaan darurat? Pencet SOS.
-        </p>
+        <div className="space-y-0.5 text-base">
+          <p className="font-medium text-text">
+            Ada tanda stroke atau keadaan darurat?
+          </p>
+          <p className="text-muted">
+            Segera hentikan latihan dan tekan tombol SOS
+          </p>
+        </div>
         <EmergencyCall variant="block" extra={emergencyExtra} />
       </Card>
     </div>
