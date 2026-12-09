@@ -22,7 +22,6 @@ import {
   OctagonX,
   Play,
   Radio,
-  RotateCcw,
   ScanLine,
   ShieldAlert,
   SlidersHorizontal,
@@ -121,6 +120,7 @@ import { LiveInfo } from "./LiveInfo";
 import { MyQuickReport } from "./MyQuickReport";
 import { MyServerHistory } from "./MyServerHistory";
 import { HelpButton, NurseMessageCard } from "./NurseContact";
+import { PauseModal } from "./PauseModal";
 import { CodeSignIn, LinkSignIn } from "./PhoneSetup";
 import { PING_EVENT } from "./PingFlash";
 import { useBackend } from "./useBackend";
@@ -136,6 +136,7 @@ function TherapistLimitSummary({
   isExample,
   maxAngleDeg,
   maxVelDegPerS,
+  targetReps,
   version,
   peakAngleDeg,
   velDegS,
@@ -144,6 +145,7 @@ function TherapistLimitSummary({
   isExample: boolean;
   maxAngleDeg: number;
   maxVelDegPerS: number;
+  targetReps?: number | null;
   version: number | null;
   peakAngleDeg: number;
   velDegS: number;
@@ -155,6 +157,7 @@ function TherapistLimitSummary({
           ? "Batas contoh (mode lokal)"
           : `Batas dari ${fromScreen ? "layar terapis" : "terapis"}`}
         : sudut maks {maxAngleDeg}° · speed maks {maxVelDegPerS}°/s
+        {targetReps != null ? ` · target ${targetReps} rep` : ""}
         {version !== null ? ` · versi ${version}` : ""}
       </p>
       <div className="grid grid-cols-2 gap-3">
@@ -1322,6 +1325,17 @@ export function PhoneApp() {
         onClose={patientLive.clearMessage}
         speak={sayNurse}
       />
+      <PauseModal
+        open={phase === "paused"}
+        reason={s.snap.pauseReason}
+        sensorOk={s.sensor === "ok"}
+        breach={breach}
+        onResume={s.resume}
+        onRecalibrate={recalibrate}
+        onStop={s.stop}
+        onStopSick={stopSick}
+        onCancelAlarm={s.cancelBreachAlarm}
+      />
       {/* Starting an exercise: the screen rises in (blur + stretch settle). Nav stays outside. */}
       <PageIn from="below">
         {relay.error && (
@@ -1381,6 +1395,7 @@ export function PhoneApp() {
           angleDeg={s.snap.angleDeg}
           limitDeg={s.config.envelope.maxAngleDeg}
           reps={s.snap.reps}
+          targetReps={displayEnvelope.targetReps ?? null}
           breach={!!breach}
           calibration={s.snap.calibrationProgress}
         />
@@ -1408,7 +1423,7 @@ export function PhoneApp() {
 
         <div className="sticky top-2 z-10 space-y-2 empty:hidden">
           <AnimatePresence>
-            {breach && (
+            {breach && phase !== "paused" && (
               <Alert
                 key={`b-${breach.t}`}
                 tone="danger"
@@ -1480,6 +1495,7 @@ export function PhoneApp() {
                   isExample={isExampleLimits}
                   maxAngleDeg={displayEnvelope.maxAngleDeg}
                   maxVelDegPerS={displayEnvelope.maxVelDegPerS}
+                  targetReps={displayEnvelope.targetReps ?? null}
                   version={displayVersion}
                   peakAngleDeg={s.snap.maxAngleDeg}
                   velDegS={s.snap.velDegS}
@@ -1608,53 +1624,6 @@ export function PhoneApp() {
             Kalibrasi ulang (reps balik ke 0)
           </Button>
         )}
-        {phase === "paused" && (
-          <>
-            <div className="sticky top-2 z-10">
-              <Alert tone="danger" big title="Sensor putus, latihan dijeda">
-                Nggak terpantau = nggak aman. Pastikan layar nyala dan halaman
-                ini kebuka, lalu lanjut.
-              </Alert>
-            </div>
-            <Button
-              size="xl"
-              stable
-              icon={RotateCcw}
-              onClick={s.resume}
-              disabled={s.sensor !== "ok"}
-            >
-              Lanjutkan
-            </Button>
-            <Button
-              variant="secondary"
-              stable
-              className="min-h-12"
-              icon={Crosshair}
-              onClick={recalibrate}
-              disabled={s.sensor !== "ok"}
-            >
-              Kalibrasi ulang
-            </Button>
-            <Button
-              size="xl"
-              variant="secondary"
-              stable
-              icon={Square}
-              onClick={s.stop}
-            >
-              Selesai dan simpan
-            </Button>
-            <Button
-              size="xl"
-              variant="danger"
-              stable
-              icon={OctagonX}
-              onClick={stopSick}
-            >
-              Berhenti, nyeri
-            </Button>
-          </>
-        )}
 
         <NurseMessageCard
           message={patientLive.message}
@@ -1684,6 +1653,7 @@ export function PhoneApp() {
             isExample={isExampleLimits}
             maxAngleDeg={displayEnvelope.maxAngleDeg}
             maxVelDegPerS={displayEnvelope.maxVelDegPerS}
+            targetReps={displayEnvelope.targetReps ?? null}
             version={displayVersion}
             peakAngleDeg={s.snap.maxAngleDeg}
             velDegS={s.snap.velDegS}

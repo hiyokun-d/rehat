@@ -369,12 +369,16 @@ describe("putEnvelope (append-only, versioned)", () => {
 
   test("first envelope is version 1, stores numbers verbatim, audits", async () => {
     const db = fakeDb();
-    const env = await putEnvelope(asDb(db), therapist, limits);
+    const env = await putEnvelope(asDb(db), therapist, {
+      ...limits,
+      targetReps: 12,
+    });
     expect(db.created.safetyEnvelope?.data).toMatchObject({
       version: 1,
       maxAngleDeg: 90,
       maxVelDegPerS: 120,
       debounceMs: 300,
+      targetReps: 12,
       planExerciseId: "pe1",
       createdById: "t1",
     });
@@ -432,5 +436,20 @@ describe("envelope schema (M1: reject, never clamp)", () => {
   test("rejects unknown extra fields (strict)", () => {
     const r = putEnvelopeSchema.safeParse({ ...base, severity: "high" });
     expect(r.success).toBe(false);
+  });
+
+  test("enforces targetReps bounds (3..20)", () => {
+    expect(putEnvelopeSchema.parse({ ...base, targetReps: 3 }).targetReps).toBe(
+      3,
+    );
+    expect(
+      putEnvelopeSchema.parse({ ...base, targetReps: 20 }).targetReps,
+    ).toBe(20);
+    expect(
+      putEnvelopeSchema.safeParse({ ...base, targetReps: 2 }).success,
+    ).toBe(false);
+    expect(
+      putEnvelopeSchema.safeParse({ ...base, targetReps: 21 }).success,
+    ).toBe(false);
   });
 });

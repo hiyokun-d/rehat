@@ -137,15 +137,28 @@ describe("reps hysteresis", () => {
   });
 });
 
-describe("sensor lost", () => {
-  test("pauses a running session and resumes", () => {
+describe("sensor lost & pause reason", () => {
+  test("pauses a running session and tracks the exact pause reason", () => {
     const s = new RehabSession();
     s.beginCalibration();
     for (const x of syntheticFlexion({ reps: 0, stillMs: 3200 })) s.sample(x);
     expect(s.phase).toBe("running");
+    expect(s.snapshot().pauseReason).toBeNull();
+
     s.status("lost");
     expect(s.phase).toBe("paused");
+    expect(s.snapshot().pauseReason).toBe("sensor-lost");
+
     s.resume();
     expect(s.phase).toBe("running");
+    expect(s.snapshot().pauseReason).toBeNull();
+
+    s.pause("breach");
+    expect(s.phase).toBe("paused");
+    expect(s.snapshot().pauseReason).toBe("breach");
+
+    s.stop();
+    expect(s.phase).toBe("idle");
+    expect(s.snapshot().pauseReason).toBeNull();
   });
 });

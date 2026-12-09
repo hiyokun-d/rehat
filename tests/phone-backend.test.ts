@@ -508,6 +508,29 @@ describe("versioned bundle", () => {
       applied,
     );
   });
+
+  test("targetReps flows from the therapist bundle into the session envelope", () => {
+    const base = ex("shoulder-flexion", 7);
+    if (!base.envelope) throw new Error("expected envelope fixture");
+    const cache = mergeBundle(
+      null,
+      UID,
+      {
+        version: 7,
+        exercises: [
+          {
+            ...base,
+            envelope: { ...base.envelope, targetReps: 12 },
+          },
+        ],
+        removed: [],
+      },
+      true,
+    );
+    const applied = applyBundle(DEFAULT_CONFIG, cache);
+    expect(applied.envelope.targetReps).toBe(12);
+    expect(applyBundle(applied, cache)).toBe(applied);
+  });
 });
 
 describe("relay ticket", () => {

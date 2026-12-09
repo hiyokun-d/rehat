@@ -40,6 +40,7 @@ export interface BundleEnvelope {
   maxVelDegPerS: number;
   debounceMs: number;
   pauseSeconds?: number;
+  targetReps?: number | null;
   onBreach: BreachAction;
   notifyCaregiver: boolean;
 }
@@ -130,6 +131,7 @@ export async function buildBundle(
           maxVelDegPerS: true,
           debounceMs: true,
           pauseSeconds: true,
+          targetReps: true,
           onBreach: true,
           notifyCaregiver: true,
         },
@@ -171,6 +173,7 @@ export async function buildBundle(
             maxVelDegPerS: current.maxVelDegPerS,
             debounceMs: current.debounceMs,
             pauseSeconds: current.pauseSeconds,
+            targetReps: current.targetReps,
             onBreach: current.onBreach,
             notifyCaregiver: current.notifyCaregiver,
           }

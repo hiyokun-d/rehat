@@ -58,6 +58,8 @@ function groupExercises(list: Ex[]): GroupedExercise[] {
   return [...byId.values()];
 }
 
+const DEFAULT_TARGET_REPS = 10;
+
 function EnvelopeEditor({
   programId,
   exercise,
@@ -86,6 +88,7 @@ function EnvelopeEditor({
     maxVelDegPerS: e?.maxVelDegPerS ?? EXAMPLE_ENVELOPE.maxVelDegPerS,
     debounceMs: e?.debounceMs ?? EXAMPLE_ENVELOPE.debounceMs,
     pauseSeconds: e?.pauseSeconds ?? EXAMPLE_ENVELOPE.pauseSeconds ?? 10,
+    targetReps: e?.targetReps ?? DEFAULT_TARGET_REPS,
     onBreach: e?.onBreach ?? ("CUE_AND_PAUSE" as const),
     notifyCaregiver: e?.notifyCaregiver ?? true,
   });
@@ -105,6 +108,7 @@ function EnvelopeEditor({
     e.maxVelDegPerS !== v.maxVelDegPerS ||
     e.debounceMs !== v.debounceMs ||
     e.pauseSeconds !== v.pauseSeconds ||
+    e.targetReps !== v.targetReps ||
     e.onBreach !== v.onBreach ||
     e.notifyCaregiver !== v.notifyCaregiver;
 
@@ -144,6 +148,7 @@ function EnvelopeEditor({
         maxVelDegPerS: item.maxVelDegPerS,
         debounceMs: item.debounceMs,
         pauseSeconds: item.pauseSeconds ?? 10,
+        targetReps: item.targetReps ?? DEFAULT_TARGET_REPS,
         onBreach: item.onBreach,
         notifyCaregiver: item.notifyCaregiver,
       });
@@ -199,6 +204,16 @@ function EnvelopeEditor({
             value={v.debounceMs}
             onChange={(x) => setV({ ...v, debounceMs: x })}
             example={!e}
+          />
+          <Slider
+            label="Target repetisi"
+            unit="rep"
+            min={3}
+            max={20}
+            step={1}
+            value={v.targetReps}
+            onChange={(x) => setV({ ...v, targetReps: x })}
+            example={!e || e.targetReps == null}
           />
           {v.onBreach === "CUE_AND_PAUSE" && (
             <Slider
@@ -352,6 +367,20 @@ function EnvelopeEditor({
                         >
                           Tahan {item.debounceMs} ms
                         </span>
+                        {item.targetReps != null && (
+                          <span
+                            className={cn(
+                              "rounded-full border px-2.5 py-1",
+                              diffChip(
+                                !!e &&
+                                  (item.targetReps ?? null) !==
+                                    (e.targetReps ?? null),
+                              ),
+                            )}
+                          >
+                            Target {item.targetReps} rep
+                          </span>
+                        )}
                         <span
                           className={cn(
                             "rounded-full border px-2.5 py-1",
@@ -529,7 +558,7 @@ export function ProgramPanel({
                   {axial ? (
                     <p>
                       {anyEnv
-                        ? `Sudut maks ${anyEnv.maxAngleDeg}° · kecepatan maks ${anyEnv.maxVelDegPerS}°/s · ${anyEnv.onBreach === "CUE_AND_PAUSE" ? "jeda" : "suara saja"}`
+                        ? `Sudut maks ${anyEnv.maxAngleDeg}° · kecepatan maks ${anyEnv.maxVelDegPerS}°/s${anyEnv.targetReps != null ? ` · target ${anyEnv.targetReps} rep` : ""} · ${anyEnv.onBreach === "CUE_AND_PAUSE" ? "jeda" : "suara saja"}`
                         : "Batas belum diisi."}
                     </p>
                   ) : !leftEnv && !rightEnv ? (
@@ -541,7 +570,11 @@ export function ProgramPanel({
                       return (
                         <p key={s}>
                           {SIDE_LABEL[s]}: Sudut maks {env.maxAngleDeg}° ·
-                          kecepatan maks {env.maxVelDegPerS}°/s ·{" "}
+                          kecepatan maks {env.maxVelDegPerS}°/s
+                          {env.targetReps != null
+                            ? ` · target ${env.targetReps} rep`
+                            : ""}{" "}
+                          ·{" "}
                           {env.onBreach === "CUE_AND_PAUSE"
                             ? "jeda"
                             : "suara saja"}
