@@ -533,6 +533,9 @@ function LimitsCard({
                       ))}
                     </dl>
                     <p className="mt-2 text-sm text-muted">
+                      {e.targetReps != null
+                        ? `Target ${e.targetReps} rep · `
+                        : ""}
                       Saat lewat batas:{" "}
                       {e.onBreach === "CUE_AND_PAUSE"
                         ? "suara + jeda latihan"

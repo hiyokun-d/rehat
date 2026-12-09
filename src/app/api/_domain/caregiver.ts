@@ -257,6 +257,7 @@ export async function caregiverReport(
                 version: true,
                 maxAngleDeg: true,
                 maxVelDegPerS: true,
+                targetReps: true,
                 onBreach: true,
                 createdAt: true,
               },

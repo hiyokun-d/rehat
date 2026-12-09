@@ -11,12 +11,13 @@ const patient = { id: "p1", role: "PATIENT" } as Profile;
 const T0 = Date.parse("2026-11-28T00:00:00.000Z");
 const at = (offset: number) => new Date(T0 + offset);
 
-function envelope(version: number) {
+function envelope(version: number, targetReps: number | null = 10) {
   return {
     version,
     maxAngleDeg: 90,
     maxVelDegPerS: 120,
     debounceMs: 300,
+    targetReps,
     onBreach: "CUE_ONLY",
     notifyCaregiver: false,
   };
@@ -107,7 +108,7 @@ describe("buildBundle", () => {
       planExerciseId: "pe1",
       exerciseSlug: "shoulder-flexion",
       side: "LEFT",
-      envelope: { version: 4 },
+      envelope: { version: 4, targetReps: 10 },
     });
     expect(b.exercises[1]?.side).toBe("RIGHT");
   });

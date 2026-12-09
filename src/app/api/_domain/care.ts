@@ -201,6 +201,7 @@ export async function patientDetail(db: Db, therapist: Profile, id: string) {
                 maxVelDegPerS: true,
                 debounceMs: true,
                 pauseSeconds: true,
+                targetReps: true,
                 onBreach: true,
                 notifyCaregiver: true,
                 createdAt: true,

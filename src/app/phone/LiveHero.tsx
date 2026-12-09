@@ -40,6 +40,7 @@ export function LiveHero({
   angleDeg,
   limitDeg,
   reps,
+  targetReps,
   breach,
   calibration,
 }: {
@@ -50,6 +51,7 @@ export function LiveHero({
   angleDeg: number;
   limitDeg: number;
   reps: number;
+  targetReps?: number | null;
   breach: boolean;
   /** 0..1 while calibrating. */
   calibration: number;
@@ -103,7 +105,7 @@ export function LiveHero({
         </div>
         <div className="text-right">
           <div className="text-xs font-semibold tracking-wide text-muted uppercase">
-            Reps
+            {targetReps != null ? "Reps / Target" : "Reps"}
           </div>
           <motion.div
             key={reps}
@@ -112,6 +114,12 @@ export function LiveHero({
             className="text-3xl leading-none font-bold tabular-nums"
           >
             {reps}
+            {targetReps != null && (
+              <span className="text-lg font-semibold text-muted">
+                {" "}
+                / {targetReps}
+              </span>
+            )}
           </motion.div>
         </div>
       </div>

@@ -109,6 +109,7 @@ export function envelopeFor(
       maxVelDegPerS: e.maxVelDegPerS,
       debounceMs: e.debounceMs,
       pauseSeconds: e.pauseSeconds ?? undefined,
+      ...(e.targetReps != null ? { targetReps: e.targetReps } : {}),
     },
     onBreach: e.onBreach ?? "CUE_ONLY",
     notifyCaregiver: e.notifyCaregiver ?? false,
@@ -119,7 +120,8 @@ const sameEnvelope = (a: SafetyEnvelope, b: SafetyEnvelope) =>
   a.maxAngleDeg === b.maxAngleDeg &&
   a.maxVelDegPerS === b.maxVelDegPerS &&
   a.debounceMs === b.debounceMs &&
-  (a.pauseSeconds ?? 0) === (b.pauseSeconds ?? 0);
+  (a.pauseSeconds ?? 0) === (b.pauseSeconds ?? 0) &&
+  (a.targetReps ?? null) === (b.targetReps ?? null);
 
 // Also compares the breach behavior and derived rep thresholds so low-ROM limits update reps
 // once without triggering an effect loop on subsequent applyBundle calls.

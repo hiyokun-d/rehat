@@ -252,6 +252,8 @@ model SafetyEnvelope {
   debounceMs      Int
   /// Illustrative default. Therapist sets the real pause length per patient per exercise.
   pauseSeconds    Int          @default(10)
+  /// Optional guide target per session (3-20 reps, never a hard lock on stopping early).
+  targetReps      Int?
   onBreach        BreachAction
   notifyCaregiver Boolean
   createdAt       DateTime     @default(now())
