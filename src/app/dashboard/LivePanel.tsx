@@ -33,7 +33,7 @@ import {
   worst,
 } from "@/lib/live/condition";
 import { duplicateDisagreement, type SegmentReading } from "@/lib/live/fusion";
-import { placementLabel, SEGMENTS } from "@/lib/live/placement";
+import { placementLabel } from "@/lib/live/placement";
 import { drawAngle, exercisePlacement } from "@/lib/live/preview";
 import type { LivePeer } from "@/lib/live/protocol";
 import type { BreachEvent } from "@/lib/rehab/envelope";
@@ -305,6 +305,8 @@ export function LivePanel({
     ).length,
     peak: Math.max(0, ...rows.map((r) => r.st?.maxAngleDeg ?? 0)),
   };
+  // iOS Safari omits navigator.getBattery(), so hide battery cells unless at least one phone reports it.
+  const hasBattery = rows.some((r) => r.st?.extras.battery != null);
 
   if (live !== "open")
     return (
@@ -352,7 +354,9 @@ export function LivePanel({
               {phonePeers.length} HP di tubuh · {screens} layar memantau
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+          <div
+            className={`grid grid-cols-2 gap-2 sm:grid-cols-3 ${hasBattery ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}
+          >
             <Cell
               label="HP sedang latihan"
               value={`${totals.running}/${phonePeers.length}`}
@@ -368,11 +372,13 @@ export function LivePanel({
               value={totals.breaches}
               tone={totals.breaches ? "danger" : undefined}
             />
-            <Cell
-              label="Baterai lemah"
-              value={totals.lowBattery}
-              tone={totals.lowBattery ? "warning" : undefined}
-            />
+            {hasBattery && (
+              <Cell
+                label="Baterai lemah"
+                value={totals.lowBattery}
+                tone={totals.lowBattery ? "warning" : undefined}
+              />
+            )}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {anyRunning && (
@@ -515,19 +521,17 @@ export function LivePanel({
                     value={myBreaches}
                     tone={myBreaches ? "danger" : undefined}
                   />
-                  <Cell
-                    label="Baterai"
-                    value={
-                      bat
-                        ? `${Math.round(bat.level * 100)}%${bat.charging ? "+" : ""}`
-                        : "–"
-                    }
-                    tone={
-                      bat && bat.level < 0.15 && !bat.charging
-                        ? "warning"
-                        : undefined
-                    }
-                  />
+                  {bat && (
+                    <Cell
+                      label="Baterai"
+                      value={`${Math.round(bat.level * 100)}%${bat.charging ? "+" : ""}`}
+                      tone={
+                        bat.level < 0.15 && !bat.charging
+                          ? "warning"
+                          : undefined
+                      }
+                    />
+                  )}
                   <Cell
                     label="Data"
                     value={st ? st.rate.hz.toFixed(0) : "–"}
