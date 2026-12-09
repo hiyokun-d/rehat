@@ -1003,20 +1003,7 @@ export function PhoneApp() {
                             onChange={selectProgramItem}
                           />
                         </Card>
-                        {laptop ? (
-                          <LaptopNotice />
-                        ) : (
-                          <Disclosure
-                            title="Ganti latihan / posisi HP"
-                            icon={SlidersHorizontal}
-                          >
-                            <PlacementPicker
-                              value={placement}
-                              onChange={changePlacement}
-                              taken={taken}
-                            />
-                          </Disclosure>
-                        )}
+                        {laptop && <LaptopNotice />}
                       </>
                     ) : backend.bundleLoading &&
                       (backend.auth.status === "loading" || signedIn) ? (
@@ -1472,8 +1459,9 @@ export function PhoneApp() {
           <>
             {stoppedSick && (
               <div className="space-y-3">
-                <Alert tone="info" title="Latihan dihentikan">
-                  Kabari pendamping atau terapis kamu ya.
+                <Alert tone="info" title="Latihan dihentikan karena nyeri">
+                  Istirahat dulu. Kabari pendamping atau terapis lewat tombol di
+                  bawah, atau tekan SOS kalau muncul gejala darurat.
                 </Alert>
                 {patientLive.isPatient && <HelpButton />}
                 <EmergencyCall variant="block" />
@@ -1516,7 +1504,13 @@ export function PhoneApp() {
             </Card>
 
             <Disclosure
-              title="Ganti latihan / posisi HP"
+              title={
+                programItems.length > 1
+                  ? "Ganti latihan & akun"
+                  : programItems.length === 1
+                    ? "Perangkat & akun"
+                    : "Ganti latihan / posisi HP"
+              }
               icon={SlidersHorizontal}
             >
               {programItems.length > 1 && (
@@ -1549,18 +1543,23 @@ export function PhoneApp() {
                   <DeviceRoster roster={roster} state={patientLive.state} />
                 </div>
               )}
-              {laptop ? (
-                <LaptopNotice />
-              ) : (
-                <PlacementPicker
-                  value={placement}
-                  onChange={changePlacement}
-                  taken={taken}
-                />
+              {programItems.length === 0 && (
+                <>
+                  {laptop ? (
+                    <LaptopNotice />
+                  ) : (
+                    <PlacementPicker
+                      value={placement}
+                      onChange={changePlacement}
+                      taken={taken}
+                    />
+                  )}
+                  <p className="mt-2 text-base text-muted">
+                    Ganti posisi HP sebelum kalibrasi. Batasnya tetap dari
+                    terapis.
+                  </p>
+                </>
               )}
-              <p className="mt-2 text-base text-muted">
-                Ganti posisi HP sebelum kalibrasi. Batasnya tetap dari terapis.
-              </p>
               <div className="mt-4 grid gap-2">
                 <Button
                   variant="secondary"
@@ -1652,7 +1651,7 @@ export function PhoneApp() {
               icon={OctagonX}
               onClick={stopSick}
             >
-              Stop, aku sakit
+              Berhenti, nyeri
             </Button>
           </>
         )}
@@ -1772,7 +1771,7 @@ export function PhoneApp() {
                 icon={OctagonX}
                 onClick={stopSick}
               >
-                Aku sakit
+                Berhenti, nyeri
               </Button>
             </div>
           )}

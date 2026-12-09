@@ -58,6 +58,17 @@ const ownedPatient = (therapist: Profile) => ({
   deletedAt: null,
 });
 
+const ATTEMPT_SELECT = {
+  reps: true,
+  activeMs: true,
+  maxAngleDeg: true,
+  maxVelDegPerS: true,
+  pauses: true,
+  sparcMedian: true,
+  peakCv: true,
+  peakTrendDeg: true,
+} as const;
+
 export async function listSessions(
   db: Db,
   therapist: Profile,
@@ -89,14 +100,14 @@ export async function listSessions(
       startedAt: true,
       endedAt: true,
       envelopeVersion: true,
-      attempt: {
+      planExercise: {
         select: {
-          reps: true,
-          activeMs: true,
-          maxAngleDeg: true,
-          maxVelDegPerS: true,
-          pauses: true,
+          side: true,
+          exercise: { select: { slug: true, name: true } },
         },
+      },
+      attempt: {
+        select: ATTEMPT_SELECT,
       },
     },
   });
@@ -178,13 +189,7 @@ export async function listOwnSessions(
         select: { exercise: { select: { slug: true, name: true } } },
       },
       attempt: {
-        select: {
-          reps: true,
-          activeMs: true,
-          maxAngleDeg: true,
-          maxVelDegPerS: true,
-          pauses: true,
-        },
+        select: ATTEMPT_SELECT,
       },
       _count: { select: { breaches: { where: { deletedAt: null } } } },
     },

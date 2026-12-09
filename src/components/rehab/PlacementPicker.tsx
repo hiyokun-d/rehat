@@ -1,7 +1,7 @@
 "use client";
 // "Where is it strapped?" picker: side (left / right) + body segment. Shared by the Mobile tab
 // (the phone is the sensor) and the IoT tab (pods), so both look and behave the same.
-// Only bicep and forearm are validated by the team; the rest is selectable but not claimed.
+// Only Upper arm and Forearm are validated by the team; the rest is selectable but not claimed.
 import { Hand, MapPin } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { choiceChip } from "@/components/ui/choice";
@@ -23,9 +23,8 @@ const LIMB_SEGMENTS: Segment[] = [
   "hand",
   "thigh",
   "shank",
-  "foot",
 ];
-const AXIAL_SEGMENTS: Segment[] = ["trunk", "head"];
+const AXIAL_SEGMENTS: Segment[] = ["head"];
 
 /** Small labelled rule between the groups of chips. */
 function Divider({ children }: { children?: React.ReactNode }) {
@@ -108,8 +107,8 @@ export function PlacementPicker({
   };
   return (
     <Card title={`${device} ini dipasang di mana?`} icon={MapPin}>
-      {/* Side only means something for arms and legs; Dada / Kepala sit below the plain divider
-          and disable the side buttons. The body figure shows up in the island after a pick. */}
+      {/* Side only means something for arms and legs; Kepala sits below the plain divider
+          and disables the side buttons. The body figure shows up in the island after a pick. */}
       <div className="grid grid-cols-2 gap-2">
         {(["L", "R"] as const).map((s) => (
           <button

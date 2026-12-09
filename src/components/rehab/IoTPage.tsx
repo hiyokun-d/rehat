@@ -17,7 +17,6 @@ import {
   PauseCircle,
   Play,
   RefreshCw,
-  SlidersHorizontal,
   TriangleAlert,
   Volume2,
   WifiOff,
@@ -26,7 +25,6 @@ import { useEffect, useRef, useState } from "react";
 import { EmergencyCall } from "@/components/care/EmergencyCall";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Disclosure } from "@/components/ui/Disclosure";
 import type { Placement } from "@/lib/live/placement";
 import { IoTPreview } from "./IoTPreview";
 import { PlacementPicker } from "./PlacementPicker";
@@ -105,8 +103,9 @@ export function IoTPage({
                 aria-hidden
               />
               <span>
-                <span className="font-semibold">Sensor nyambung ke HP.</span>{" "}
-                Data gerakan diterima dan diproses buat mantau latihan.
+                <span className="font-semibold">Mode simulasi pod siap.</span>{" "}
+                Data gerakan memakai rekaman demo (firmware pod belum
+                terpasang).
               </span>
             </span>
             <span className="flex items-start gap-2 text-muted">
@@ -139,20 +138,7 @@ export function IoTPage({
       </Card>
 
       {programCard ? (
-        <>
-          {programCard}
-          <Disclosure
-            title="Ganti latihan / posisi Pod"
-            icon={SlidersHorizontal}
-          >
-            <PlacementPicker
-              value={placement}
-              onChange={setPlacement}
-              device="Pod"
-              taken={taken}
-            />
-          </Disclosure>
-        </>
+        programCard
       ) : (
         <PlacementPicker
           value={placement}

@@ -2,7 +2,7 @@
 // Every number in this file is a placeholder so the prototype runs. None of them is a
 // clinical threshold. In the real product the therapist sets limits per patient, per exercise.
 
-import type { Segment } from "../live/placement";
+import { SEGMENTS, type Segment } from "../live/placement";
 import type { SafetyEnvelope } from "./envelope";
 import type { RepConfig } from "./reps";
 
@@ -12,8 +12,6 @@ export type ExerciseId =
   | "hand-tilt"
   | "thigh-raise"
   | "shank-raise"
-  | "foot-tilt"
-  | "trunk-tilt"
   | "head-tilt";
 
 export interface CatalogExerciseDef {
@@ -26,18 +24,18 @@ export interface CatalogExerciseDef {
 }
 
 /**
- * 1-to-1 catalogue synced with PlacementPicker's 8 body segments.
- * Only shoulder-flexion (Bicep) and elbow-flexion (Forearm) are validated MVP exercises;
- * the remaining 6 segments stay marked experimental until validated (AGENTS.md).
+ * 1-to-1 catalogue synced with PlacementPicker's 6 body segments.
+ * Only shoulder-flexion (Upper arm) and elbow-flexion (Forearm) are validated MVP exercises;
+ * the remaining 4 segments stay marked experimental until validated (AGENTS.md).
  */
 export const EXERCISE_CATALOG: readonly CatalogExerciseDef[] = [
   {
     slug: "shoulder-flexion",
-    name: "Bicep",
+    name: "Upper arm",
     placement:
       "HP di sisi luar lengan atas, layar menghadap keluar, bagian atas HP ke arah bahu.",
     description:
-      "Angkat lengan (fleksi bahu) · posisi Bicep (MVP tervalidasi).",
+      "Angkat lengan (fleksi bahu) · posisi Upper arm (MVP tervalidasi).",
     segment: "upper-arm",
     experimental: false,
   },
@@ -53,7 +51,7 @@ export const EXERCISE_CATALOG: readonly CatalogExerciseDef[] = [
   },
   {
     slug: "hand-tilt",
-    name: "Tangan",
+    name: "Hand",
     placement: "HP di punggung atau sisi luar tangan, layar menghadap keluar.",
     description: "Gerak tangan (batas tetap dari terapis).",
     segment: "hand",
@@ -61,7 +59,7 @@ export const EXERCISE_CATALOG: readonly CatalogExerciseDef[] = [
   },
   {
     slug: "thigh-raise",
-    name: "Paha",
+    name: "Upper leg",
     placement: "HP di sisi depan atau luar paha, layar menghadap keluar.",
     description: "Angkat paha (batas tetap dari terapis).",
     segment: "thigh",
@@ -69,26 +67,10 @@ export const EXERCISE_CATALOG: readonly CatalogExerciseDef[] = [
   },
   {
     slug: "shank-raise",
-    name: "Betis",
+    name: "Lower leg",
     placement: "HP di sisi depan atau luar betis, layar menghadap keluar.",
     description: "Gerak betis (batas tetap dari terapis).",
     segment: "shank",
-    experimental: true,
-  },
-  {
-    slug: "foot-tilt",
-    name: "Kaki",
-    placement: "HP di punggung telapak kaki, layar menghadap ke atas.",
-    description: "Gerak kaki (batas tetap dari terapis).",
-    segment: "foot",
-    experimental: true,
-  },
-  {
-    slug: "trunk-tilt",
-    name: "Dada",
-    placement: "HP di dada menghadap ke depan, mulai dari posisi tegak.",
-    description: "Kemiringan dada / badan (batas tetap dari terapis).",
-    segment: "trunk",
     experimental: true,
   },
   {
@@ -122,6 +104,34 @@ export function exerciseSegment(ex: string): Segment {
 
 export function segmentExercise(seg: Segment): ExerciseId {
   return EXERCISE_BY_SEGMENT[seg];
+}
+
+const RETIRED_EXERCISE_NAMES: Record<string, string> = {
+  "trunk-tilt": "Dada",
+  "foot-tilt": "Kaki",
+};
+
+/** Safe display name lookup that tolerates retired slugs in older local/DB records. */
+export function exerciseName(slug: string): string {
+  return (
+    (EXERCISES as Record<string, { name: string }>)[slug]?.name ??
+    RETIRED_EXERCISE_NAMES[slug] ??
+    slug
+  );
+}
+
+/** Appends Kiri/Kanan for non-axial limbs so bilateral plans stay distinct. */
+export function exerciseSideLabel(
+  ex: { name: string; slug: string },
+  side?: "LEFT" | "RIGHT" | null,
+): string {
+  if (
+    !side ||
+    ex.slug === "trunk-tilt" ||
+    SEGMENTS[exerciseSegment(ex.slug)]?.axial
+  )
+    return ex.name;
+  return `${ex.name} · ${side === "LEFT" ? "Kiri" : "Kanan"}`;
 }
 
 export const EXAMPLE_ENVELOPE: SafetyEnvelope = {

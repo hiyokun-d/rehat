@@ -101,7 +101,7 @@ export const STATUS_WORD: Record<SessionStatus, string> = {
 export function exerciseInfo(slug: string | undefined, name: string) {
   if (slug === "shoulder-flexion")
     return {
-      title: "Bicep",
+      title: "Upper arm",
       sub: "fleksi bahu",
       phone: "HP di lengan atas (sisi luar)",
       how: "Lengan lurus, diangkat pelan ke depan, terus turun lagi.",

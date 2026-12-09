@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { calibrate } from "../src/lib/rehab/angle";
 import { EnvelopeChecker } from "../src/lib/rehab/envelope";
-import { RepCounter } from "../src/lib/rehab/reps";
+import { RepCounter, repThresholdsFor } from "../src/lib/rehab/reps";
 import { RehabSession } from "../src/lib/rehab/session";
 import { syntheticFlexion } from "../src/lib/sensor/synthetic";
 
@@ -124,6 +124,16 @@ describe("reps hysteresis", () => {
     const r = new RepCounter({ upDeg: 30, downDeg: 10 });
     for (const a of [0, 29, 31, 29, 31, 29, 31, 12, 11, 9, 11, 9]) r.update(a);
     expect(r.count).toBe(1);
+  });
+
+  test("repThresholdsFor keeps 30/10 for >= 50 deg and scales down for low ROM", () => {
+    expect(repThresholdsFor(90)).toEqual({ upDeg: 30, downDeg: 10 });
+    expect(repThresholdsFor(50)).toEqual({ upDeg: 30, downDeg: 10 });
+    const low = repThresholdsFor(25);
+    expect(low).toEqual({ upDeg: 15, downDeg: 5 });
+    const r = new RepCounter(low);
+    for (const a of [0, 20, 4, 22, 3]) r.update(a);
+    expect(r.count).toBe(2);
   });
 });
 

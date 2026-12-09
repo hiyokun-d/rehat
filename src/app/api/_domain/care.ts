@@ -24,7 +24,7 @@ import {
 } from "@/lib/care/triage";
 import type { prisma } from "@/lib/prisma";
 import { resolveActiveEnvelope } from "@/lib/rehab/activeEnvelope";
-import { EXERCISE_CATALOG } from "@/lib/rehab/defaults";
+import { EXERCISE_CATALOG, exerciseSideLabel } from "@/lib/rehab/defaults";
 import { registerPatient } from "../patients/register";
 
 type Db = typeof prisma;
@@ -107,8 +107,8 @@ const CATALOG_ORDER = new Map(
 );
 
 /**
- * Keeps the therapist's DB exercise catalogue synced with all 8 body placements on /phone
- * using the exact standardized labels (Bicep, Forearm, Tangan, Paha, Betis, Kaki, Dada, Kepala).
+ * Syncs the therapist's DB exercise catalogue with the 6 active placements
+ * (Upper arm, Forearm, Hand, Upper leg, Lower leg, Kepala) and filters out retired slugs.
  */
 async function ensureExerciseCatalog(
   db: Db,
@@ -162,10 +162,12 @@ async function ensureExerciseCatalog(
         select: { id: true, slug: true, name: true, description: true },
       })
     : current;
-  return [...rows].sort(
-    (a, b) =>
-      (CATALOG_ORDER.get(a.slug) ?? 999) - (CATALOG_ORDER.get(b.slug) ?? 999),
-  );
+  return rows
+    .filter((r) => CATALOG_ORDER.has(r.slug))
+    .sort(
+      (a, b) =>
+        (CATALOG_ORDER.get(a.slug) ?? 999) - (CATALOG_ORDER.get(b.slug) ?? 999),
+    );
 }
 
 export async function patientDetail(db: Db, therapist: Profile, id: string) {
@@ -686,7 +688,12 @@ export async function patientsOverview(
         startedAt: true,
         status: true,
         reportedBy: true,
-        planExercise: { select: { exercise: { select: { name: true } } } },
+        planExercise: {
+          select: {
+            side: true,
+            exercise: { select: { slug: true, name: true } },
+          },
+        },
         attempt: {
           select: {
             reps: true,
@@ -712,8 +719,9 @@ export async function patientsOverview(
         envelopes: { none: {} },
       },
       select: {
+        side: true,
         program: { select: { patientId: true } },
-        exercise: { select: { name: true } },
+        exercise: { select: { slug: true, name: true } },
       },
     }),
     // Who looks after each patient at home: ACTIVE + consented links only (a pending code or a
@@ -743,13 +751,16 @@ export async function patientsOverview(
         pendingAlerts: pendBy.get(p.id) ?? 0,
         exercisesWithoutEnvelope: plan
           .filter((x) => x.program.patientId === p.id)
-          .map((x) => x.exercise.name),
+          .map((x) => exerciseSideLabel(x.exercise, x.side)),
         sessions: sessions
           .filter((s) => s.patientId === p.id)
           .map((s) => ({
             startedAt: s.startedAt.toISOString(),
             status: s.status,
-            exercise: s.planExercise.exercise.name,
+            exercise: exerciseSideLabel(
+              s.planExercise.exercise,
+              s.planExercise.side,
+            ),
             reportedBy: s.reportedBy,
             reps: s.attempt?.reps ?? null,
             activeMs: s.attempt?.activeMs ?? null,

@@ -160,12 +160,10 @@ export function BodyBuddy({
   };
   const has = (seg: Segment, side: Side) => !!find(seg, side);
 
-  // Trunk and head lean forward with their phones.
-  const trunkDeg = ang("trunk", "C");
   // Proportions (side view, 260 tall): head ~1/7 of the figure, arm tip at mid-thigh.
   const hip = { x: 100, y: 148 };
-  const neck = end(hip.x, hip.y, -64, -trunkDeg, 1); // up from the hip
-  const shoulder = end(hip.x, hip.y, -56, -trunkDeg, 1);
+  const neck = end(hip.x, hip.y, -64, 0, 1); // up from the hip
+  const shoulder = end(hip.x, hip.y, -56, 0, 1);
   const headDeg = ang("head", "C");
   const headC = end(neck.x, neck.y, -22, -headDeg, 1);
 
@@ -176,15 +174,11 @@ export function BodyBuddy({
     zone?: { x: number; y: number };
   } = {};
 
-  // Phone on the trunk or head (not drawn by side()): point at those instead. Called while
+  // Phone on the head (not drawn by side()): point at it instead. Called while
   // rendering the notes, after side("L") / side("R") have filled anchors.seg for limbs.
   const segAnchor = () =>
     anchors.seg ??
-    (has("trunk", "C")
-      ? { x: (hip.x + neck.x) / 2, y: (hip.y + neck.y) / 2 }
-      : has("head", "C")
-        ? { x: headC.x, y: headC.y + 12 }
-        : undefined);
+    (has("head", "C") ? { x: headC.x, y: headC.y + 12 } : undefined);
 
   const side = (s: Side, dx: number) => {
     // Rest pose for segments without any reading: arms hang slightly forward with a soft elbow,
@@ -202,13 +196,12 @@ export function BodyBuddy({
     const hd = end(wr.x, wr.y, 10, ha, 1);
     const th = ang("thigh", s, rest.th);
     const sk = ang("shank", s, has("thigh", s) ? th : 0);
-    const ft = ang("foot", s, 0);
     const hp = { x: hip.x + dx, y: hip.y };
     const kn = end(hp.x, hp.y, 50, th, 1);
     const an = end(kn.x, kn.y, 46, sk, -1); // knee bends backward
     const to = {
-      x: an.x + 16 * Math.cos(rad(ft)),
-      y: an.y - 16 * Math.sin(rad(ft)),
+      x: an.x + 16,
+      y: an.y,
     };
     const ghostOf = (seg: BuddyGhost["segment"]) =>
       ghosts.find((g) => g.segment === seg && g.side === s);
@@ -261,7 +254,6 @@ export function BodyBuddy({
       else if (has("hand", s)) anchors.seg = mid(wr, hd);
       else if (has("thigh", s)) anchors.seg = mid(hp, kn);
       else if (has("shank", s)) anchors.seg = mid(kn, an);
-      else if (has("foot", s)) anchors.seg = mid(an, to);
     }
     return (
       <g opacity={s === "L" ? 0.45 : 1}>
@@ -281,13 +273,7 @@ export function BodyBuddy({
           width={11}
           phone={has("shank", s)}
         />
-        <Limb
-          a={an}
-          b={to}
-          color={col("foot", s)}
-          width={8}
-          phone={has("foot", s)}
-        />
+        <Limb a={an} b={to} color={IDLE} width={8} phone={false} />
         <Limb
           a={sh}
           b={el}
@@ -401,25 +387,12 @@ export function BodyBuddy({
             y1: hip.y,
             x2: neck.x,
             y2: neck.y,
-            stroke:
-              col("trunk", "C") === IDLE
-                ? "var(--color-primary-soft)"
-                : col("trunk", "C"),
+            stroke: "var(--color-primary-soft)",
           }}
           transition={spring}
           strokeWidth="26"
           strokeLinecap="round"
         />
-        {has("trunk", "C") && (
-          <rect
-            x={(hip.x + neck.x) / 2 - 4}
-            y={(hip.y + neck.y) / 2 - 6}
-            width="8"
-            height="12"
-            rx="2"
-            fill="var(--color-text)"
-          />
-        )}
         <motion.g
           initial={false}
           animate={{ x: headC.x, y: headC.y }}
