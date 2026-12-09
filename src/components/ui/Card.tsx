@@ -59,7 +59,7 @@ export function Card({
       )}
     >
       {(title || actions || collapsible) && (
-        <header className="mb-4 flex items-center justify-between gap-2">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
           {collapsible ? (
             <button
               type="button"

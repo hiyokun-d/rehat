@@ -124,42 +124,61 @@ export function PatientView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={onBack}>
-          Pasien
-        </Button>
-        <h2 className="min-w-0 flex-1 truncate text-2xl font-semibold">
-          {detail ? detail.patient.displayName : <Sk className="h-8 w-40" />}
-        </h2>
-        {detail && (
-          <DischargePanel
-            patientId={patientId}
-            name={detail.patient.displayName}
-            info={detail.patient}
-            onDone={onBack}
-          />
-        )}
-        <Button
-          variant={showLink ? "primary" : "secondary"}
-          size="sm"
-          icon={showLink ? X : QrCode}
-          onClick={() => setShowLink((v) => !v)}
-          aria-expanded={showLink}
-          aria-label="Sambung HP"
-        >
-          <span className="hidden sm:inline">Sambung HP</span>
-        </Button>
-        <RelayPill
-          state={
-            live.state === "open"
-              ? "open"
-              : live.state === "error"
-                ? "error"
-                : live.state === "off"
-                  ? "off"
-                  : "connecting"
-          }
-        />
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={onBack}>
+            Pasien
+          </Button>
+          <h2 className="min-w-0 flex-1 truncate text-xl font-semibold sm:text-2xl">
+            {detail ? detail.patient.displayName : <Sk className="h-8 w-40" />}
+          </h2>
+          <div className="sm:hidden">
+            <RelayPill
+              state={
+                live.state === "open"
+                  ? "open"
+                  : live.state === "error"
+                    ? "error"
+                    : live.state === "off"
+                      ? "off"
+                      : "connecting"
+              }
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {detail && (
+            <DischargePanel
+              patientId={patientId}
+              name={detail.patient.displayName}
+              info={detail.patient}
+              onDone={onBack}
+            />
+          )}
+          <Button
+            variant={showLink ? "primary" : "secondary"}
+            size="sm"
+            icon={showLink ? X : QrCode}
+            onClick={() => setShowLink((v) => !v)}
+            aria-expanded={showLink}
+            aria-label="Sambung HP"
+          >
+            Sambung HP
+          </Button>
+          <div className="hidden sm:block">
+            <RelayPill
+              state={
+                live.state === "open"
+                  ? "open"
+                  : live.state === "error"
+                    ? "error"
+                    : live.state === "off"
+                      ? "off"
+                      : "connecting"
+              }
+            />
+          </div>
+        </div>
       </div>
       {err && <p className="text-base text-danger">{err}</p>}
       {detail && (
@@ -367,7 +386,7 @@ function PatientOverview({
             </div>
           )}
         </div>
-        <div className="flex items-end gap-6 border-border md:border-l md:pl-6">
+        <div className="flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-end sm:gap-6 md:border-t-0 md:border-l md:pt-0 md:pl-6">
           <div>
             <div className="text-xs font-medium uppercase text-muted">
               7 hari

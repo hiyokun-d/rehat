@@ -821,7 +821,7 @@ export function PhoneApp() {
         title="Rehat"
         subtitle={
           sensorMode === "iot"
-            ? "Tier 1, pasang dan cek perangkat"
+            ? "Pasang dan cek perangkat"
             : "Latihan pakai HP sebagai sensor"
         }
         right={signOutHeader}
@@ -834,7 +834,10 @@ export function PhoneApp() {
           </>
         }
       >
-        <LinkSignIn signedIn={signedIn} />
+        <LinkSignIn
+          signedIn={signedIn}
+          authLoading={backend.auth.status === "loading"}
+        />
         <NurseMessageCard
           message={patientLive.message}
           onClose={patientLive.clearMessage}
@@ -1093,6 +1096,17 @@ export function PhoneApp() {
                             value={activeProgramKeyValue}
                             onChange={selectProgramItem}
                           />
+                        </Card>
+                      ) : backend.bundleLoading &&
+                        (backend.auth.status === "loading" || signedIn) ? (
+                        <Card title="Latihan dari terapis" icon={ListChecks}>
+                          <output
+                            aria-label="Memuat latihan"
+                            className="block space-y-2 rounded-2xl border border-border/60 bg-surface-2 p-1.5"
+                          >
+                            <Sk className="h-11 w-full rounded-xl" />
+                            <Sk className="h-11 w-full rounded-xl" />
+                          </output>
                         </Card>
                       ) : undefined
                     }

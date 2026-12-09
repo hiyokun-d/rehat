@@ -70,6 +70,11 @@ export const putEnvelopeSchema = z.strictObject({
   notifyCaregiver: z.boolean(),
 });
 
+export const activateEnvelopeSchema = z.strictObject({
+  planExerciseId: z.uuid(),
+  version: z.int().min(1),
+});
+
 // --- ownership helpers ------------------------------------------------------
 
 type Tx = Parameters<Parameters<Db["$transaction"]>[0]>[0];
@@ -407,6 +412,10 @@ export async function putEnvelope(
         createdById: therapist.id,
       },
     });
+    await tx.planExercise.update({
+      where: { id: owned.id },
+      data: { activeEnvelopeVersion: nextVersion },
+    });
     await tx.auditLog.create({
       data: {
         actorId: therapist.id,
@@ -418,5 +427,41 @@ export async function putEnvelope(
       },
     });
     return envelope;
+  });
+}
+
+/**
+ * Switch a PlanExercise's active limit back to an existing saved SafetyEnvelope version
+ * without duplicating it. Bumps PlanExercise.updatedAt so delta bundles propagate to phones.
+ */
+export async function activateEnvelope(
+  db: Db,
+  therapist: Profile,
+  input: z.infer<typeof activateEnvelopeSchema>,
+) {
+  const owned = await ownedPlanExercise(db, therapist, input.planExerciseId);
+
+  return db.$transaction(async (tx) => {
+    const target = await tx.safetyEnvelope.findFirst({
+      where: { planExerciseId: owned.id, version: input.version },
+    });
+    if (!target) {
+      throw new HttpError(404, "Versi batas nggak ketemu.");
+    }
+    await tx.planExercise.update({
+      where: { id: owned.id },
+      data: { activeEnvelopeVersion: target.version },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: therapist.id,
+        patientId: owned.program.patientId,
+        action: "envelope.activate",
+        entityType: "SafetyEnvelope",
+        entityId: target.id,
+        metadata: { planExerciseId: owned.id, version: target.version },
+      },
+    });
+    return target;
   });
 }

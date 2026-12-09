@@ -303,8 +303,8 @@ function PatientCard({
         </motion.div>
       )}
 
-      <div className="mt-3 grid grid-cols-3 gap-3 border-t border-border pt-3">
-        <div>
+      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3 sm:grid-cols-3">
+        <div className="col-span-2 sm:col-span-1">
           <div className="text-xs font-medium uppercase tracking-wide text-muted">
             7 hari
           </div>

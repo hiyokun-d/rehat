@@ -14,6 +14,7 @@ import type { Profile } from "@/generated/prisma/client";
 import { CareLinkStatus, Role } from "@/generated/prisma/enums";
 import { HttpError } from "@/lib/auth/http";
 import type { prisma } from "@/lib/prisma";
+import { resolveActiveEnvelope } from "@/lib/rehab/activeEnvelope";
 
 type Db = typeof prisma;
 
@@ -247,11 +248,13 @@ export async function caregiverReport(
           orderBy: { position: "asc" },
           select: {
             id: true,
+            activeEnvelopeVersion: true,
             exercise: { select: { slug: true, name: true } },
             envelopes: {
               orderBy: { version: "desc" },
-              take: 1,
+              take: 20,
               select: {
+                version: true,
                 maxAngleDeg: true,
                 maxVelDegPerS: true,
                 onBreach: true,
@@ -321,7 +324,7 @@ export async function caregiverReport(
       planExerciseId: pe.id,
       slug: pe.exercise.slug,
       name: pe.exercise.name,
-      limit: pe.envelopes[0] ?? null,
+      limit: resolveActiveEnvelope(pe.envelopes, pe.activeEnvelopeVersion),
     })),
     sessions: sessions.map((s) => ({
       id: s.id,

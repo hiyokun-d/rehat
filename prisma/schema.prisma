@@ -213,13 +213,15 @@ model Program {
 
 /// A catalog exercise applied to one patient's program.
 model PlanExercise {
-  id        String    @id @default(uuid()) @db.Uuid
-  position  Int
-  side      BodySide  @default(RIGHT)
-  createdAt DateTime  @default(now())
+  id                    String    @id @default(uuid()) @db.Uuid
+  position              Int
+  side                  BodySide  @default(RIGHT)
+  /// Version currently in force; null falls back to the highest SafetyEnvelope version.
+  activeEnvelopeVersion Int?
+  createdAt             DateTime  @default(now())
   /// Bumped on every write, including soft delete. Feeds the monotonic bundle version and tombstones.
-  updatedAt DateTime  @default(now()) @updatedAt
-  deletedAt DateTime?
+  updatedAt             DateTime  @default(now()) @updatedAt
+  deletedAt             DateTime?
 
   programId  String   @db.Uuid
   program    Program  @relation(fields: [programId], references: [id], onDelete: Cascade)

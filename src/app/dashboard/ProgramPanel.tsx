@@ -1,19 +1,32 @@
 "use client";
 // Program + safety envelope per exercise, for one patient. Every save is a NEW envelope version
 // (server: append-only), and phones then pull it from the server (never pushed over live).
-import { BookOpen, Plus, Save, ShieldAlert, Trash2 } from "lucide-react";
+import {
+  History,
+  Plus,
+  RotateCcw,
+  Save,
+  ShieldAlert,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, ExampleBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { useIsland } from "@/components/ui/Screen";
+import { Sheet } from "@/components/ui/Sheet";
 import { Slider } from "@/components/ui/Slider";
 import { Tabs } from "@/components/ui/Tabs";
 import { cn } from "@/lib/cn";
 import { SEGMENTS } from "@/lib/live/placement";
 import { EXAMPLE_ENVELOPE, exerciseSegment } from "@/lib/rehab/defaults";
-import { presetsFor } from "@/lib/rehab/presets";
-import { api, type DashError, type PatientDetail } from "./_lib/api";
+import {
+  api,
+  type DashError,
+  type EnvelopeRow,
+  type PatientDetail,
+} from "./_lib/api";
 
 type Ex = NonNullable<PatientDetail["program"]>["exercises"][number];
 
@@ -63,6 +76,11 @@ function EnvelopeEditor({
   onSaved: () => void;
 }) {
   const e = pe?.envelope ?? null;
+  const history: EnvelopeRow[] = pe?.envelopes?.length
+    ? pe.envelopes
+    : e
+      ? [e]
+      : [];
   const [v, setV] = useState({
     maxAngleDeg: e?.maxAngleDeg ?? EXAMPLE_ENVELOPE.maxAngleDeg,
     maxVelDegPerS: e?.maxVelDegPerS ?? EXAMPLE_ENVELOPE.maxVelDegPerS,
@@ -71,10 +89,16 @@ function EnvelopeEditor({
     onBreach: e?.onBreach ?? ("CUE_AND_PAUSE" as const),
     notifyCaregiver: e?.notifyCaregiver ?? true,
   });
-  // Published reference angles (src/lib/rehab/presets.ts). Fill the slider only, never save.
-  const presets = presetsFor(exercise.slug);
   const [busy, setBusy] = useState(false);
+  const [activatingVersion, setActivatingVersion] = useState<number | null>(
+    null,
+  );
   const [err, setErr] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const island = useIsland();
+  const targetLabel = isAxialExercise(exercise.slug)
+    ? exercise.name
+    : `${exercise.name} · ${SIDE_LABEL[side]}`;
   const dirty =
     !e ||
     e.maxAngleDeg !== v.maxAngleDeg ||
@@ -91,12 +115,50 @@ function EnvelopeEditor({
       const targetId =
         pe?.id ??
         (await api.addExercise(programId, exercise.id, nextPosition, side)).id;
-      await api.putEnvelope({ planExerciseId: targetId, ...v });
+      const saved = await api.putEnvelope({ planExerciseId: targetId, ...v });
+      island({
+        tone: "success",
+        icon: Save,
+        title: `Versi ${saved.version} disimpan & aktif`,
+        sub: targetLabel,
+      });
       onSaved();
     } catch (x) {
       setErr((x as DashError).message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const reuseVersion = async (item: EnvelopeRow) => {
+    if (!pe?.id) return;
+    setActivatingVersion(item.version);
+    setErr(null);
+    try {
+      await api.activateEnvelope({
+        planExerciseId: pe.id,
+        version: item.version,
+      });
+      setV({
+        maxAngleDeg: item.maxAngleDeg,
+        maxVelDegPerS: item.maxVelDegPerS,
+        debounceMs: item.debounceMs,
+        pauseSeconds: item.pauseSeconds ?? 10,
+        onBreach: item.onBreach,
+        notifyCaregiver: item.notifyCaregiver,
+      });
+      setHistoryOpen(false);
+      island({
+        tone: "success",
+        icon: RotateCcw,
+        title: `Versi ${item.version} aktif`,
+        sub: targetLabel,
+      });
+      onSaved();
+    } catch (x) {
+      setErr((x as DashError).message);
+    } finally {
+      setActivatingVersion(null);
     }
   };
 
@@ -109,36 +171,6 @@ function EnvelopeEditor({
       )}
       <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-4">
-          {presets.length > 0 && (
-            <div>
-              <div className="mb-1 flex items-center gap-1.5 text-base font-medium">
-                <BookOpen size={16} aria-hidden /> Referensi sudut
-              </div>
-              <p className="mb-2 text-sm text-muted">
-                Titik awal dari literatur. Tap buat isi slider, kamu yang
-                mutusin & simpan.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {presets.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setV({ ...v, maxAngleDeg: p.maxAngleDeg })}
-                    aria-pressed={v.maxAngleDeg === p.maxAngleDeg}
-                    title={`Sumber: ${p.source.name}`}
-                    className={cn(
-                      "min-h-11 cursor-pointer rounded-full border px-3 text-sm font-semibold transition-colors",
-                      v.maxAngleDeg === p.maxAngleDeg
-                        ? "border-primary bg-primary-soft text-primary"
-                        : "border-border-control hover:bg-surface-2",
-                    )}
-                  >
-                    {p.label} · {p.maxAngleDeg}°
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           <Slider
             label="Sudut maksimum"
             unit="°"
@@ -185,6 +217,7 @@ function EnvelopeEditor({
             <div>
               <div className="mb-1 text-base font-medium">Sisi latihan</div>
               <Tabs<ExerciseSide>
+                fill
                 items={[
                   { id: "LEFT", label: "Kiri" },
                   { id: "RIGHT", label: "Kanan" },
@@ -197,9 +230,14 @@ function EnvelopeEditor({
           <div>
             <div className="mb-1 text-base font-medium">Kalau lewat batas</div>
             <Tabs<"CUE_ONLY" | "CUE_AND_PAUSE">
+              fill
               items={[
-                { id: "CUE_ONLY", label: "Peringatan suara" },
-                { id: "CUE_AND_PAUSE", label: "Suara + jeda latihan" },
+                { id: "CUE_ONLY", label: "Peringatan suara", short: "Suara" },
+                {
+                  id: "CUE_AND_PAUSE",
+                  label: "Suara + jeda latihan",
+                  short: "Suara + jeda",
+                },
               ]}
               value={v.onBreach}
               onChange={(onBreach) => setV({ ...v, onBreach })}
@@ -217,17 +255,146 @@ function EnvelopeEditor({
             Kabari pendamping kalau terjadi
           </label>
           {err && <p className="text-base text-danger">{err}</p>}
-          <div className="flex flex-wrap items-center gap-3">
-            <Button icon={Save} onClick={save} loading={busy} disabled={!dirty}>
-              {e ? `Simpan sebagai versi ${e.version + 1}` : "Simpan batas"}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              icon={Save}
+              onClick={save}
+              loading={busy}
+              disabled={!dirty}
+              className="flex-1 sm:flex-initial"
+            >
+              {e
+                ? `Simpan sebagai versi ${(history[0]?.version ?? e.version) + 1}`
+                : "Simpan batas"}
             </Button>
-            {e && (
-              <span className="text-sm text-muted">
-                Versi {e.version},{" "}
-                {new Date(e.createdAt).toLocaleString("id-ID")}
-              </span>
+            {history.length > 0 && (
+              <Button
+                variant="secondary"
+                icon={History}
+                onClick={() => setHistoryOpen(true)}
+                className="flex-1 sm:flex-initial"
+              >
+                {history.length > 1 ? `Riwayat (${history.length})` : "Riwayat"}
+              </Button>
             )}
           </div>
+          {e && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Badge tone="success">Aktif: Versi {e.version}</Badge>
+              <span className="text-muted">
+                {new Date(e.createdAt).toLocaleString("id-ID")}
+              </span>
+            </div>
+          )}
+          <Sheet
+            open={historyOpen}
+            onClose={() => setHistoryOpen(false)}
+            label={`Riwayat batas ${exercise.name}`}
+            title={`Riwayat batas · ${exercise.name}`}
+          >
+            <div className="space-y-3 px-1 pb-1">
+              <p className="text-sm text-muted">
+                Pilih versi yang sudah tersimpan untuk langsung dipakai lagi
+                sebagai batas aktif tanpa menimpa versi lain.
+              </p>
+              <ul className="max-h-[60vh] space-y-2.5 overflow-y-auto pr-0.5">
+                {history.map((item) => {
+                  const isActive = item.version === e?.version;
+                  const diffChip = (changed: boolean) =>
+                    changed
+                      ? "border-primary/45 bg-primary-soft/50 text-primary font-semibold"
+                      : "border-border/70 bg-surface-2/70 text-text";
+                  return (
+                    <li
+                      key={item.version}
+                      className={cn(
+                        "rounded-(--radius-control) border p-3.5",
+                        isActive
+                          ? "border-primary/40 bg-primary-soft/20"
+                          : "border-border bg-surface",
+                      )}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-base font-bold text-text">
+                            Versi {item.version}
+                          </span>
+                          {isActive && <Badge tone="success">Aktif</Badge>}
+                        </div>
+                        <span className="text-xs text-muted tabular-nums">
+                          {new Date(item.createdAt).toLocaleString("id-ID")}
+                        </span>
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs tabular-nums">
+                        <span
+                          className={cn(
+                            "rounded-full border px-2.5 py-1",
+                            diffChip(!!e && item.maxAngleDeg !== e.maxAngleDeg),
+                          )}
+                        >
+                          Sudut {item.maxAngleDeg}°
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-full border px-2.5 py-1",
+                            diffChip(
+                              !!e && item.maxVelDegPerS !== e.maxVelDegPerS,
+                            ),
+                          )}
+                        >
+                          Kecepatan {item.maxVelDegPerS}°/s
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-full border px-2.5 py-1",
+                            diffChip(!!e && item.debounceMs !== e.debounceMs),
+                          )}
+                        >
+                          Tahan {item.debounceMs} ms
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-full border px-2.5 py-1",
+                            diffChip(!!e && item.onBreach !== e.onBreach),
+                          )}
+                        >
+                          {item.onBreach === "CUE_AND_PAUSE"
+                            ? `Suara + jeda ${item.pauseSeconds ?? 10} dtk`
+                            : "Peringatan suara"}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-full border px-2.5 py-1",
+                            diffChip(
+                              !!e && item.notifyCaregiver !== e.notifyCaregiver,
+                            ),
+                          )}
+                        >
+                          {item.notifyCaregiver
+                            ? "Kabari pendamping"
+                            : "Tanpa notif pendamping"}
+                        </span>
+                      </div>
+                      {!isActive && (
+                        <div className="mt-3">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            icon={RotateCcw}
+                            loading={activatingVersion === item.version}
+                            disabled={activatingVersion !== null}
+                            onClick={() => reuseVersion(item)}
+                          >
+                            Pakai lagi
+                          </Button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </Sheet>
         </div>
       </div>
     </div>
@@ -321,7 +488,7 @@ export function ProgramPanel({
               <span className="flex flex-wrap items-center gap-1.5">
                 {axial ? (
                   anyEnv ? (
-                    <Badge tone="success">sudah ada batas</Badge>
+                    <Badge tone="success">Aktif · v{anyEnv.version}</Badge>
                   ) : (
                     <Badge tone="warning">belum ada batas</Badge>
                   )
@@ -329,8 +496,12 @@ export function ProgramPanel({
                   <Badge tone="warning">belum ada batas</Badge>
                 ) : (
                   <>
-                    {leftEnv && <Badge tone="success">Kiri · sudah</Badge>}
-                    {rightEnv && <Badge tone="success">Kanan · sudah</Badge>}
+                    {leftEnv && (
+                      <Badge tone="success">Kiri · v{leftEnv.version}</Badge>
+                    )}
+                    {rightEnv && (
+                      <Badge tone="success">Kanan · v{rightEnv.version}</Badge>
+                    )}
                   </>
                 )}
               </span>

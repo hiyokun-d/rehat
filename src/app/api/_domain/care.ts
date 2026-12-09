@@ -23,6 +23,7 @@ import {
   WINDOW_DAYS,
 } from "@/lib/care/triage";
 import type { prisma } from "@/lib/prisma";
+import { resolveActiveEnvelope } from "@/lib/rehab/activeEnvelope";
 import { EXERCISE_CATALOG } from "@/lib/rehab/defaults";
 import { registerPatient } from "../patients/register";
 
@@ -187,10 +188,11 @@ export async function patientDetail(db: Db, therapist: Profile, id: string) {
             id: true,
             position: true,
             side: true,
+            activeEnvelopeVersion: true,
             exercise: { select: { id: true, slug: true, name: true } },
             envelopes: {
               orderBy: { version: "desc" },
-              take: 1,
+              take: 20,
               select: {
                 version: true,
                 maxAngleDeg: true,
@@ -222,7 +224,8 @@ export async function patientDetail(db: Db, therapist: Profile, id: string) {
         position: pe.position,
         side: pe.side ?? "RIGHT",
         exercise: pe.exercise,
-        envelope: pe.envelopes[0] ?? null,
+        envelope: resolveActiveEnvelope(pe.envelopes, pe.activeEnvelopeVersion),
+        envelopes: pe.envelopes,
       })),
     },
     catalog,

@@ -101,9 +101,12 @@ export function DeviceRoster({
 /** Shown instead of the placement picker on a laptop / desktop browser. */
 export function LaptopNotice() {
   return (
-    <Alert tone="warning" title="Laptop nggak punya sensor gerak" icon={Laptop}>
-      Device ini ditandai Laptop: nggak bisa pilih posisi dan nggak dihitung
-      sebagai sensor. Buat latihan beneran, buka di HP.
+    <Alert
+      tone="warning"
+      title="Laptop tidak mendukung sensor gerak"
+      icon={Laptop}
+    >
+      Gunakan HP untuk melakukan latihan dan pemantauan gerakan.
     </Alert>
   );
 }
