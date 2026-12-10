@@ -222,7 +222,7 @@ export function ReportsSection({
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-2">
         <h3 className="text-xl font-semibold">Tren gerak 28 hari</h3>
         <p className="text-sm text-muted">
-          Puncak sudut per sesi · median · tren Theil–Sen (≥4 sesi) · SPARC
+          Puncak sudut per sesi · median · tren Theil–Sen (≥4 sesi) · kehalusan
           (makin dekat 0 makin halus)
         </p>
       </div>

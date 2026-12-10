@@ -111,7 +111,7 @@ function sessionMetrics(s: ServerSession) {
       value: `${s.attempt.maxAngleDeg.toFixed(0)}°`,
     },
     {
-      label: "Kehalusan (SPARC)",
+      label: "Kehalusan gerak",
       value: sparcMedian != null ? sparcMedian.toFixed(2) : "Min. 3 rep",
     },
     {
@@ -212,7 +212,7 @@ export function HistoryPanel({
         {err && <p className="text-base text-danger">{err}</p>}
         {data && data.items.length > 0 && (
           <p className="mb-3 text-xs text-muted">
-            Kehalusan (SPARC): makin dekat ke 0 makin halus (ideal sekitar −1,4;
+            Kehalusan gerak: makin dekat ke 0 makin halus (ideal sekitar −1,4;
             dihitung otomatis saat sesi mencapai minimal 3 repetisi).
           </p>
         )}

@@ -14,7 +14,7 @@ export function QualityCard({ reps }: { reps: RepRecord[] }) {
     <Card title="Kualitas gerak (deskriptif)" icon={Waves}>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <Stat
-          label="Kehalusan (SPARC)"
+          label="Kehalusan gerak"
           value={q.smoothnessSparc?.toFixed(2) ?? "–"}
         />
         <Stat
