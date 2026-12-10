@@ -133,6 +133,15 @@ export function usePhoneSession({
     send("state", st);
   }, [buildState, send]);
 
+  const finishRecording = useCallback(() => {
+    const rec = recorder.current;
+    recorder.current = null;
+    if (!rec?.hasData) return;
+    meta.current.onSessionEnd(
+      rec.finish(extras.current?.snapshot().battery?.level ?? null),
+    );
+  }, []);
+
   const onSample = useCallback(
     (s: Sample) => {
       meter.current.push(s.t);
@@ -165,8 +174,10 @@ export function usePhoneSession({
         send("breach", r.breach);
         // The pause comes from the therapist's envelope, never from the app's own judgment.
         const pause =
-          shouldPauseOnBreach(session.config) && session.phase === "running";
-        if (s.t - lastCueAt.current > CUE_GAP_MS) {
+          !r.targetReached &&
+          shouldPauseOnBreach(session.config) &&
+          session.phase === "running";
+        if (!r.targetReached && s.t - lastCueAt.current > CUE_GAP_MS) {
           lastCueAt.current = s.t;
           speak(
             pause
@@ -181,8 +192,19 @@ export function usePhoneSession({
           publish();
         }
       }
+      if (r.targetReached) {
+        const target = session.config.envelope.targetReps;
+        session.stop();
+        finishRecording();
+        speak(
+          target != null
+            ? `Target ${target} repetisi tercapai, sesi latihan selesai`
+            : "Target repetisi tercapai, sesi latihan selesai",
+        );
+        vibrateCue();
+        publish();
+      }
       if (r.calibration?.ok) {
-        // A new calibration starts a new session record.
         const d = meta.current.device;
         recorder.current = new SessionRecorder({
           id: newId(),
@@ -206,7 +228,7 @@ export function usePhoneSession({
         publish();
       }
     },
-    [session, send, publish],
+    [session, send, publish, finishRecording],
   );
 
   const onStatus = useCallback(
@@ -225,7 +247,6 @@ export function usePhoneSession({
     [session, publish],
   );
 
-  // Periodic flush of telemetry and state.
   useEffect(() => {
     const a = setInterval(() => {
       if (batch.current.length) {
@@ -267,15 +288,6 @@ export function usePhoneSession({
     },
     [],
   );
-
-  const finishRecording = useCallback(() => {
-    const rec = recorder.current;
-    recorder.current = null;
-    if (!rec?.hasData) return;
-    meta.current.onSessionEnd(
-      rec.finish(extras.current?.snapshot().battery?.level ?? null),
-    );
-  }, []);
 
   // Stable identity: pages call this from effects (saved settings, config from the screen).
   const setConfig = useCallback(

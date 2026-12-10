@@ -6,7 +6,6 @@ export interface SafetyEnvelope {
   debounceMs: number; // breach must last this long before it counts (filters spikes)
   // How long the pause lasts when onBreach = CUE_AND_PAUSE. Illustrative until a therapist sets it.
   pauseSeconds?: number;
-  // Guide target reps set by the therapist (3-20); never blocks stopping early.
   targetReps?: number;
 }
 

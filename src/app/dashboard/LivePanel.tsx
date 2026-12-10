@@ -305,7 +305,6 @@ export function LivePanel({
     ).length,
     peak: Math.max(0, ...rows.map((r) => r.st?.maxAngleDeg ?? 0)),
   };
-  // iOS Safari omits navigator.getBattery(), so hide battery cells unless at least one phone reports it.
   const hasBattery = rows.some((r) => r.st?.extras.battery != null);
 
   if (live !== "open")
@@ -342,7 +341,6 @@ export function LivePanel({
         )}
       </AnimatePresence>
 
-      {/* Patient-level: character + totals + room-wide actions */}
       <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
         <Card className="flex items-center justify-center">
           <BodyBuddy segments={buddy} worst={top} size={200} />

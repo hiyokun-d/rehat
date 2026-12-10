@@ -64,6 +64,7 @@ export interface SessionSnapshot {
 export interface StepResult {
   breach?: BreachEvent;
   rep?: boolean;
+  targetReached?: boolean;
   calibration?: CalibrationResult;
 }
 
@@ -109,7 +110,10 @@ export class RehabSession {
     const breach =
       this.envelope.update(s.t, this.last.angleDeg, this.last.velDegS) ??
       undefined;
-    return { rep, breach };
+    const target = this.config.envelope.targetReps;
+    const targetReached =
+      Boolean(rep) && target != null && this.reps.count >= target;
+    return { rep, breach, ...(targetReached ? { targetReached: true } : {}) };
   }
 
   /** Not monitored = not safe: losing the sensor always pauses. */

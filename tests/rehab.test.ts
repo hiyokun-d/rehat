@@ -162,3 +162,30 @@ describe("sensor lost & pause reason", () => {
     expect(s.snapshot().pauseReason).toBeNull();
   });
 });
+
+describe("targetReps auto-completion", () => {
+  test("flags targetReached on the targetReps-th rep and ignores further samples after stop()", () => {
+    const s = new RehabSession({
+      exercise: "shoulder-flexion",
+      envelope: {
+        maxAngleDeg: 100,
+        maxVelDegPerS: 500,
+        debounceMs: 300,
+        targetReps: 3,
+      },
+      reps: { upDeg: 30, downDeg: 10 },
+    });
+    s.beginCalibration();
+    let reachedCount = 0;
+    for (const x of syntheticFlexion({ peakDeg: 70, reps: 4 })) {
+      const r = s.sample(x);
+      if (r.targetReached) {
+        reachedCount++;
+        s.stop();
+      }
+    }
+    expect(reachedCount).toBe(1);
+    expect(s.snapshot().reps).toBe(3);
+    expect(s.phase).toBe("idle");
+  });
+});

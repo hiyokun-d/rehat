@@ -120,7 +120,7 @@ import { LiveInfo } from "./LiveInfo";
 import { MyQuickReport } from "./MyQuickReport";
 import { MyServerHistory } from "./MyServerHistory";
 import { HelpButton, NurseMessageCard } from "./NurseContact";
-import { PauseModal } from "./PauseModal";
+import { PauseModal, TargetDoneModal } from "./PauseModal";
 import { CodeSignIn, LinkSignIn } from "./PhoneSetup";
 import { PING_EVENT } from "./PingFlash";
 import { useBackend } from "./useBackend";
@@ -197,6 +197,7 @@ export function PhoneApp() {
   const [reporter, setReporter] = useState<Reporter>("patient");
   const [caps, setCaps] = useState<Capability[]>([]);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
+  const [targetDone, setTargetDone] = useState<SessionSummary | null>(null);
   const [savedPlacement, setPlacement] = useState<Placement | null>(null);
   // A laptop / desktop browser has no motion sensor: it is labelled "Laptop" in the room and
   // never claims a body spot, even if a placement was saved earlier in this browser. Detected
@@ -351,6 +352,8 @@ export function PhoneApp() {
     onSessionEnd: (x) => {
       saveSession(x);
       setLastSaved(x.id);
+      const target = x.config.envelope.targetReps;
+      if (target != null && x.reps >= target) setTargetDone(x);
       void backend.enqueueSession(x);
     },
   });
@@ -1276,6 +1279,7 @@ export function PhoneApp() {
   const breach = s.lastBreach;
   const calibrate = () => {
     setStoppedSick(false);
+    setTargetDone(null);
     s.calibrate();
   };
   // Wrong placement or a bad start pose: calibrate again. The session so far is saved first
@@ -1335,6 +1339,20 @@ export function PhoneApp() {
         onStop={s.stop}
         onStopSick={stopSick}
         onCancelAlarm={s.cancelBreachAlarm}
+      />
+      <TargetDoneModal
+        open={phase === "idle" && targetDone !== null}
+        targetReps={targetDone?.config.envelope.targetReps ?? 0}
+        reps={targetDone?.reps ?? 0}
+        maxAngleDeg={targetDone?.maxAngleDeg ?? 0}
+        syncText={
+          saved?.id === targetDone?.id && saved?.syncedAt
+            ? "Udah terkirim ke laptop/terapis."
+            : linked || signedIn
+              ? "Ngirim ke laptop/terapis…"
+              : "Tersimpan di HP ini. Dikirim pas nyambung."
+        }
+        onClose={() => setTargetDone(null)}
       />
       {/* Starting an exercise: the screen rises in (blur + stretch settle). Nav stays outside. */}
       <PageIn from="below">
@@ -1460,7 +1478,15 @@ export function PhoneApp() {
         </div>
 
         {phase === "idle" && saved && (
-          <Alert tone="success" title="Sesi tersimpan di HP ini">
+          <Alert
+            tone="success"
+            title={
+              saved.config.envelope.targetReps != null &&
+              saved.reps >= saved.config.envelope.targetReps
+                ? `Target ${saved.config.envelope.targetReps} repetisi tercapai!`
+                : "Sesi tersimpan di HP ini"
+            }
+          >
             {saved.reps} repetisi, sudut puncak {saved.maxAngleDeg.toFixed(0)}°.{" "}
             {saved.syncedAt
               ? "Udah terkirim ke laptop."
