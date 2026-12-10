@@ -800,6 +800,20 @@ export function PhoneApp() {
   const activeProgramKeyValue = activeProgramKey
     ? programKey(activeProgramKey.exerciseSlug, activeProgramKey.side)
     : programKey(s.config.exercise, s.config.side);
+  const programTabItems = programItems.map((e) => {
+    const id = e.exerciseSlug as ExerciseId;
+    const axial = SEGMENTS[exerciseSegment(id)]?.axial;
+    const sideLabel = axial ? null : e.side === "LEFT" ? "Kiri" : "Kanan";
+    const targetLabel =
+      e.envelope?.targetReps != null ? `${e.envelope.targetReps} rep` : null;
+    const badge =
+      [sideLabel, targetLabel].filter(Boolean).join(" · ") || undefined;
+    return {
+      id: programKey(e.exerciseSlug, e.side),
+      label: EXERCISES[id].name,
+      badge,
+    };
+  });
   const selectProgramItem = (key: string) => {
     const item = programItems.find(
       (e) => programKey(e.exerciseSlug, e.side) === key,
@@ -991,20 +1005,7 @@ export function PhoneApp() {
                         <Card title="Latihan dari terapis" icon={ListChecks}>
                           <Tabs<string>
                             stack
-                            items={programItems.map((e) => {
-                              const id = e.exerciseSlug as ExerciseId;
-                              const axial =
-                                SEGMENTS[exerciseSegment(id)]?.axial;
-                              return {
-                                id: programKey(e.exerciseSlug, e.side),
-                                label: EXERCISES[id].name,
-                                badge: axial
-                                  ? undefined
-                                  : e.side === "LEFT"
-                                    ? "Kiri"
-                                    : "Kanan",
-                              };
-                            })}
+                            items={programTabItems}
                             value={activeProgramKeyValue}
                             onChange={selectProgramItem}
                           />
@@ -1072,20 +1073,7 @@ export function PhoneApp() {
                         <Card title="Latihan dari terapis" icon={ListChecks}>
                           <Tabs<string>
                             stack
-                            items={programItems.map((e) => {
-                              const id = e.exerciseSlug as ExerciseId;
-                              const axial =
-                                SEGMENTS[exerciseSegment(id)]?.axial;
-                              return {
-                                id: programKey(e.exerciseSlug, e.side),
-                                label: EXERCISES[id].name,
-                                badge: axial
-                                  ? undefined
-                                  : e.side === "LEFT"
-                                    ? "Kiri"
-                                    : "Kanan",
-                              };
-                            })}
+                            items={programTabItems}
                             value={activeProgramKeyValue}
                             onChange={selectProgramItem}
                           />
@@ -1562,19 +1550,7 @@ export function PhoneApp() {
                   </div>
                   <Tabs<string>
                     stack
-                    items={programItems.map((e) => {
-                      const id = e.exerciseSlug as ExerciseId;
-                      const axial = SEGMENTS[exerciseSegment(id)]?.axial;
-                      return {
-                        id: programKey(e.exerciseSlug, e.side),
-                        label: EXERCISES[id].name,
-                        badge: axial
-                          ? undefined
-                          : e.side === "LEFT"
-                            ? "Kiri"
-                            : "Kanan",
-                      };
-                    })}
+                    items={programTabItems}
                     value={activeProgramKeyValue}
                     onChange={selectProgramItem}
                   />

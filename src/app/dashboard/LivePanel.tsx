@@ -485,7 +485,15 @@ export function LivePanel({
                 </div>
 
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
-                  <Cell label="Repetisi" value={st?.reps ?? "–"} />
+                  <Cell
+                    label="Repetisi"
+                    value={st?.reps ?? "–"}
+                    unit={
+                      env?.targetReps != null
+                        ? `/ ${env.targetReps}`
+                        : undefined
+                    }
+                  />
                   <Cell
                     label="Kecepatan"
                     value={st ? st.velDegS.toFixed(0) : "–"}
