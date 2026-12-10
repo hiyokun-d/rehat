@@ -93,7 +93,13 @@ export function PatientCard({
           {last && (
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
               <span className="truncate">
-                {exerciseInfo(last.exercise.slug, last.exercise.name).title}
+                {
+                  exerciseInfo(
+                    last.exercise.slug,
+                    last.exercise.name,
+                    last.side,
+                  ).title
+                }
               </span>
               <Badge tone={ZONE_TONE[z]}>{ZONE_LABEL[z]}</Badge>
             </div>

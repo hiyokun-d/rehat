@@ -271,7 +271,7 @@ export function HomeView({
           ) : (
             <ul className="divide-y divide-border/60">
               {report.exercises.map((e) => {
-                const info = exerciseInfo(e.slug, e.name);
+                const info = exerciseInfo(e.slug, e.name, e.side);
                 return (
                   <li
                     key={e.planExerciseId}
@@ -339,7 +339,13 @@ export function HomeView({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="flex flex-wrap items-baseline gap-2">
                         <span className="text-base font-semibold text-text">
-                          {exerciseInfo(a.exercise.slug, a.exercise.name).title}
+                          {
+                            exerciseInfo(
+                              a.exercise.slug,
+                              a.exercise.name,
+                              a.side,
+                            ).title
+                          }
                         </span>
                         <span className="text-sm text-muted">
                           {dayWord(a.createdAt, now)}
@@ -691,7 +697,7 @@ function WeekStrip({ sessions, now }: { sessions: Sess[]; now: number }) {
 
 function SessionRow({ s, now }: { s: Sess; now: number }) {
   const [open, setOpen] = useState(false);
-  const info = exerciseInfo(s.exercise.slug, s.exercise.name);
+  const info = exerciseInfo(s.exercise.slug, s.exercise.name, s.side);
   const I = STATUS_ICON[s.status];
   const z = zoneOf(s.attempt?.maxAngleDeg, s.limit.maxAngleDeg);
   return (
@@ -886,10 +892,7 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
   if (!report) return <Skeleton className="h-64" />;
   const byEx = report.exercises.map((e) => ({
     e,
-    s: report.sessions.filter(
-      (s) =>
-        s.planExerciseId === e.planExerciseId || s.exercise.slug === e.slug,
-    ),
+    s: report.sessions.filter((s) => s.planExerciseId === e.planExerciseId),
   }));
   return (
     <div className="space-y-4">
@@ -923,7 +926,7 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         {byEx.map(({ e, s }) => {
-          const info = exerciseInfo(e.slug, e.name);
+          const info = exerciseInfo(e.slug, e.name, e.side);
           const best = s
             .filter((x) => x.attempt)
             .sort(
@@ -957,7 +960,10 @@ export function ReportView({ report }: { report: CaregiverReport | null }) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
-                    {exerciseInfo(a.exercise.slug, a.exercise.name).title}
+                    {
+                      exerciseInfo(a.exercise.slug, a.exercise.name, a.side)
+                        .title
+                    }
                   </span>
                   <span className="text-base text-muted">
                     {dayWord(a.createdAt, now)} {time(a.createdAt)}

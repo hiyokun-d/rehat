@@ -186,7 +186,10 @@ export async function listOwnSessions(
       startedAt: true,
       endedAt: true,
       planExercise: {
-        select: { exercise: { select: { slug: true, name: true } } },
+        select: {
+          side: true,
+          exercise: { select: { slug: true, name: true } },
+        },
       },
       attempt: {
         select: ATTEMPT_SELECT,

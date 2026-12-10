@@ -8,7 +8,11 @@
 //   (NEAR_FRACTION). It is a colour cue, not a clinical threshold.
 // - Done / skipped / postponed is a log, never a progress or recovery score.
 import { NEAR_FRACTION } from "@/lib/live/condition";
-import { EXERCISES, type ExerciseId } from "@/lib/rehab/defaults";
+import {
+  EXERCISES,
+  type ExerciseId,
+  exerciseSideLabel,
+} from "@/lib/rehab/defaults";
 
 export type Zone = "rest" | "ok" | "near" | "over" | "none";
 
@@ -98,26 +102,39 @@ export const STATUS_WORD: Record<SessionStatus, string> = {
 };
 
 /** Friendly name + where the phone sits, for the two MVP exercises. Falls back to the DB name. */
-export function exerciseInfo(slug: string | undefined, name: string) {
-  if (slug === "shoulder-flexion")
-    return {
-      title: "Upper arm",
-      sub: "fleksi bahu",
-      phone: "HP di lengan atas (sisi luar)",
-      how: "Lengan lurus, diangkat pelan ke depan, terus turun lagi.",
-    };
-  if (slug === "elbow-flexion")
-    return {
-      title: "Forearm",
-      sub: "tekuk siku di meja",
-      phone: "HP di lengan bawah, lengan atas nempel di meja",
-      how: "Siku diam di meja, lengan bawah ditekuk naik, terus turun lagi.",
-    };
-  if (slug && slug in EXERCISES) {
-    const def = EXERCISES[slug as ExerciseId];
-    return { title: def.name, sub: "", phone: def.placement, how: "" };
-  }
-  return { title: name, sub: "", phone: "", how: "" };
+export function exerciseInfo(
+  slug: string | undefined,
+  name: string,
+  side?: "LEFT" | "RIGHT" | null,
+) {
+  const base =
+    slug === "shoulder-flexion"
+      ? {
+          title: "Upper arm",
+          sub: "fleksi bahu",
+          phone: "HP di lengan atas (sisi luar)",
+          how: "Lengan lurus, diangkat pelan ke depan, terus turun lagi.",
+        }
+      : slug === "elbow-flexion"
+        ? {
+            title: "Forearm",
+            sub: "tekuk siku di meja",
+            phone: "HP di lengan bawah, lengan atas nempel di meja",
+            how: "Siku diam di meja, lengan bawah ditekuk naik, terus turun lagi.",
+          }
+        : slug && slug in EXERCISES
+          ? {
+              title: EXERCISES[slug as ExerciseId].name,
+              sub: "",
+              phone: EXERCISES[slug as ExerciseId].placement,
+              how: "",
+            }
+          : { title: name, sub: "", phone: "", how: "" };
+
+  return {
+    ...base,
+    title: exerciseSideLabel({ name: base.title, slug: slug ?? "" }, side),
+  };
 }
 
 export interface DaySession {

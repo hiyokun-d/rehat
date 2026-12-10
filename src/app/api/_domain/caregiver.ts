@@ -84,6 +84,7 @@ export async function patientSummaries(
       last: {
         startedAt: Date;
         status: string;
+        side: "LEFT" | "RIGHT";
         exercise: { slug: string; name: string };
         maxAngleDeg: number | null;
         limitDeg: number;
@@ -112,7 +113,10 @@ export async function patientSummaries(
         startedAt: true,
         envelope: { select: { maxAngleDeg: true } },
         planExercise: {
-          select: { exercise: { select: { slug: true, name: true } } },
+          select: {
+            side: true,
+            exercise: { select: { slug: true, name: true } },
+          },
         },
         attempt: { select: { maxAngleDeg: true } },
         _count: { select: { breaches: { where: { deletedAt: null } } } },
@@ -151,6 +155,7 @@ export async function patientSummaries(
       o.last = {
         startedAt: s.startedAt,
         status: s.status,
+        side: s.planExercise.side ?? "RIGHT",
         exercise: s.planExercise.exercise,
         maxAngleDeg: s.attempt.maxAngleDeg,
         limitDeg: s.envelope.maxAngleDeg,
@@ -248,6 +253,7 @@ export async function caregiverReport(
           orderBy: { position: "asc" },
           select: {
             id: true,
+            side: true,
             activeEnvelopeVersion: true,
             exercise: { select: { slug: true, name: true } },
             envelopes: {
@@ -279,7 +285,10 @@ export async function caregiverReport(
         planExerciseId: true,
         envelope: { select: { maxAngleDeg: true, maxVelDegPerS: true } },
         planExercise: {
-          select: { exercise: { select: { slug: true, name: true } } },
+          select: {
+            side: true,
+            exercise: { select: { slug: true, name: true } },
+          },
         },
         attempt: {
           select: {
@@ -309,7 +318,10 @@ export async function caregiverReport(
         session: {
           select: {
             planExercise: {
-              select: { exercise: { select: { slug: true, name: true } } },
+              select: {
+                side: true,
+                exercise: { select: { slug: true, name: true } },
+              },
             },
           },
         },
@@ -325,6 +337,7 @@ export async function caregiverReport(
       planExerciseId: pe.id,
       slug: pe.exercise.slug,
       name: pe.exercise.name,
+      side: pe.side ?? "RIGHT",
       limit: resolveActiveEnvelope(pe.envelopes, pe.activeEnvelopeVersion),
     })),
     sessions: sessions.map((s) => ({
@@ -334,6 +347,7 @@ export async function caregiverReport(
       startedAt: s.startedAt,
       endedAt: s.endedAt,
       planExerciseId: s.planExerciseId,
+      side: s.planExercise.side ?? "RIGHT",
       exercise: s.planExercise.exercise,
       limit: s.envelope,
       attempt: s.attempt,
@@ -346,6 +360,7 @@ export async function caregiverReport(
       status: a.status,
       createdAt: a.createdAt,
       breach: a.breachEvent,
+      side: a.session.planExercise.side ?? "RIGHT",
       exercise: a.session.planExercise.exercise,
     })),
   };

@@ -17,7 +17,10 @@ interface OwnSession {
   status: "COMPLETED" | "CANNOT_DO" | "POSTPONED";
   reportedBy: "PATIENT" | "CAREGIVER";
   startedAt: string;
-  planExercise: { exercise: { slug?: string; name: string } } | null;
+  planExercise: {
+    side?: "LEFT" | "RIGHT";
+    exercise: { slug?: string; name: string };
+  } | null;
   attempt: {
     reps: number;
     activeMs: number;
@@ -127,6 +130,7 @@ export function MyServerHistory() {
                       ? exerciseInfo(
                           s.planExercise.exercise.slug,
                           s.planExercise.exercise.name,
+                          s.planExercise.side,
                         ).title
                       : "Latihan"}
                   </span>

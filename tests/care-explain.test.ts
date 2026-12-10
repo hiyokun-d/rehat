@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { angleSentence, dayBuckets, zoneOf } from "../src/lib/care/explain";
+import {
+  angleSentence,
+  dayBuckets,
+  exerciseInfo,
+  zoneOf,
+} from "../src/lib/care/explain";
 
 describe("caregiver explain", () => {
   test("zones follow the therapist's limit, not a fixed number", () => {
@@ -53,5 +58,18 @@ describe("caregiver explain", () => {
     expect(
       b.slice(0, 5).every((d) => d.done + d.cannot + d.postponed === 0),
     ).toBe(true);
+  });
+
+  test("exerciseInfo includes Kiri/Kanan for non-axial segments and omits it for axial segments", () => {
+    expect(exerciseInfo("shoulder-flexion", "Upper arm", "LEFT").title).toBe(
+      "Upper arm · Kiri",
+    );
+    expect(exerciseInfo("elbow-flexion", "Forearm", "RIGHT").title).toBe(
+      "Forearm · Kanan",
+    );
+    expect(exerciseInfo("head-tilt", "Head", "LEFT").title).toBe("Head");
+    expect(exerciseInfo("shoulder-flexion", "Upper arm").title).toBe(
+      "Upper arm",
+    );
   });
 });
